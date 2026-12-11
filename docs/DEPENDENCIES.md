@@ -30,7 +30,11 @@ The lock also records SHA-256-checked patches for flixel-addons camera compatibi
 
 The supplied library ZIP contains 213 Windows and 11 Android files: Lime/VLC binaries and plugins. It is not a cache of these Haxelib source packages. All 224 entries pass CRC checks; included notices remain intact.
 
-## Host setup status
+## GitHub setup
+
+The [native build workflow](../BUILDING.md) restores all 19 locked Git revisions and checks the dependency patches. Windows uses the pinned MinGW cross toolchain and Android uses the pinned SDK and NDK. These runners are isolated from personal computers. The source checks exercise Moonchart 0.5.1, HScript Iris 1.1.3 and vendored SScript 7.7.0. The optional relocated libraries remain disabled.
+
+## Historical host setup status
 
 Haxe 4.3.7 Windows binaries were downloaded from the official release, checked against the supplied installer pin, unpacked locally and executed successfully. Neko 2.4.1 and haxelib 4.1.1 version checks also pass. The complete project-dependency/MSVC/SDK environment is not yet configured. Git 2.56.1.windows.2 and GitHub CLI 2.106.1 are available, and local GitHub authentication is complete.
 

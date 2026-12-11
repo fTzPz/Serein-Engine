@@ -2,7 +2,19 @@
 
 ## Actual results
 
-**No interactive game tests have been run and no game executable has been produced. Source/resources have been recovered locally. Full Windows compilation has not been attempted.**
+[GitHub Actions validation](https://github.com/fTzPz/Serein-Engine/actions/runs/48879471665) on 56f7e944 used Ubuntu 24.04, Haxe 4.3.7 and the pinned Moonchart and Iris revisions. No interactive device tests have been run. See [current native results](../BUILDING.md).
+
+| Check | Observed result |
+| --- | --- |
+| Integrity | All 224 stored native files verified. All 908 selected Codename resources staged. |
+| Bundled content | 26 standard song entries and 34 Erect/Nightmare charts across 17 songs checked. Five cases passed. Original P-Slice manifest test skipped because its input is unavailable. |
+| Converter | 202 checks with Moonchart and 201 in the standalone configuration. Both runs exercise overlapping fixtures. Codename profile tests passed. |
+| Scripting | Iris and Tea retained state between callbacks, LuaJIT ran an isolated event callback and parsed both Lua examples. Full in-game API compatibility remains untested. |
+| Platform checks | 29 desktop and 31 mobile control checks. 138 desktop and 140 Android runtime helper checks using adapters. Five Java ZIP fixtures and the storage migration test passed. |
+| Media | 551 OGG, 1072 PNG, 455 XML, 692 JSON, four MP4 and 11 font files passed format checks. These are container and format tests. |
+| Song creation and playback logic | 125 generation checks, 81 Vorbis writer/loader checks, 101 resolver and playback-adapter checks and 33 filesystem resolver checks passed. |
+
+### Historical input checks
 
 Actual non-game checks: all 3880 recovered source entries and all 224 native-library entries pass CRC; independent 7-Zip validates the recovered source; both initially damaged complete OGG files decode without errors; 14 production startup-helper checks pass; content/conversion unit tests report 5 passes and 1 provenance skip. The static auditor exits 1 with 18 reviewed false positives and 65 warnings still requiring review. These results do not turn any manual gameplay case into PASS.
 

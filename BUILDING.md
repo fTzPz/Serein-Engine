@@ -1,8 +1,32 @@
 # Building Serein Engine
 
-## Actual status
+## GitHub builds for the V-Slice integration
 
-The full Windows x64 game has **not been compiled** and no executable has been produced. The recovered source archive passes CRC checks; this is separate from build success.
+Each link below shows the result for this branch. Download a build only from a completed packaging step. Interactive gameplay and device performance remain unverified.
+
+[Native Windows x64](https://github.com/fTzPz/Serein-Engine/actions/runs/48879824468) · [Android ARM64 + ARMv7](https://github.com/fTzPz/Serein-Engine/actions/runs/48879824367) · [Source and media checks](https://github.com/fTzPz/Serein-Engine/actions/runs/48879471665) · [Инструкция по импорту на русском](docs/VSLICE_RU.md)
+
+The contribution keeps the existing version identifier 2.0.1 (20011). No separate release or public distribution is planned here. The owner will supply any additional 0.8.9 inputs on a separate branch. The current checks cover the contents already in the repository and test fixtures.
+
+## Rebuilding from GitHub
+
+Open the linked Actions run and select **Re-run all jobs** to repeat the same revision. A push to a watched branch with relevant source, workflow or asset changes starts a new build for that revision. See each workflow's path filters for the exact triggers. Manual dispatch from the Actions sidebar requires the workflow on the default branch. The default branch remains untouched.
+
+Both workflows use GitHub-hosted Ubuntu 24.04 runners. Checkout drops Git credentials before the build. No local computer, phone, self-hosted runner or release signing key is needed. The GitHub Actions logs show the exact commands and step exit status. Build report archives contain the revision and target-specific logs. The download links require repository access and expire after five days. Rebuild when expired.
+
+| Target | Build process | Delivery and validation |
+| --- | --- | --- |
+| [Windows](.github/workflows/serein-windows.yml) | Haxe 4.3.7, Neko 2.4.1, MinGW-w64 and the 19-package lock. Run tools/build_windows_cross.sh. | Standalone ZIP with SereinEngine.exe, DLLs, plugins, assets, mods and notices. Check PE architecture, imports, resources, case collisions and archive hashes. |
+| [Android](.github/workflows/serein-android.yml) | Java 17, API 36, NDK r27d and Gradle 8.11.1. Run tools/ci_android.sh per ABI, then package both from this run. | A single debug-signed APK. Verify the signature, game version, DEX classes, both ABI hashes, ARM64 alignment and packaged assets. |
+| [Source checks](.github/workflows/serein-checks.yml) | Native kit verification, Haxe, Java, LuaJIT, asset validation and isolated callback tests. | See [testing](docs/TESTING.md) for scope and remaining manual tests. |
+
+Android uses the runner's temporary debug key. A rebuild may have a different certificate. Back up user data before changing installations. Never commit signing keys. The build-only bootstrap skips the unavailable platform-tools download because installation on a connected device is outside this workflow.
+
+The source export intentionally omitted three historical resource paths listed in SOURCE_BUILD.json. The two test-song stems are verified against their original SHA-256 values at their current paths. The omitted kickstarter video remains excluded. The original Codename manifest is preserved. The game project no longer requests the absent assets/atsc_shared folder.
+
+## Historical setup before GitHub builds
+
+At the time of the initial import, there was no compiled Windows x64 game or executable. The recovered source archive passes CRC checks; this is separate from build success.
 
 The supplied source declares version 2.0.1/build 20011. It uses Haxe, OpenFL, HaxeFlixel and hxcpp. The 19 pinned Haxe dependencies are recorded in the supplied `tools/dependency-lock.json`; see [DEPENDENCIES.md](docs/DEPENDENCIES.md).
 
@@ -26,7 +50,7 @@ haxelib run lime build windows -release -64 -DofficialBuild
 
 This command is recorded from the source; it has **not** been validated on this host. The wrapper also contains an old final executable-name message, so output paths must be checked against Project.xml and the actual generated files.
 
-## Next build steps
+## Historical checklist for a separate MSVC build
 
 1. Use the reviewed development checkout; original source and native-library provenance are retained.
 2. Resolve the supplied setup-wrapper inconsistencies against the lockfile.

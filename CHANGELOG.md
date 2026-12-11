@@ -4,6 +4,15 @@ Only completed changes belong in this log. Proposed features are tracked in [ROA
 
 ## Unreleased
 
+### V-Slice integration and GitHub builds — 2026-12-12
+
+- Added private Windows x64 and Android ARM build workflows, including runtime checks and diagnostic logs.
+- Restored the export's test-song path mapping and checked original hashes without changing recovered binaries.
+- Integrated Moonchart with the existing converter. Added shared stem fallback for mixes, alternate instrumental offsets, default speeds and note-type mapping.
+- Preserved FNFC difficulty ordering, original mod visibility and separate campaign scores. Registered campaign-specific Hard no-miss achievements.
+- Carried whole-beat animation intervals into the character and stage runtime. Extended named and directory script discovery for Iris and Tea.
+- Expanded the test suite for conversion, script callbacks, media, chart generation, storage and score isolation. Added a [Russian import guide](docs/VSLICE_RU.md).
+
 ### Added — 2026-12-11
 
 - Created the private GitHub repository for Serein Engine.

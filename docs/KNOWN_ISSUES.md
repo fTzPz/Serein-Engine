@@ -1,6 +1,6 @@
 # Known Issues
 
-Updated: 2026-12-11. Phase 1 import is complete; full source audit is in progress.
+Updated 2026-12-12. Phase 1 import is complete; full source audit is in progress.
 
 | ID | Finding | Current status |
 | --- | --- | --- |
@@ -11,7 +11,9 @@ Updated: 2026-12-11. Phase 1 import is complete; full source audit is in progres
 | SETUP-004 | CLI access unauthenticated | Resolved: GitHub CLI and local Git authenticated as fTzPz |
 | AUDIT-001 | Bundled static auditor reports 18 missing stage renderers | Reviewed false positives: grouped stage cases and class files exist for all 18; raw exit-1 logs retained |
 | AUDIT-002 | Static content warnings | Open: 65 warnings remain for review; they are not automatically confirmed game defects |
-| BUILD-001 | Windows build not established | Full native compilation and game launch not attempted |
+| BUILD-001 | Windows build not established | See [Actions build status](../BUILDING.md). Interactive launch remains unverified |
+
+The complete owner-supplied 0.8.9 pack is pending. Visual and audio sync, actual gameplay, the debug APK on a physical Android device and the Windows package on a Windows machine still need manual verification. Historical setup and audit notes below refer to the imported baseline.
 
 The original ZIP's long zeroed regions cannot be repaired by rebuilding headers alone. The recovery uses documented same-archive/upstream donors, with original size/CRC validation, Git donor hashes and recovered SHA-256 values. No complete pre-damage SHA-256 manifest is available, so stronger original byte-identity proof remains unavailable.
 

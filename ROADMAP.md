@@ -1,6 +1,8 @@
 # Roadmap
 
-Updated: 2026-12-11. Current phase: **Phase 2, Full Source Audit. Phase 1 repository/source import is complete.**
+Updated 2026-12-12. Current phase is **Phase 2, Full Source Audit. Phase 1 repository/source import is complete.**
+
+A separate development branch now exercises native GitHub builds and the requested V-Slice importer improvements. [Source and media checks](https://github.com/fTzPz/Serein-Engine/actions/runs/48879471665) passed with one missing historical provenance test skipped. Full 0.8.9 input verification and interactive device coverage remain open. See [build results](BUILDING.md).
 
 The next release version is not selected. The feature list remains provisional until the original source is audited.
 
@@ -8,12 +10,12 @@ The next release version is not selected. The feature list remains provisional u
 | --- | --- | --- |
 | 1 — Repository & Source Import | Complete | Private repository, preserved input branch, 3880 remotely verified source/resource files, native kit and provenance |
 | 2 — Full Source Audit | In progress | Source-backed capability map, architecture, defect findings, compatibility and resource inventory |
-| 3 — Dependency Configuration | Not started | Exact compiler, SDK and library versions; repeatable setup and acquisition records |
-| 4 — Original Windows Build | Not started | Real Windows x64 build log, executable and asset hashes, successful launch and baseline smoke checks |
+| 3 — Dependency Configuration | In progress | Exact compiler, SDK and library versions; repeatable setup and acquisition records |
+| 4 — Original Windows Build | In progress | Real Windows x64 build log, executable and asset hashes, successful launch and baseline smoke checks |
 | 5 — Bug Fixes & Stability | Not started | Small reviewed fixes, regression evidence, completed baseline test matrix and session stability results |
 | 6 — Performance Optimization | Not started | Before/after measurements using fixed charts, settings, hardware and source revisions |
 | 7 — Gameplay Improvements | Not started | Agreed scope, retained compatibility and gameplay regression results |
-| 8 — Modding Improvements | Not started | Source-confirmed extension points, documented formats and compatibility tests |
+| 8 — Modding Improvements | In progress | Source-confirmed extension points, documented formats and compatibility tests |
 | 9 — Editor Improvements | Not started | Existing editor inventory, agreed changes and edit/save/reload validation |
 | 10 — UI & UX Improvements | Not started | Agreed design, functional navigation, settings and display-mode checks |
 | 11 — Testing & Documentation | Not started | Complete documentation matching the source and recorded results for the release candidate |
