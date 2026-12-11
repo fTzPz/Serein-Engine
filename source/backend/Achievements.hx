@@ -225,10 +225,15 @@ class Achievements {
 			Mods.currentModDirectory = mod;
 			loadAchievementJson(Paths.mods('$mod/data/achievements.json'));
 		}
+		for (campaign in Paths.getInstalledCampaigns())
+		{
+			Mods.currentModDirectory = campaign;
+			loadAchievementJson(Paths.mods(campaign + '/data/achievements.json'), true, campaign + '-');
+		}
 		Mods.currentModDirectory = modLoaded;
 	}
 
-	inline static function loadAchievementJson(path:String, addMods:Bool = true)
+	inline static function loadAchievementJson(path:String, addMods:Bool = true, ?requiredPrefix:String)
 	{
 		var retVal:Array<Dynamic> = null;
 		if(FileSystem.exists(path)) {
@@ -243,7 +248,7 @@ class Achievements {
 						var achieve:Dynamic = retVal[i];
 						if(achieve == null)
 						{
-							var errorTitle = 'Mod name: ' + Mods.currentModDirectory != null ? Mods.currentModDirectory : "None";
+							var errorTitle = 'Mod name: ' + (Mods.currentModDirectory != null ? Mods.currentModDirectory : "None");
 							var errorMsg = 'Achievement #${i+1} is invalid.';
 							CoolUtil.showPopUp(errorMsg, errorTitle);
 							continue;
@@ -258,13 +263,14 @@ class Achievements {
 							continue;
 						}
 						key = key.trim();
+						if (requiredPrefix != null && !StringTools.startsWith(key, requiredPrefix)) continue;
 						if(achievements.exists(key)) continue;
 
 						createAchievement(key, achieve, Mods.currentModDirectory);
 					}
 				}
 			} catch(e:Dynamic) {
-				var errorTitle = 'Mod name: ' + Mods.currentModDirectory != null ? Mods.currentModDirectory : "None";
+				var errorTitle = 'Mod name: ' + (Mods.currentModDirectory != null ? Mods.currentModDirectory : "None");
 				var errorMsg = 'Error loading achievements.json: $e';
 				CoolUtil.showPopUp(errorMsg, errorTitle);
 			}

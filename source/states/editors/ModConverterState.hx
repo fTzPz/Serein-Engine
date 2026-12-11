@@ -149,7 +149,7 @@ class ModConverterState extends MusicBeatState {
             switch(value.kind) {
                 case 'analysis':
                     plan=value.plan;var r=plan.report;
-                    var text=['Mod: '+plan.name,'Songs: '+r.songs+' / charts: '+r.charts+' / notes: '+r.notes,
+                    var text=['Mod: '+plan.name,'Chart parser: '+r.chartParser+' / achievements: '+r.achievements,'Songs: '+r.songs+' / charts: '+r.charts+' / notes: '+r.notes,
                         'Characters: '+r.characters+' / stages: '+r.stages+' / Story weeks: '+r.storyWeeks+' / incomplete: '+r.incompleteStoryWeeks,
                         'Freeplay mixes: Pico '+r.picoMixes+' / BF '+r.bfMixes+' / Erect '+r.erectMixes,
                         'Missing audio: '+r.chartOnlySongs+' / cutscenes: '+(r.intros+r.endings)+' / ASTC textures: '+r.compressedTextures,
@@ -161,6 +161,9 @@ class ModConverterState extends MusicBeatState {
                 #if MODS_ALLOWED
                 case 'installed':
                     WeekData.clearCache();
+                    #if (MODS_ALLOWED && ACHIEVEMENTS_ALLOWED)
+                    backend.Achievements.reloadList();
+                    #end
                     status.text = 'Installed in assets/campaigns. Open Story Mode or Freeplay.';
                 #end
                 case 'export':

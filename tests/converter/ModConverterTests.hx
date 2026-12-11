@@ -83,6 +83,12 @@ class ModConverterTests {
             check(!Lambda.exists(plan.outputs,f->f.path=='_serein/source/songs/demo/Inst.ogg'),'Mapped audio is not copied twice');
             check(output('_serein/unused-audio/songs/demo/unused.ogg')=='unused-audio','Unused source audio retained');
             check(output('licenses/V-Converter-MIT.txt').indexOf('BrenninhoTools')>=0,'Attribution shipped with converted mod');
+            var isolated=ModConverter.scan(selected,false,'serein-import-123456abcdef');
+            var badges=isolated.outputs.filter(f->f.path=='data/achievements.json');
+            check(badges.length==1 && isolated.report.achievements==1,'One no-miss badge for the Hard story week');
+            var badge:Dynamic=Json.parse(badges[0].text);
+            check(badge[0].save=='serein-import-123456abcdef-story-week1_nomiss','Achievement uses the installed Story week ID');
+            check(r.achievements==0,'Unscoped exports cannot replace a built-in achievement');
             var zip=base+'/output.zip';ModArchive.writeZip(zip,plan.outputs);ModArchive.extract(zip,base+'/unpacked');
             check(File.getContent(base+'/unpacked/images/é.png')=='unicode','UTF-8 ZIP names and independent local-header reader');
             check(File.getContent(base+'/unpacked/songs/demo/Inst.ogg')=='instrumental-bytes','Resource bytes survive ZIP round trip');

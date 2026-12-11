@@ -211,6 +211,9 @@ class ModConverter {
             }
             copy(inst,'Inst');
             var any=false;
+            var silent = chars.playerVocals != null && chars.opponentVocals != null
+                && ModContent.list(chars.playerVocals).length == 0 && ModContent.list(chars.opponentVocals).length == 0;
+            var mixedVariant = variation == '' || silent ? null : audio('Voices');
             for(role in ['player','opponent']) {
                 var declared=Reflect.field(chars,role+'Vocals');
                 var fallback=role=='player'?'bf':'dad';
@@ -219,19 +222,18 @@ class ModConverter {
                 var found:String=null;
                 for(name in names)if(name!=null){found=audio('Voices-'+name);if(found!=null)break;}
                 // Prefer exact names across all candidates before trying shared stems.
-                if (found == null && variation != '')
+                if (found == null && variation != '' && mixedVariant == null)
                     for (name in names) if (name != null) {
                         found = find(songPath + 'Voices-' + name + '.ogg');
                         if (found != null) break;
                     }
-                if (installation != null && found == null && declared == null)
+                if (installation != null && found == null && declared == null && mixedVariant == null)
                     found = variantVoice(character);
                 if (names.length > 1)
                     warnings.push({file:songPath,message:'Multiple '+role+' vocal stems declared. Only one stem can be played per role.'});
                 if(found!=null){copy(found,role=='player'?'Voices-Player':'Voices-Opponent');any=true;}
             }
-            if (!any && !(chars.playerVocals != null && chars.opponentVocals != null
-                && ModContent.list(chars.playerVocals).length == 0 && ModContent.list(chars.opponentVocals).length == 0)) {
+            if (!any && !silent) {
                 var shared=audio('Voices',true);copy(shared,'Voices');any=shared!=null;
             }
             report.tracks.push({id:target, variation:variation, instrumental:inst, vocals:any});
@@ -283,6 +285,7 @@ class ModConverter {
         }
         if(report.charts==0)throw 'No song charts could be converted. Check matching chart/metadata files.';
         var weekIds:Array<String>=[];
+        var achievements:Array<Dynamic>=[];
         function week(id:String,name:String,ids:Array<String>,story:Bool,visible:Bool):Bool {
             var rows:Array<Dynamic>=[],diffs:Array<String>=[];
             var alternates = new Map<String, Map<String, String>>();
@@ -312,7 +315,7 @@ class ModConverter {
                 warnings.push({file:id,message:'Week songs have no shared difficulty. Individual charts are available in Freeplay.'});
                 return false;
             }
-            diffs.sort(compareDifficulty);
+            if (installation != null) diffs.sort(compareDifficulty);
             var data=ModContent.week(name,rows,diffs,story&&visible);
             data.hideFreeplay=story;
             var variants = {};
@@ -326,7 +329,13 @@ class ModConverter {
             }
             if (Reflect.fields(variants).length > 0) data.storySongVariants = variants;
             json('weeks/'+id+'.json',data);weekIds.push(id);report.weeks++;
-            if (story && visible) report.storyWeeks++;
+            if (story && visible) {
+                report.storyWeeks++;
+                // PlayState's existing no-miss check uses the exact week ID.
+                if (weekNamespace != null && diffs.contains('hard'))
+                    achievements.push({save:id+'_nomiss',name:name+' • Full Combo',
+                        description:'Finish '+name+' on Hard without a miss or difficulty change.'});
+            }
             return true;
         }
         var weekPrefix=installation==null?'':installation.mobile?'mobile-':'preview4-';
@@ -376,6 +385,8 @@ class ModConverter {
             var freeplayPrefix=installation==null && weekNamespace==null?'serein-imported-':weekPrefix+'freeplay-';
             week(freeplayPrefix+id,title,[id],false,true);
         }
+        report.achievements = achievements.length;
+        if (achievements.length > 0) json('data/achievements.json', achievements);
         put('weeks/weekList.txt',null,weekIds.join('\n')+'\n');
         var name=installation!=null?sourceFormat+' import':fnfc==null?Path.withoutDirectory(root):fnfc.name,description='Converted V-Slice mod. Review conversion-report.json before play.';
         var pack=find('_polymod_meta.json');
