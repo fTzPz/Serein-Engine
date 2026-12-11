@@ -133,8 +133,6 @@
 	</section>
 
 	<section if="BASE_GAME_FILES">
-		<assets path="assets/atsc_shared" rename="assets/shared" exclude="*.ogg" if="web"/>
-		<assets path="assets/atsc_shared" rename="assets/shared" exclude="*.mp3" unless="web"/>
 		<assets path="assets/base_game" rename="assets" exclude="*.ogg" if="web"/>
 		<assets path="assets/base_game" rename="assets" exclude="*.mp3"  unless="web"/>
 		<haxelib name="grig.audio" if="BASE_GAME_FILES"/>

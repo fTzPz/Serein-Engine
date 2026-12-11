@@ -161,6 +161,7 @@ __VOLUME_METHOD__
 }''',
     'Probes.hx': '''class Probes {}
 class SongEndProbe {
+ public var endingSong=false;public var videoFailurePending=false;
  public var mobileControls:IMobileControls;public var touchPad:TouchPad;public var stagePreviewMode=false;
  public var editorReturns=0;public function new(){}function openChartEditor():Void editorReturns++;
 __END_METHOD__

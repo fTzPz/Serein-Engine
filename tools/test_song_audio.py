@@ -18,6 +18,7 @@ PRODUCTION = ['backend/SongAudioResolver.hx', 'backend/SongAudio.hx',
 STUBS = {
 'backend/Paths.hx': r'''package backend;
 class Paths {
+ public static function getModsSearchRoots(?key:String):Array<String> return roots;
  public static var currentTrackedSounds:Map<String,openfl.media.Sound>=[];
  public static var localTrackedAssets:Array<String>=[];
  public static var roots:Array<String>=['mods/'];

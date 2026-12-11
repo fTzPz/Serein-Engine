@@ -41,6 +41,7 @@ using StringTools;
 ''',
     'backend/Paths.hx': r'''package backend;
 class Paths {
+ public static function getInstalledCampaigns():Array<String> return [];
  public static var currentLevel:String='week';
  public static function formatToSongPath(p:String):String
   return ~/[.,'"%?!]/g.replace(~/[~&;:<>#\s]/g.replace(p,'-'),'').trim().toLowerCase();
