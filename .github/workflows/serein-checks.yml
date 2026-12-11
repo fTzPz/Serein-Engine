@@ -6,6 +6,7 @@ on:
       - '.github/workflows/serein-checks.yml'
       - 'Project.xml'
       - 'source/**'
+      - 'assets/**'
       - 'shared/**'
       - 'tests/**'
       - 'tools/**'
@@ -59,6 +60,24 @@ jobs:
       - name: Exercise V-Slice, Psych and Codename conversion with the pinned parser
         run: |
           source tools/env_windows_cross.sh "$RUNNER_TEMP/checks"
-          python3 tools/setup_deps.py moonchart
+          python3 tools/setup_deps.py moonchart hscript-iris
           haxe -cp shared -cp tests/converter -lib moonchart --run ConverterTests
           haxe -cp shared -cp tests/converter --run ConverterTests
+          haxe -cp shared -cp tests/converter --run CodenamePsychTests
+      - name: Execute isolated HScript callbacks
+        run: |
+          source tools/env_windows_cross.sh "$RUNNER_TEMP/checks"
+          haxe -cp tests -cp vendor/SScript-7.7.0/src -lib hscript-iris -D hscriptPos --run ScriptCallbacks
+      - name: Inspect media, exercise real Vorbis I/O and check LuaJIT
+        if: ${{ !cancelled() }}
+        run: |
+          set -eo pipefail
+          source tools/env_windows_cross.sh "$RUNNER_TEMP/checks"
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends -y luajit ffmpeg
+          python3 -m venv "$RUNNER_TEMP/media"
+          "$RUNNER_TEMP/media/bin/pip" install -r tools/requirements-android.txt mutagen==1.47.0 fonttools==4.58.0
+          luajit -e 'local t=0; function onVSliceEvent(n,j,ms) if n=="pulse" then t=t+ms end return t end; assert(onVSliceEvent("pulse","{}",1)==1 and onVSliceEvent("pulse","{}",2)==3)'
+          python3 tools/stage_codename_resources.py "$RUNNER_TEMP/codename"
+          "$RUNNER_TEMP/media/bin/python" tools/verify_asset_health.py assets docs/scripts
+          python3 tools/test_generated_song_writer.py
