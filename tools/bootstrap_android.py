@@ -107,10 +107,13 @@ def main():
     parser.add_argument('--root', type=Path, default=ROOT / '.toolchain')
     parser.add_argument('--verify', action='store_true', help='Report installed components without downloading')
     parser.add_argument('--workers', type=int, default=3)
+    parser.add_argument('--build-only', action='store_true',
+                        help='Skip platform-tools (adb) when no device is connected')
     args = parser.parse_args()
     args.root = args.root.resolve()
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        futures = [pool.submit(install, name, args.root, args.verify) for name in LOCK['downloads']]
+        futures = [pool.submit(install, name, args.root, args.verify) for name in LOCK['downloads']
+                   if not (args.build_only and name == 'platform-tools')]
         for future in futures:
             print(future.result(), flush=True)
     print('Next: source tools/env_android.sh ' + str(args.root))

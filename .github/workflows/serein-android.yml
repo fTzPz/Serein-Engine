@@ -48,7 +48,7 @@ jobs:
         run: |
           set -eo pipefail
           sdk="$RUNNER_TEMP/sdk"
-          python3 tools/bootstrap_android.py --root "$sdk"
+          python3 tools/bootstrap_android.py --root "$sdk" --build-only
           unset JAVA_HOME
           source tools/env_android.sh "$sdk"
           export ANDROID_HOME="$ANDROID_SDK_ROOT"
@@ -104,7 +104,7 @@ jobs:
         run: |
           set -eo pipefail
           sdk="$RUNNER_TEMP/sdk"
-          python3 tools/bootstrap_android.py --root "$sdk"
+          python3 tools/bootstrap_android.py --root "$sdk" --build-only
           unset JAVA_HOME
           source tools/env_android.sh "$sdk"
           export ANDROID_HOME="$ANDROID_SDK_ROOT"
