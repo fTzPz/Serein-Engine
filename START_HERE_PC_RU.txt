@@ -1,0 +1,24 @@
+SEREIN ENGINE 1.0.6 - WINDOWS PC SOURCE + BUILD KIT (NOT A PREBUILT GAME)
+
+This ZIP contains full available project source, not a compiled EXE.
+Windows 10/11 x64 required for native Lime EXE build.
+
+1. Extract the ZIP to C:\SereinEngine (avoid non-ASCII paths).
+2. Install Git for Windows and Visual Studio 2022 Build Tools with "Desktop development with C++".
+3. Double-click SEREIN_PC_FIRST_BUILD.cmd in the Serein-Engine folder.
+4. This script downloads Haxe 4.3.7 and pinned Lime/OpenFL/Flixel dependencies, then runs a native Lime release compile.
+5. ONLY AFTER the compiler succeeds, look in Serein-Engine\dist\Serein-Engine-Windows\SereinEngine.exe.
+   The whole folder should stay together when moving the game to another PC (assets/DLL are required).
+6. For follow-up compiles run SEREIN_PC_REBUILD.cmd.
+
+COMPILATION STATUS AS OF 2026-10-30:
+  EXE: NOT BUILT / NOT TESTED IN THIS ENVIRONMENT.
+  The game base is Serein 1.0.6, not 2.0.2.
+  XML atlas data and missing ArrowShape/EyeShape CSV resources were repaired in this source copy.
+  A minimal example_mods folder was created solely to satisfy the Project.xml source asset mapping.
+  No actual third-party mods are included, and compatibility is not verified.
+
+References:
+Haxe https://haxe.org/download/version/4.3.7/
+Lime Windows https://lime.openfl.org/docs/advanced-setup/windows/
+FunkinModchart CSV resource attribution: LICENSE_FUNKINMODCHART_RESOURCES.txt

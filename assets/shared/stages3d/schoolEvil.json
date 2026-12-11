@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "background": "#15122F",
+  "camera": {
+    "position": [
+      0,
+      248,
+      -885
+    ],
+    "target": [
+      0,
+      5,
+      220
+    ],
+    "fov": 58,
+    "near": 1,
+    "far": 5200
+  },
+  "lights": [
+    {
+      "id": "key",
+      "type": "directional",
+      "direction": [
+        -0.35,
+        -1,
+        0.4
+      ],
+      "color": "#DDD8FF",
+      "ambient": 0.43,
+      "diffuse": 0.8,
+      "specular": 0.2
+    }
+  ],
+  "materials": [
+    {
+      "id": "deckMaterial",
+      "texture": "images/textures3d/obsidian-deck.png",
+      "ambient": 0.8,
+      "specular": 0.12,
+      "doubleSided": true
+    },
+    {
+      "id": "metal",
+      "color": "#453773",
+      "ambient": 0.65,
+      "specular": 0.25
+    },
+    {
+      "id": "crystal",
+      "color": "#A574F4",
+      "ambient": 0.82,
+      "specular": 0.55
+    },
+    {
+      "id": "steel",
+      "color": "#7F9BEE",
+      "ambient": 0.75,
+      "specular": 0.35
+    }
+  ],
+  "objects": [
+    {
+      "id": "deck",
+      "type": "plane",
+      "size": [
+        1760,
+        1,
+        2100
+      ],
+      "position": [
+        0,
+        -145,
+        390
+      ],
+      "material": "deckMaterial"
+    },
+    {
+      "id": "landing",
+      "type": "cube",
+      "size": [
+        1400,
+        24,
+        112
+      ],
+      "position": [
+        0,
+        -128,
+        657
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "beam",
+      "type": "cube",
+      "size": [
+        990,
+        34,
+        48
+      ],
+      "position": [
+        -65,
+        115,
+        690
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "portalCrystal",
+      "type": "model",
+      "path": "models3d/serein-crystal.obj",
+      "material": "crystal",
+      "position": [
+        -460,
+        42,
+        465
+      ],
+      "rotation": [
+        0,
+        -20,
+        0
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        1.4
+      ]
+    },
+    {
+      "id": "satelliteCrystal",
+      "type": "model",
+      "path": "models3d/serein-crystal.obj",
+      "material": "steel",
+      "position": [
+        415,
+        -30,
+        530
+      ],
+      "rotation": [
+        10,
+        48,
+        15
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    {
+      "id": "left1",
+      "type": "cube",
+      "position": [
+        -550,
+        -92.5,
+        -125
+      ],
+      "size": [
+        34,
+        105,
+        44
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "left1Beacon",
+      "type": "cube",
+      "position": [
+        -550,
+        -21,
+        -125
+      ],
+      "size": [
+        39,
+        21,
+        49
+      ],
+      "material": "crystal"
+    },
+    {
+      "id": "right1",
+      "type": "cube",
+      "position": [
+        550,
+        -92.5,
+        -125
+      ],
+      "size": [
+        34,
+        105,
+        44
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "right1Beacon",
+      "type": "cube",
+      "position": [
+        550,
+        -21,
+        -125
+      ],
+      "size": [
+        39,
+        21,
+        49
+      ],
+      "material": "steel"
+    },
+    {
+      "id": "left2",
+      "type": "cube",
+      "position": [
+        -530,
+        -66.5,
+        95
+      ],
+      "size": [
+        34,
+        157,
+        44
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "left2Beacon",
+      "type": "cube",
+      "position": [
+        -530,
+        31,
+        95
+      ],
+      "size": [
+        39,
+        21,
+        49
+      ],
+      "material": "crystal"
+    },
+    {
+      "id": "right2",
+      "type": "cube",
+      "position": [
+        530,
+        -66.5,
+        95
+      ],
+      "size": [
+        34,
+        157,
+        44
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "right2Beacon",
+      "type": "cube",
+      "position": [
+        530,
+        31,
+        95
+      ],
+      "size": [
+        39,
+        21,
+        49
+      ],
+      "material": "steel"
+    },
+    {
+      "id": "left3",
+      "type": "cube",
+      "position": [
+        -510,
+        -40.5,
+        315
+      ],
+      "size": [
+        34,
+        209,
+        44
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "left3Beacon",
+      "type": "cube",
+      "position": [
+        -510,
+        83,
+        315
+      ],
+      "size": [
+        39,
+        21,
+        49
+      ],
+      "material": "crystal"
+    },
+    {
+      "id": "right3",
+      "type": "cube",
+      "position": [
+        510,
+        -40.5,
+        315
+      ],
+      "size": [
+        34,
+        209,
+        44
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "right3Beacon",
+      "type": "cube",
+      "position": [
+        510,
+        83,
+        315
+      ],
+      "size": [
+        39,
+        21,
+        49
+      ],
+      "material": "steel"
+    },
+    {
+      "id": "left4",
+      "type": "cube",
+      "position": [
+        -490,
+        -14.5,
+        535
+      ],
+      "size": [
+        34,
+        261,
+        44
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "left4Beacon",
+      "type": "cube",
+      "position": [
+        -490,
+        135,
+        535
+      ],
+      "size": [
+        39,
+        21,
+        49
+      ],
+      "material": "crystal"
+    },
+    {
+      "id": "right4",
+      "type": "cube",
+      "position": [
+        490,
+        -14.5,
+        535
+      ],
+      "size": [
+        34,
+        261,
+        44
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "right4Beacon",
+      "type": "cube",
+      "position": [
+        490,
+        135,
+        535
+      ],
+      "size": [
+        39,
+        21,
+        49
+      ],
+      "material": "steel"
+    }
+  ]
+}

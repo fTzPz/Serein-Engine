@@ -1,0 +1,447 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Serein: Check toolchain",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "doctor",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Serein: Install Windows toolchain (Linux/WSL)",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "setup-windows",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      }
+    },
+    {
+      "label": "Serein: Install Android toolchain (Linux/WSL)",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "setup-android",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      }
+    },
+    {
+      "label": "Serein: Restore locked Haxe dependencies",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "restore",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      }
+    },
+    {
+      "label": "Serein: Generate Windows IDE configuration",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "prepare-windows",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      }
+    },
+    {
+      "label": "Serein: Generate Android IDE configuration",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "prepare-android",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      }
+    },
+    {
+      "label": "Serein: Typecheck Windows x64",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "typecheck-windows",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Serein: Typecheck Android ARM64",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "typecheck-android",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      }
+    },
+    {
+      "label": "Serein: Test chart generator and song audio",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "generator",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "group": "test"
+    },
+    {
+      "label": "Serein: Test options",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "options",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "group": "test"
+    },
+    {
+      "label": "Serein: Test content",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "content",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "group": "test"
+    },
+    {
+      "label": "Serein: Test 3D",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "scene",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "group": "test"
+    },
+    {
+      "label": "Serein: Test shaders (GLSL + GLES)",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "shaders",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "group": "test"
+    },
+    {
+      "label": "Serein: Replay recorded regression suites",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "regressions",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "group": "test"
+    },
+    {
+      "label": "Serein: Build Windows x64 ZIP (Linux/WSL)",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "build-windows",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "HXCPP_COMPILE_THREADS": "${input:compileThreads}"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "group": "build"
+    },
+    {
+      "label": "Serein: Build Android universal APK (Linux/WSL)",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "${workspaceFolder}/tools/vscode_task.sh",
+        "build-android",
+        "${input:toolchainRoot}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "HXCPP_COMPILE_THREADS": "${input:compileThreads}"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "group": "build"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "toolchainRoot",
+      "type": "promptString",
+      "description": "Папка инструментов Linux/WSL. Относительный путь считается от Project.xml. Для Windows откройте проект в окне WSL.",
+      "default": ".toolchain"
+    },
+    {
+      "id": "compileThreads",
+      "type": "pickString",
+      "description": "Число параллельных C++ компиляций. При ограниченной памяти выберите 2.",
+      "options": [
+        "2",
+        "4",
+        "6",
+        "8"
+      ],
+      "default": "4"
+    }
+  ],
+  "problemMatcher": [
+    {
+      "owner": "serein-haxe",
+      "source": "Haxe",
+      "fileLocation": [
+        "relative",
+        "${workspaceFolder}"
+      ],
+      "severity": "error",
+      "pattern": {
+        "regexp": "^(.+\\.hx):(\\d+): characters? (\\d+)(?:-\\d+)? : (?!Warning(?:\\s*:|\\b))(.*)$",
+        "file": 1,
+        "line": 2,
+        "column": 3,
+        "message": 4
+      }
+    },
+    {
+      "owner": "serein-haxe",
+      "source": "Haxe",
+      "fileLocation": [
+        "relative",
+        "${workspaceFolder}"
+      ],
+      "severity": "warning",
+      "pattern": {
+        "regexp": "^(.+\\.hx):(\\d+): characters? (\\d+)(?:-\\d+)? : Warning\\s*: (.*)$",
+        "file": 1,
+        "line": 2,
+        "column": 3,
+        "message": 4
+      }
+    },
+    {
+      "owner": "serein-haxe",
+      "source": "Haxe",
+      "fileLocation": [
+        "relative",
+        "${workspaceFolder}"
+      ],
+      "severity": "error",
+      "pattern": {
+        "regexp": "^(.+\\.hx):(\\d+): lines \\d+-(\\d+) : (?!Warning(?:\\s*:|\\b))(.*)$",
+        "file": 1,
+        "line": 2,
+        "endLine": 3,
+        "message": 4
+      }
+    },
+    {
+      "owner": "serein-haxe",
+      "source": "Haxe",
+      "fileLocation": [
+        "relative",
+        "${workspaceFolder}"
+      ],
+      "severity": "warning",
+      "pattern": {
+        "regexp": "^(.+\\.hx):(\\d+): lines \\d+-(\\d+) : Warning\\s*: (.*)$",
+        "file": 1,
+        "line": 2,
+        "endLine": 3,
+        "message": 4
+      }
+    },
+    "$gcc"
+  ]
+}

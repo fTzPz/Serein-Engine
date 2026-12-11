@@ -1,0 +1,18 @@
+// Copy into mods/YourMod/scripts/ to use the native SScript interpreter.
+// .hx and other HScript extensions use Iris; .sscript uses SScript 7.7.0.
+var elapsedTotal = 0.0;
+
+function onCreate()
+{
+	trace("SScript " + SScript.VERSION + " loaded for " + game.curSong);
+}
+
+function onUpdate(elapsed:Float)
+{
+	elapsedTotal += elapsed;
+}
+
+function getElapsedTotal()
+{
+	return elapsedTotal;
+}

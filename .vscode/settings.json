@@ -1,0 +1,49 @@
+{
+  "haxe.executable": "haxe",
+  "lime.projectFile": "Project.xml",
+  "haxe.configurations": [
+    {
+      "label": "Serein Windows x64 (generated HXML)",
+      "args": [
+        "export/release/windows/haxe/release.hxml",
+        "-D",
+        "HXCPP_M64",
+        "-D",
+        "mingw"
+      ]
+    },
+    {
+      "label": "Serein Android ARM64 (generated HXML)",
+      "args": [
+        "export/release/android/haxe/release.hxml",
+        "-D",
+        "HXCPP_ARM64"
+      ]
+    }
+  ],
+  "files.associations": {
+    "*.hx": "haxe",
+    "*.hscript": "haxe"
+  },
+  "files.insertFinalNewline": true,
+  "search.exclude": {
+    "**/.haxelib/**": true,
+    "**/.toolchain/**": true,
+    "**/.venv/**": true,
+    "**/export/**": true,
+    "**/dist/**": true
+  },
+  "files.watcherExclude": {
+    "**/.haxelib/**": true,
+    "**/.toolchain/**": true,
+    "**/.venv/**": true,
+    "**/export/**": true,
+    "**/dist/**": true,
+    "**/validation/**/*.log": true
+  },
+  "[haxe]": {
+    "editor.insertSpaces": false,
+    "editor.tabSize": 4,
+    "editor.formatOnSave": false
+  }
+}

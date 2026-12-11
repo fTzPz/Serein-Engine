@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionCode="::APP_BUILD_NUMBER::" android:versionName="::APP_VERSION::" android:installLocation="::ANDROID_INSTALL_LOCATION::">
+
+	<uses-feature android:glEsVersion="0x00020000" android:required="true" />
+	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+	<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+	<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+	<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+
+	::if (ANDROID_PERMISSIONS != null)::::foreach ANDROID_PERMISSIONS::::if (__current__ != "android.permission.READ_EXTERNAL_STORAGE")::::if (__current__ != "android.permission.WRITE_EXTERNAL_STORAGE")::::if (__current__ != "android.permission.MANAGE_EXTERNAL_STORAGE")::<uses-permission android:name="::__current__::" />
+	::end::::end::::end::::end::::end::
+
+	<application android:requestLegacyExternalStorage="true" android:appCategory="game" android:extractNativeLibs="true" android:label="::APP_TITLE::" ::if (HAS_ICON):: android:icon="@mipmap/ic_launcher"::end:: android:allowBackup="true" android:theme="@android:style/Theme.NoTitleBar::if (WIN_FULLSCREEN)::.Fullscreen::end::" android:hardwareAccelerated="true" ::if (ANDROID_TARGET_SDK_VERSION>=30):: android:allowNativeHeapPointerTagging="false" ::end::>
+
+		::if (WIN_ORIENTATION=="portrait")::
+		<meta-data android:name="SDL_ENV.SDL_IOS_ORIENTATIONS" android:value=  "Portrait PortraitUpsideDown" />
+		::end::
+
+		::if (WIN_ORIENTATION=="landscape")::
+		<meta-data android:name="SDL_ENV.SDL_IOS_ORIENTATIONS" android:value=  "LandscapeLeft LandscapeRight" />
+		::end::
+
+		<activity android:name="MainActivity" android:exported="true" android:launchMode="singleTask" android:label="::APP_TITLE::" android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|uiMode"::if (WIN_ORIENTATION=="portrait"):: android:screenOrientation="sensorPortrait"::end::::if (WIN_ORIENTATION=="landscape"):: android:screenOrientation="sensorLandscape"::end::>
+
+			<intent-filter>
+
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+				<category android:name="tv.ouya.intent.category.GAME" />
+
+			</intent-filter>
+
+		</activity>
+
+		<activity android:name="org.serein.engine.ModImportActivity" android:exported="false" android:theme="@android:style/Theme.Material.Dialog.Alert" />
+		<activity android:name="org.serein.engine.HitboxImageActivity" android:exported="false" android:theme="@android:style/Theme.Material.Dialog.Alert" />
+		<activity android:name="org.serein.engine.ChartFileActivity" android:exported="false" android:theme="@android:style/Theme.Material.Dialog.Alert" />
+	</application>
+
+</manifest>

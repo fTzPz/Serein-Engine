@@ -1,0 +1,11 @@
+{
+  "name": "Serein 3D Demo",
+  "description": "Tutorial on the native 3D demonstration stage. Uses bundled Tutorial music and charts.",
+  "restart": false,
+  "runsGlobally": false,
+  "color": [
+    88,
+    215,
+    245
+  ]
+}

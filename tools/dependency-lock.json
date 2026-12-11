@@ -1,0 +1,138 @@
+{
+  "lime": {
+    "url": "https://github.com/Psych-Plus-Team/lime.git",
+    "commit": "b31d7fc5df298b660e7949845871b930752d875f",
+    "version": "8.1.2",
+    "source_subdir": ".",
+    "native_url": "https://github.com/openfl/lime/releases/download/8.1.2/lime-haxelib.zip",
+    "native_sha256": "cc5fa948712e6affcbde151f8a79d2ec0a7df3995e051e050925fd494472cc64"
+  },
+  "openfl": {
+    "url": "https://github.com/openfl/openfl.git",
+    "commit": "b9df4e8d38be928135bb3273ea198b2572e76e5c",
+    "version": "9.5.2",
+    "source_subdir": "."
+  },
+  "flixel": {
+    "url": "https://github.com/Psych-Plus-Team/flixel.git",
+    "commit": "0992eb84e4dc1f2857a4a30ddfdb60729727230e",
+    "version": "5.6.1",
+    "source_subdir": "."
+  },
+  "flixel-addons": {
+    "url": "https://github.com/HaxeFlixel/flixel-addons.git",
+    "commit": "cff2640a6db35544eb3faf3655de5e57a709cc2a",
+    "version": "3.3.2",
+    "source_subdir": ".",
+    "patches": [
+      {
+        "path": "tools/dependency-patches/flixel-addons-5.6.1-cameras.patch",
+        "file": "flixel/addons/display/FlxTiledSprite.hx",
+        "before_sha256": "0c8daff2a0718cdd7b7b3fce672f52250cd77402bc7706f4be0d0108063f5595",
+        "after_sha256": "f2f204e3dd40e737748fbb3e42e9629ca539e48624ee9fa2a9707490aca4c9a6",
+        "reason": "Preserve Flixel 5.6.1 camera fallback and its public path debug drawing API"
+      }
+    ]
+  },
+  "flxanimate": {
+    "url": "https://github.com/Dot-Stuff/flxanimate.git",
+    "commit": "768740a56b26aa0c072720e0d1236b94afe68e3e",
+    "version": "4.0.0",
+    "source_subdir": "."
+  },
+  "linc_luajit": {
+    "url": "https://github.com/Psych-Plus-Team/linc_luajit.git",
+    "commit": "eae05d794e0cff65fd7400cf3a38361b84c7145a",
+    "version": "1.0.3",
+    "source_subdir": "."
+  },
+  "funkin.vis": {
+    "url": "https://github.com/FunkinCrew/funkVis.git",
+    "commit": "22b1ce089dd924f15cdc4632397ef3504d464e90",
+    "version": "0.0.1",
+    "source_subdir": "."
+  },
+  "grig.audio": {
+    "url": "https://github.com/FunkinCrew/grig.audio.git",
+    "commit": "cbf91e2180fd2e374924fe74844086aab7891666",
+    "version": "0.0.5",
+    "source_subdir": "."
+  },
+  "hxcpp": {
+    "url": "https://github.com/Psych-Plus-Team/hxcpp.git",
+    "commit": "7239b23e7babd6ea6d72b567c78851fd366a4560",
+    "version": "4.3.0",
+    "source_subdir": ".",
+    "patches": [
+      {
+        "path": "tools/dependency-patches/hxcpp-android-16k.patch",
+        "file": "toolchain/android-toolchain-clang.xml",
+        "before_sha256": "e3f6a40643ef01de1c74feb05a235a4a052dbecc333aa78382c38289e365bee7",
+        "after_sha256": "fea306ee73483e752c0f4023a8120c03d0e4566d167acb0394b2715bbfc20100",
+        "reason": "Use 16 KB ELF LOAD alignment for Android on modern ARM64 devices"
+      }
+    ]
+  },
+  "hscript-iris": {
+    "url": "https://github.com/Psych-Plus-Team/hscript-iris.git",
+    "commit": "8362d98b910fe394b1def692d0cc9c31aa0752f1",
+    "version": "1.1.3",
+    "source_subdir": "."
+  },
+  "hxdiscord_rpc": {
+    "url": "https://github.com/MAJigsaw77/hxdiscord_rpc.git",
+    "commit": "bff4d27dcf1e02a06b84871cce9fe7d624ff517f",
+    "version": "1.2.4",
+    "source_subdir": "."
+  },
+  "hxp": {
+    "url": "https://github.com/openfl/hxp.git",
+    "commit": "bb21a033bae275c66c1663b02a391589b957b6a5",
+    "version": "1.3.0",
+    "source_subdir": "."
+  },
+  "tink_core": {
+    "url": "https://github.com/haxetink/tink_core.git",
+    "commit": "ed29a56e13c4e90a0912a63a1aca0ff91eb0f92b",
+    "version": "1.26.0",
+    "source_subdir": "."
+  },
+  "format": {
+    "url": "https://github.com/HaxeFoundation/format.git",
+    "commit": "a19833b2c0d238875b2c720043ffff0a2af55eb1",
+    "version": "3.8.0",
+    "source_subdir": "."
+  },
+  "hxvlc": {
+    "url": "https://github.com/MAJigsaw77/hxvlc.git",
+    "commit": "2e5b074f5ce2fab57a11c1d54a46f7773ccc4849",
+    "version": "2.3.1",
+    "source_subdir": "."
+  },
+  "tjson": {
+    "url": "https://github.com/martamius/TJSON.git",
+    "commit": "e9f93b9cd98e5becd63d219371d5e395b176e6c1",
+    "version": "1.4.0",
+    "source_subdir": "lib"
+  },
+  "flixel-ui": {
+    "source_subdir": ".",
+    "url": "https://github.com/HaxeFlixel/flixel-ui.git",
+    "commit": "283413f5b821f2be183ee3f54e91ecf3ca0e90f3",
+    "version": "2.6.1",
+    "compatibility_note": "2.6.2 assumes SHADOW_XY and getCamerasLegacy, absent from pinned Flixel5.6.1. 2.6.1 keeps the required FlxInputText API.",
+    "upstream_tag": "2.6.1"
+  },
+  "moonchart": {
+    "source_subdir": ".",
+    "url": "https://github.com/MaybeMaru/moonchart.git",
+    "commit": "7b6cbf60847e62bb022f139f568dd7f514a94f7b",
+    "version": "0.5.1"
+  },
+  "away3d": {
+    "url": "https://github.com/openfl/away3d.git",
+    "commit": "13f5b2f4f1e2b4e95ac910a4021f902d8afa83ce",
+    "version": "5.1.0",
+    "source_subdir": "."
+  }
+}

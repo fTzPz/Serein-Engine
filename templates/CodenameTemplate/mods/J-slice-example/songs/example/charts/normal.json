@@ -1,0 +1,60 @@
+{
+  "codenameChart": true,
+  "stage": "stage",
+  "scrollSpeed": 1,
+  "noteTypes": [],
+  "events": [],
+  "strumLines": [
+    {
+      "type": 0,
+      "position": "dad",
+      "characters": [
+        "dad"
+      ],
+      "strumLinePos": 0.17,
+      "strumScale": 0.65,
+      "notes": [
+        {
+          "time": 1000,
+          "id": 0,
+          "sLen": 0,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "position": "boyfriend",
+      "characters": [
+        "bf"
+      ],
+      "strumLinePos": 0.83,
+      "strumScale": 0.65,
+      "notes": [
+        {
+          "time": 1000,
+          "id": 0,
+          "sLen": 0,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "type": 2,
+      "position": "girlfriend",
+      "characters": [
+        "gf"
+      ],
+      "strumLinePos": 0.5,
+      "strumScale": 0.65,
+      "notes": [
+        {
+          "time": 1000,
+          "id": 0,
+          "sLen": 500,
+          "type": 0
+        }
+      ]
+    }
+  ]
+}

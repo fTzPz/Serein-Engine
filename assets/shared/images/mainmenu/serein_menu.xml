@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<TextureAtlas imagePath="serein_menu.png">
+	<SubTexture name="mods idle0000" x="0" y="0" width="238" height="94" />
+	<SubTexture name="mods selected0000" x="240" y="0" width="198" height="94" />
+	<SubTexture name="story_mode idle0000" x="440" y="0" width="474" height="94" />
+	<SubTexture name="story_mode selected0000" x="0" y="96" width="413" height="94" />
+	<SubTexture name="story_mode selected0001" x="415" y="96" width="413" height="94" />
+	<SubTexture name="story_mode selected0002" x="0" y="192" width="413" height="94" />
+	<SubTexture name="freeplay idle0000" x="415" y="192" width="373" height="94" />
+	<SubTexture name="freeplay selected0000" x="0" y="288" width="343" height="94" />
+	<SubTexture name="freeplay selected0001" x="345" y="288" width="343" height="94" />
+	<SubTexture name="freeplay selected0002" x="0" y="384" width="343" height="94" />
+	<SubTexture name="options idle0000" x="345" y="384" width="412" height="94" />
+	<SubTexture name="options selected0000" x="0" y="480" width="352" height="94" />
+	<SubTexture name="options selected0001" x="354" y="480" width="352" height="94" />
+	<SubTexture name="options selected0002" x="0" y="576" width="352" height="94" />
+	<SubTexture name="achievements idle0000" x="354" y="576" width="343" height="94" />
+	<SubTexture name="achievements selected0000" x="699" y="576" width="304" height="94" />
+	<SubTexture name="achievements selected0001" x="0" y="672" width="304" height="94" />
+	<SubTexture name="achievements selected0002" x="306" y="672" width="304" height="94" />
+	<SubTexture name="credits idle0000" x="612" y="672" width="354" height="94" />
+	<SubTexture name="credits selected0000" x="0" y="768" width="356" height="94" />
+	<SubTexture name="credits selected0001" x="358" y="768" width="356" height="94" />
+	<SubTexture name="credits selected0002" x="0" y="864" width="356" height="94" />
+	<SubTexture name="editors idle0000" x="358" y="864" width="332" height="75" />
+	<SubTexture name="editors selected0000" x="692" y="864" width="332" height="75" />
+	<SubTexture name="story_mode icon0000" x="0" y="960" width="64" height="64" />
+	<SubTexture name="freeplay icon0000" x="66" y="960" width="64" height="64" />
+	<SubTexture name="options icon0000" x="132" y="960" width="64" height="64" />
+	<SubTexture name="achievements icon0000" x="198" y="960" width="64" height="64" />
+	<SubTexture name="credits icon0000" x="264" y="960" width="64" height="64" />
+	<SubTexture name="mods icon0000" x="330" y="960" width="64" height="64" />
+	<SubTexture name="editors icon0000" x="396" y="960" width="64" height="64" />
+</TextureAtlas>

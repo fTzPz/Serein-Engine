@@ -1,0 +1,9 @@
+public var compatibilityShared=7;
+var optionalSource=null;
+var optionalValue=optionalSource?.missing;
+optionalValue ??= "Codename";
+function create() {
+ compatibilityVisits++;
+ importScript("data/scripts/compat-helper");
+ if(optionalValue!="Codename") throw "Codename null operators failed";
+}

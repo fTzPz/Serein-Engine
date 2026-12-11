@@ -1,0 +1,22 @@
+{
+  "source_commit": "dfc2a0b6b2d6e86d0f22300d74d3e44fdd939419",
+  "input_archive_sha256": "d32bb70b33676892bc5fc190a9578352879aaf434d66896a4fb4c8ca402ed9c2",
+  "base_build": 20007,
+  "correction_manifest_sha256": "cfb3b762f99d6c2839b975ec95464beee998a53af4bf69271a1b65eab1109d01",
+  "corrections": 184,
+  "excluded_input_paths": [
+    "vendor/p-slice",
+    "source/states/stages/pslice",
+    "source/mobile/backend/JNIUtil.hx",
+    "source/mobile/android/java/org/serein/engine/ScreenUtil.java",
+    "assets/videos/commercials",
+    "assets/videos/kickstarter.mp4",
+    "assets/songs/test/song/Inst.ogg",
+    "assets/songs/test/song/Voices.ogg"
+  ],
+  "version": "2.0.1",
+  "build_number": 20011,
+  "physical_android_tested": false,
+  "full_song_visual_review": false,
+  "native_compilation": "See reports from the current CI run; historical input reports are not current validation."
+}
