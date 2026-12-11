@@ -46,14 +46,17 @@ The owner signed in through the browser, allowing the private repository to be c
 | Compilation | NOT ATTEMPTED |
 | Game launch and runtime cases T01–T14 | NOT RUN |
 
-Documentation integrity and publication evidence are recorded in the accompanying delivery report after the commits exist. No commit identifier is invented in advance.
+Documentation validation completed: all 12 Markdown files were checked, all 10 requested documents are present, all 20 local file links resolve, and all 14 manual test rows remain NOT RUN. No trailing whitespace or missing final newline was found.
+
+After publication, all 12 files were fetched from `develop` and matched the reviewed local contents exactly. Repository metadata still reported private visibility and push access. These checks validate documentation and publication only.
 
 ## Branches and commits
 
 - Repository: [fTzPz/Serein-Engine](https://github.com/fTzPz/Serein-Engine).
 - Baseline status branch: [main](https://github.com/fTzPz/Serein-Engine/tree/main).
 - Working documentation branch: [develop](https://github.com/fTzPz/Serein-Engine/tree/develop).
-- Commit links will be included in the delivery report once publication is verified.
+- Initial repository status commit: [2f8f5f6](https://github.com/fTzPz/Serein-Engine/commit/2f8f5f6fb42f129c8fe089de2ccc6dcef4da6b23).
+- Reviewed documentation commit: [c1f43e5](https://github.com/fTzPz/Serein-Engine/commit/c1f43e5eaa46be642d73781436e60e18343c9b05).
 
 ## Compilation state
 
