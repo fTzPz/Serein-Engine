@@ -30,6 +30,10 @@ jobs:
           python3 tools/serein_ci_preflight.py --target windows
           python3 tools/serein_ci_preflight.py --target android
           python3 tools/restore_native_kit.py --verify-only
+      - name: Review archived libraries and check bundled source libraries
+        run: |
+          python3 tools/check_delivery_identity.py --inventory third_party/native/v2.0.1
+          python3 tools/check_delivery_identity.py vendor example_mods/modTemplate.zip
       - name: Install only the locked Haxe and Neko runtimes
         run: |
           PYTHONPATH=tools python3 - "$RUNNER_TEMP/checks" <<'PY'
