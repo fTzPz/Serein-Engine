@@ -27,3 +27,30 @@ jobs:
           python3 tools/serein_ci_preflight.py --target windows
           python3 tools/serein_ci_preflight.py --target android
           python3 tools/restore_native_kit.py --verify-only
+      - name: Install only the locked Haxe and Neko runtimes
+        run: |
+          PYTHONPATH=tools python3 - "$RUNNER_TEMP/checks" <<'PY'
+          from pathlib import Path
+          import sys
+          from bootstrap_android import install
+          for name in ('haxe', 'neko'):
+              print(install(name, Path(sys.argv[1])))
+          PY
+      - name: Run desktop, mobile, audio, chart and mod tests
+        run: |
+          source tools/env_windows_cross.sh "$RUNNER_TEMP/checks"
+          haxe --version
+          failures=0
+          for suite in startup content desktop_mobile_gates serein_runtime_regressions \
+                       song_audio chart_generator android_storage mod_archive; do
+            echo "::group::$suite"
+            if python3 "tools/test_$suite.py"; then
+              echo "- Passed '$suite'" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::Failed $suite"
+              echo "- Failed '$suite'" >> "$GITHUB_STEP_SUMMARY"
+              failures=$((failures+1))
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failures"
