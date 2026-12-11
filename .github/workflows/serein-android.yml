@@ -4,7 +4,16 @@ on:
     branches: ['build/serein-native', 'feat/vslice-packs', develop]
     paths:
       - '.github/workflows/serein-android.yml'
-      - 'tools/ci_android.sh'
+      - 'tools/*android*'
+      - 'tools/verify_jslice_release.py'
+      - 'tools/run_native_target.sh'
+      - 'tools/codename_resource_manifest.py'
+      - 'tools/stage_*'
+      - 'tools/record_build_inputs.py'
+      - 'tools/dependency-patches/**'
+      - 'art/**'
+      - 'example_mods/**'
+      - 'licenses/**'
       - 'assets/**'
       - 'tools/dependency-lock.json'
       - 'tools/setup_deps.py'
@@ -67,6 +76,7 @@ jobs:
           name: native-${{ matrix.abi }}
           path: |
             export/release/android/obj*/libApplicationMain-*.so
+            export/liblime-64.so
             validation/jslice-android-${{ matrix.abi }}-success.json
           if-no-files-found: error
           overwrite: true
