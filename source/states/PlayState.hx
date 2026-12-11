@@ -332,6 +332,7 @@ class PlayState extends MusicBeatState
 
 	public var camFollow:FlxObject;
 	public var chartCameraFocus:String = null;
+	var stageDancers:Array<{sprite:FlxSprite, every:Int, alternate:Bool, first:String}> = [];
 	var vsliceStageZoom:Float = 1;
 	var vsliceFocus:Dynamic = null;
 	var vsliceZoom:Dynamic = null;
@@ -854,6 +855,12 @@ class PlayState extends MusicBeatState
 		if(stageData.objects != null && stageData.objects.length > 0)
 		{
 			var list:Map<String, FlxSprite> = StageData.addObjectsToState(stageData.objects, !stageData.hide_girlfriend ? gfGroup : null, dadGroup, boyfriendGroup, this);
+			for (prop in stageData.objects) {
+				var every = serein.timing.DanceBeat.interval(prop.sereinDanceEvery);
+				if (every == 0 || prop.name == null || prop.type != 'animatedSprite') continue;
+				var sprite = list.get(prop.name);
+				if (sprite != null) stageDancers.push({sprite:sprite, every:every, alternate:prop.sereinAlternate == true, first:prop.firstAnimation});
+			}
 			for (key => spr in list)
 				if(!StageData.reservedNames.contains(key))
 					variables.set(key, spr);
@@ -887,7 +894,7 @@ class PlayState extends MusicBeatState
 				#end
 
 				#if HSCRIPT_ALLOWED
-				if(file.toLowerCase().endsWith('.hx'))
+				if(serein.scripting.ScriptPaths.supported(file))
 					initHScript(folder + file);
 				#end
 			}
@@ -1160,7 +1167,7 @@ class PlayState extends MusicBeatState
 					#end
 
 					#if HSCRIPT_ALLOWED
-					if(file.toLowerCase().endsWith('.hx'))
+					if(serein.scripting.ScriptPaths.supported(file))
 					{
 						trace('Loading SM HScript: $file');
 						initHScript(smFolder + '/' + file);
@@ -1189,7 +1196,7 @@ class PlayState extends MusicBeatState
 					#end
 
 					#if HSCRIPT_ALLOWED
-					if(file.toLowerCase().endsWith('.hx'))
+					if(serein.scripting.ScriptPaths.supported(file))
 						initHScript(folder + file);
 					#end
 				}
@@ -1791,32 +1798,8 @@ class PlayState extends MusicBeatState
 		}
 		#end
 
-		// HScript
 		#if HSCRIPT_ALLOWED
-		var doPush:Bool = false;
-		var scriptFile:String = 'characters/' + name + '.hx';
-		#if MODS_ALLOWED
-		var replacePath:String = Paths.modFolders(scriptFile);
-		if(AssetLoader.exists(replacePath, TEXT))
-		{
-			scriptFile = replacePath;
-			doPush = true;
-		}
-		else
-		#end
-		{
-			scriptFile = Paths.getSharedPath(scriptFile);
-			if(AssetLoader.exists(scriptFile, TEXT))
-				doPush = true;
-		}
-
-		if(doPush)
-		{
-			if(Iris.instances.exists(scriptFile))
-				doPush = false;
-
-			if(doPush) initHScript(scriptFile);
-		}
+		startHScriptsNamed('characters/' + name + '.hx');
 		#end
 	}
 
@@ -4041,19 +4024,7 @@ class PlayState extends MusicBeatState
 
 			case 'Play Stage Animation':
 				var prop = value1 == null ? null : variables.get(value1.trim());
-				#if flxanimate
-				if (Std.isOfType(prop, psychlua.ModchartAnimateSprite))
-				{
-					var atlas:psychlua.ModchartAnimateSprite = cast prop;
-					if (value2 != null && atlas.anim.getByName(value2) != null) atlas.playAnim(value2, true);
-				}
-				else
-				#end
-				if (Std.isOfType(prop, psychlua.ModchartSprite))
-				{
-					var sprite:psychlua.ModchartSprite = cast prop;
-					if (value2 != null && sprite.animation.getByName(value2) != null) sprite.playAnim(value2, true);
-				}
+				playStageClip(prop, value2);
 
 			case 'Set Sprite Shader':
 				#if (!flash && sys)
@@ -4482,6 +4453,23 @@ class PlayState extends MusicBeatState
 				stagesFunc(function(stage:BaseStage) stage.eventCalled(authoredName, value2, '', null, null, strumTime));
 				callOnScripts('onVSliceEvent', [authoredName, value2, strumTime]);
 			}
+		}
+	}
+
+	static function playStageClip(prop:Dynamic, clipName:String):Void
+	{
+		#if flxanimate
+		if (Std.isOfType(prop, psychlua.ModchartAnimateSprite))
+		{
+			var atlas:psychlua.ModchartAnimateSprite = cast prop;
+			if (clipName != null && atlas.anim.getByName(clipName) != null) atlas.playAnim(clipName, true);
+		}
+		else
+		#end
+		if (Std.isOfType(prop, psychlua.ModchartSprite))
+		{
+			var sprite:psychlua.ModchartSprite = cast prop;
+			if (clipName != null && sprite.animation.getByName(clipName) != null) sprite.playAnim(clipName, true);
 		}
 	}
 
@@ -6738,6 +6726,11 @@ class PlayState extends MusicBeatState
 			camHUD.zoom += 0.03 * cameraBopIntensity;
 		}
 
+		for (dancer in stageDancers) {
+			if (!dancer.sprite.exists || !dancer.sprite.visible || !dancer.sprite.active) continue;
+			var clip = serein.timing.DanceBeat.clip(curBeat, dancer.every, dancer.alternate, dancer.first);
+			if (clip != null) playStageClip(dancer.sprite, clip);
+		}
 		lastBeatHit = curBeat;
 
 		setOnScripts('curBeat', curBeat);
@@ -6947,19 +6940,17 @@ class PlayState extends MusicBeatState
 	public function startHScriptsNamed(scriptFile:String)
 	{
 		if(backend.codename.CodenameCompat.active) return false;
+		var candidates = serein.scripting.ScriptPaths.candidates(scriptFile);
+		var paths:Array<String> = [];
 		#if MODS_ALLOWED
-		var scriptToLoad:String = Paths.modFolders(scriptFile);
-		if(!AssetLoader.exists(scriptToLoad, TEXT))
-			scriptToLoad = Paths.getSharedPath(scriptFile);
-		#else
-		var scriptToLoad:String = Paths.getSharedPath(scriptFile);
+		for (candidate in candidates) paths.push(Paths.modFolders(candidate));
 		#end
-
-		if(AssetLoader.exists(scriptToLoad, TEXT))
+		for (candidate in candidates) paths.push(Paths.getSharedPath(candidate));
+		for (scriptToLoad in paths)
 		{
+			if (!AssetLoader.exists(scriptToLoad, TEXT)) continue;
 			if (Iris.instances.exists(scriptToLoad)) return false;
 			for (script in hscriptArray) if (script != null && script.filePath == scriptToLoad) return false;
-
 			initHScript(scriptToLoad);
 			return true;
 		}

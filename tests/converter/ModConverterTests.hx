@@ -28,7 +28,7 @@ class ModConverterTests {
         write('songs/demo/Voices-dad.ogg','opponent-bytes');write('songs/demo/Voices-hero-erect.ogg','variant-bytes');
         write('songs/demo/unused.ogg','unused-audio');write('images/hero.png','image-bytes');write('images/bg.png','background');write('images/é.png','unicode');
         write('images/hero.xml','<TextureAtlas><SubTexture name="idle0000" width="200" height="400"/><SubTexture name="left0000" width="180" height="360"/></TextureAtlas>');
-        json('data/characters/hero.json',{renderType:'sparrow',assetPath:'hero',scale:1,offsets:[2,3],cameraOffsets:[0,0],healthIcon:{id:'hero'},animations:[
+        json('data/characters/hero.json',{renderType:'sparrow',danceEvery:3,assetPath:'hero',scale:1,offsets:[2,3],cameraOffsets:[0,0],healthIcon:{id:'hero'},animations:[
             {name:'idle',prefix:'idle',offsets:[0,0]},{name:'singLEFT',prefix:'left',offsets:[4,8]}]});
         json('images/sign/Animation.json',{});
         json('images/sign/spritemap1.json',{meta:{image:'spritemap1.png'}});
@@ -37,7 +37,7 @@ class ModConverterTests {
             {name:'blink',prefix:'Blink Label',frameIndices:[1,3],offsets:[4,6]}];
         var props:Array<Dynamic>=[
             {name:'back',assetPath:'bg',zIndex:0,position:[-100,20]}, {name:'front',assetPath:'bg',zIndex:400,position:[0,0]},
-            {name:'sign',assetPath:'sign',animType:'animateatlas',zIndex:50,startingAnimation:'idle',animations:signAnimations}];
+            {name:'sign',assetPath:'sign',danceEvery:2,animType:'animateatlas',zIndex:50,startingAnimation:'idle',animations:signAnimations}];
         json('data/stages/mainStage.json',{cameraZoom:0.8,characters:{bf:{position:[1000,900]},dad:{},gf:{}},props:props});
         json('data/levels/week1.json',{name:'Week fixture',songs:['demo'],visible:true});
         json('_polymod_meta.json',{title:'Fixture mod',description:'offline test'});
@@ -67,6 +67,14 @@ class ModConverterTests {
             var stage:Dynamic=Json.parse(output('stages/mainStage.json'));
             check(stage.objects[0].type=='sprite'&&stage.objects[5].type=='sprite','Stage prop and character z ordering');
             var sign=stage.objects[1];
+            check(character.sereinDanceEvery==3 && sign.sereinDanceEvery==2,'Character and Animate prop retain independent beat intervals');
+            check(serein.timing.DanceBeat.clip(1,2,false,'idle')==null,'Do not restart props between scheduled beats');
+            check(serein.timing.DanceBeat.clip(2,2,false,'idle')=='idle','Restart the authored prop animation on beat');
+            check(serein.timing.DanceBeat.clip(4,2,true,'idle')=='danceLeft' && serein.timing.DanceBeat.clip(6,2,true,'idle')=='danceRight','Alternating dance survives skipped beats');
+            check(serein.timing.DanceBeat.interval(-1)==0 && serein.timing.DanceBeat.interval(0.5)==0,'Malformed intervals cannot trigger modulo by zero');
+            check(serein.scripting.ScriptPaths.supported('song.SSCRIPT') && serein.scripting.ScriptPaths.supported('stage.hscript'),'Discover legacy Tea and Iris scripts');
+            check(!serein.scripting.ScriptPaths.supported('module.hxc') && !serein.scripting.ScriptPaths.supported('module.hx.bak'),'Unsupported scripts are not activated');
+            check(serein.scripting.ScriptPaths.candidates('a.hx').join(',')=='a.hx,a.hscript,a.sscript','Stable Psych precedence');
             check(sign.atlasType=='animate'&&sign.image=='sign'&&sign.firstAnimation=='idle','Stage Animate asset and idle animation retained');
             check(sign.animations[1].name=='Blink Label'&&sign.animations[1].indices[1]==3
                 &&sign.animations[1].offsets[0]==4,'Stage Animate frame labels, indices and offsets retained');

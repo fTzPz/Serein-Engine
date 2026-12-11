@@ -91,9 +91,10 @@ class ModContent {
             if(text(a.assetPath)!='')animation.atlasPath=image(a.assetPath);
             out.push(animation);
         }
-        if(number(raw.danceEvery,1)!=1)warnings.push('Custom character danceEvery requires a script port.');
+        var interval = serein.timing.DanceBeat.interval(raw.danceEvery);
+        if (raw.danceEvery != null && interval == 0) warnings.push('Character danceEvery requires a positive whole beat interval.');
         var icon=Std.isOfType(raw.healthIcon,String)?text(raw.healthIcon):raw.healthIcon==null?'':text(raw.healthIcon.id);
-        return {image:path,animations:out,position:[px,py],camera_position:[(role=='player'?-1:1)*(camera[0]-px+ax-s*w0/2),camera[1]-py+ay-s*h0/2-s*hi/2],
+        return {image:path,animations:out,sereinDanceEvery:interval,position:[px,py],camera_position:[(role=='player'?-1:1)*(camera[0]-px+ax-s*w0/2),camera[1]-py+ay-s*h0/2-s*hi/2],
             healthicon:icon,healthbar_colors:role=='player'?[49,176,209]:role=='gf'?[165,0,77]:[175,102,206],
             scale:s,sing_duration:number(raw.singTime,8)/1.1,flip_x:raw.flipX==true,no_antialiasing:raw.isPixel==true,vocals_file:'',_editor_isPlayer:role=='player'};
     }
@@ -126,7 +127,14 @@ class ModContent {
                 out.firstAnimation=animName(p.startingAnimation==null?animations[0].name:p.startingAnimation);
                 if(scale[0]!=1||scale[1]!=1)warnings.push('Scaled animated prop '+text(p.name,name)+' needs an offset check.');
             }
-            if(number(p.danceEvery)!=0)warnings.push('Prop '+text(p.name,name)+' danceEvery needs a beat script.');
+            if (number(p.danceEvery)!=0) {
+                var interval = serein.timing.DanceBeat.interval(p.danceEvery);
+                if (!solid && animations.length > 0 && interval > 0) {
+                    out.sereinDanceEvery = interval;
+                    var names = [for (a in animations) animName(a.name)];
+                    out.sereinAlternate = names.contains('danceLeft') && names.contains('danceRight');
+                } else warnings.push('Prop '+name+' needs animations and a positive whole beat interval.');
+            }
             if(text(p.blend,'normal')!='normal')warnings.push('Prop '+text(p.name,name)+' blend mode requires manual setup.');
             objects.push({z:number(p.zIndex)*10,order:objects.length,value:out});
         }
