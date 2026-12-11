@@ -1,10 +1,11 @@
 name: Serein Android APK
 on:
   push:
-    branches: ['build/serein-native', develop]
+    branches: ['build/serein-native', 'feat/vslice-packs', develop]
     paths:
       - '.github/workflows/serein-android.yml'
       - 'tools/ci_android.sh'
+      - 'assets/**'
       - 'tools/dependency-lock.json'
       - 'tools/setup_deps.py'
       - 'Project.xml'
