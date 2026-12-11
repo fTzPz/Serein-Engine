@@ -1,0 +1,143 @@
+name: Serein Android APK
+on:
+  push:
+    branches: ['build/serein-native', develop]
+    paths:
+      - '.github/workflows/serein-android.yml'
+      - 'tools/ci_android.sh'
+      - 'tools/dependency-lock.json'
+      - 'tools/setup_deps.py'
+      - 'Project.xml'
+      - 'source/**'
+      - 'shared/**'
+      - 'vendor/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: serein-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HXCPP_COMPILE_THREADS: '2'
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64, armv7]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Serein sources and install verification tools
+        run: |
+          mkdir -p validation
+          git rev-parse HEAD | tee validation/revision.txt
+          python3 tools/serein_ci_preflight.py --target android
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install -r tools/requirements-android.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Restore Android SDK and pinned Haxe toolchain
+        run: |
+          set -eo pipefail
+          sdk="$RUNNER_TEMP/sdk"
+          python3 tools/bootstrap_android.py --root "$sdk"
+          unset JAVA_HOME
+          source tools/env_android.sh "$sdk"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          java -version
+          haxe --version
+          python3 tools/setup_deps.py | tee validation/android-deps.txt
+          (cd .haxelib/hxcpp/pinned/tools/hxcpp && haxe compile.hxml)
+          (cd .haxelib/lime/pinned/tools && haxe tools.hxml)
+          haxelib run lime update android -release -DofficialBuild 2>&1 | tee validation/android-lime-update.log
+      - name: Generate C++ and link the game
+        run: bash tools/ci_android.sh "${{ matrix.abi }}"
+      - name: Pass the linked library and build manifest to packaging
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.abi }}
+          path: |
+            export/release/android/obj*/libApplicationMain-*.so
+            validation/jslice-android-${{ matrix.abi }}-success.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+      - name: Show compiler diagnostics
+        if: failure()
+        run: |
+          for f in validation/*.log; do
+            if [[ -s "$f" ]]; then echo "---- $f"; tail -n 50 "$f"; fi
+          done
+      - name: Save build reports and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-${{ matrix.abi }}-logs-${{ github.run_attempt }}
+          path: validation/
+          retention-days: 5
+
+  apk:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Serein sources and install verification tools
+        run: |
+          mkdir -p validation
+          git rev-parse HEAD | tee validation/revision.txt
+          python3 tools/serein_ci_preflight.py --target android
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install -r tools/requirements-android.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Restore Android SDK and pinned Haxe toolchain
+        run: |
+          set -eo pipefail
+          sdk="$RUNNER_TEMP/sdk"
+          python3 tools/bootstrap_android.py --root "$sdk"
+          unset JAVA_HOME
+          source tools/env_android.sh "$sdk"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          java -version
+          haxe --version
+          python3 tools/setup_deps.py | tee validation/android-deps.txt
+          (cd .haxelib/hxcpp/pinned/tools/hxcpp && haxe compile.hxml)
+          (cd .haxelib/lime/pinned/tools && haxe tools.hxml)
+          haxelib run lime update android -release -DofficialBuild 2>&1 | tee validation/android-lime-update.log
+      - name: Collect both libraries from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+      - name: Assemble and verify signed APK, native symbols and assets
+        run: bash tools/ci_android.sh package
+      - name: Upload single APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          archive: false
+          path: export/SereinEngine-android-debug.apk
+          if-no-files-found: error
+          retention-days: 5
+      - name: Show compiler diagnostics
+        if: failure()
+        run: |
+          for f in validation/*.log; do
+            if [[ -s "$f" ]]; then echo "---- $f"; tail -n 50 "$f"; fi
+          done
+      - name: Save build reports and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-apk-logs-${{ github.run_attempt }}
+          path: validation/
+          retention-days: 5

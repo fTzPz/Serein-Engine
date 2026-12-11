@@ -28,7 +28,7 @@ if [[ "$1" == windows ]]; then
 else
  JSLICE_HXML=export/release/android/haxe/release.hxml
 fi
-if ! rg -q '^\-D officialBuild$' "$JSLICE_HXML" || ! rg -q '^\-D BASE_GAME_FILES$' "$JSLICE_HXML"; then
+if ! grep -q '^-D officialBuild$' "$JSLICE_HXML" || ! grep -q '^-D BASE_GAME_FILES$' "$JSLICE_HXML"; then
  echo 'Release HXML must include officialBuild and BASE_GAME_FILES. Regenerate using lime update TARGET -release -DofficialBuild.' >&2
  exit 1
 fi
