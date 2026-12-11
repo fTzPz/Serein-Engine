@@ -30,10 +30,16 @@ def main():
     upstream_bytes = raw_manifest.read_bytes()
     upstream = json.loads(upstream_bytes)
     current = manifests.load_manifest()
-    if len(current['files']) != len(upstream['files']):
+    layout = current['export_layout']
+    expected_files = dict(upstream['files'])
+    for original, target in layout.items():
+        entry = expected_files.pop(original)
+        if target is not None:
+            expected_files[target] = entry
+    if current['files'].keys() != expected_files.keys():
         raise AssertionError('Imported resource list changed')
     changed = {name for name, entry in current['files'].items()
-               if entry['sha256'] != upstream['files'][name]['sha256']}
+               if entry['sha256'] != expected_files[name]['sha256']}
     if changed != set(manifests.LOCAL_RESOURCE_EDITS):
         raise AssertionError('Unexpected imported resource exceptions')
     cases = ['exact reviewed edits retain upstream provenance']
@@ -57,6 +63,13 @@ def main():
             fixture_manifest.write_text(json.dumps({'files': records}))
             manifests.ROOT = stager.ROOT = fixture
 
+            variant = copy.deepcopy(upstream)
+            for original, target in layout.items():
+                if target is not None:
+                    variant['files'][original]['sha256'] = '0' * 64
+                    must_reject(lambda: manifests.apply_export_layout(variant, actual_root), 'Unreviewed export omission')
+                    cases.append('altered source provenance rejected for ' + original)
+                    break
             stager.stage(destination)
             for name in records:
                 if digest(destination / name) != digest(fixture / name):
