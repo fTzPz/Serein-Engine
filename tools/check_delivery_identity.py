@@ -10,6 +10,7 @@ import hashlib
 import os
 from pathlib import Path
 import re
+import subprocess
 import zipfile
 
 # Legacy account names and workstation identifiers.
@@ -19,6 +20,7 @@ EXCLUDED = {
     'd6ccf7a24ce9ebfc9b003b0721b092a6bb897a433e07a293398e37f8eb65b188',
     '940dd5b1287dbda86e9e131dc76101dc64552ea3c340955925488cf920281e6c',
 }
+ACCOUNTS = EXCLUDED.copy()
 # Tool identifiers excluded from project text and distribution metadata.
 EXCLUDED.update({
     '60965168ce762e949600281ba6d01fee136e5b6e8257b1f216f9025ed324474c',
@@ -39,33 +41,42 @@ def matches(data, owner):
     # Bound scan cost for media and do not print matching contact information.
     lower = data.lower()
     if owner and owner in lower:
-        return True
+        return 'repository identifier'
     if b'@' in lower and b'serein' in lower:
         for index in (m.start() for m in re.finditer(b'@', lower)):
             window = lower[max(0, index-64):index+144]
             if b'serein' in window and any(b'serein' in addr for addr in EMAIL.findall(window)):
-                return True
-    return any(hashlib.sha256(word).hexdigest() in EXCLUDED
-               for word in set(TOKEN.findall(lower)) if len(word) <= 8)
+                return 'project contact'
+    for word in set(TOKEN.findall(lower)):
+        if len(word) <= 8:
+            digest = hashlib.sha256(word).hexdigest()
+            if digest in ACCOUNTS:
+                return 'legacy account'
+            if digest in EXCLUDED:
+                return 'tool identifier'
+    return None
 
 
 def inspect(stream, owner):
     tail = b''
     while chunk := stream.read(2 ** 20):
         data = tail + chunk
-        if matches(data, owner):
-            return True
+        match = matches(data, owner)
+        if match:
+            return match
         if b'\x00' in data:
             wide = b' '.join(m.group()[::2] for m in WIDE.finditer(data))
-            if wide and matches(wide, owner):
-                return True
+            match = matches(wide, owner)
+            if match:
+                return match
         tail = data[-512:]
     return False
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('paths', nargs='+', type=Path)
+    parser.add_argument('paths', nargs='*', type=Path)
+    parser.add_argument('--tracked', action='store_true', help='inspect the current Git working tree')
     parser.add_argument('--inventory', action='store_true', help='report preserved inputs separately without changing them')
     args = parser.parse_args()
     name = os.environ.get('GITHUB_REPOSITORY_OWNER', '').lower()
@@ -75,10 +86,20 @@ def main():
     def check(label, stream):
         nonlocal count, flagged
         count += 1
-        if matches(label.encode(), owner) or inspect(stream, owner):
+        reason = matches(label.encode(), owner) or inspect(stream, owner)
+        if reason:
             flagged += 1
-            print(f'Review required for entry {count} ({Path(label).suffix[:10]})')
+            print(f'Review required for entry {count} ({Path(label).suffix[:10]}, {reason})')
 
+    if args.tracked:
+        paths = subprocess.check_output(['git', 'ls-files', '-z']).split(b'\0')
+        for raw in filter(None, paths):
+            file = Path(os.fsdecode(raw))
+            if file.is_symlink():
+                raise SystemExit('Expected regular files in checkout')
+            opener = gzip.open if file.suffix == '.gz' else open
+            with opener(file, 'rb') as stream:
+                check(file.as_posix(), stream)
     for path in args.paths:
         if path.is_file() and path.suffix.lower() in ('.apk', '.zip'):
             with zipfile.ZipFile(path) as package:
