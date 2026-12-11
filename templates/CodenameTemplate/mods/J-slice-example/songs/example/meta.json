@@ -1,0 +1,8 @@
+{
+  "name": "Example",
+  "bpm": 120,
+  "needsVoices": false,
+  "difficulties": [
+    "normal"
+  ]
+}

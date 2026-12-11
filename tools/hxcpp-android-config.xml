@@ -1,0 +1,5 @@
+<xml>
+    <!-- Paths come from tools/env_android.sh. No per-user global hxcpp config. -->
+    <section id="vars" />
+    <section id="exes" />
+</xml>

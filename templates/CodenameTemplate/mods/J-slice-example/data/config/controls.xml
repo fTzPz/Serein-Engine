@@ -1,0 +1,5 @@
+<controls>
+ <category name="Mod controls">
+  <control name="dodge" saveName="dodge" menuName="Dodge" keyP1="SPACE" keyP2="NUMPADZERO"/>
+ </category>
+</controls>

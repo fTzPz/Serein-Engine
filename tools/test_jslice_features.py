@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Round-trip native strumline configuration, editor paging, zoom timing and XML controls."""
+from pathlib import Path
+import shutil,subprocess,tempfile
+ROOT=Path(__file__).resolve().parents[1]
+TEST=r'''import backend.ChartStrumlines as S;import backend.ChartNoteLane as L;import backend.BeatZoom as B;import backend.codename.CodenameControlData as C;
+class Features {
+ static var n=0;static function ok(v:Bool,label:String){n++;if(!v)throw label;}
+ static function close(a:Float,b:Float):Bool return Math.abs(a-b)<0.000001;
+ static function main(){
+  var song:Dynamic=haxe.Json.parse('{"player1":"bf","player2":"dad","gfVersion":"gf","notes":[{"sectionNotes":[[1000,0,0,""],[1000,4,0,""],[1000,8,500,""]]}]}');
+  ok(S.list(song).length==0,'legacy charts do not gain configuration during read');
+  var i=S.add(song,1);song.jsliceStrumLines[i].characters=['bf-extra','bf-duet'];song.jsliceStrumLines[i].inputPlayer=2;
+  var row:Array<Dynamic>=[1000,S.columnStart(i),500,''];song.notes[0].sectionNotes.push(row);
+  var restored:Dynamic=haxe.Json.parse(haxe.Json.stringify(song));S.prepareSong(restored);
+  ok(restored.jsliceStrumLines.length==4 && restored.jsliceStrumLines[3].characters[1]=='bf-duet','all line actors survive JSON round trip');
+  ok(restored.notes[0].sectionNotes.length==4 && restored.notes[0].sectionNotes[3][2]==500,'same-time heads and holds survive round trip');
+  ok(S.player(restored.jsliceStrumLines[3])==2 && S.player(restored.jsliceStrumLines[2])==0,'P2 line and automatic GF retain ownership');
+  for(id in 0...16) for(direction in 0...4) ok(S.lineForColumn(S.columnStart(id)+direction)==id,'stable line/column round trip');
+  for(page in [8,12,16,48]) {
+   L.middleStart=page;
+   for(c in 0...12)ok(L.toVisual(L.fromVisual(c))==c,'editor page maps clicks back into its own stream');
+   ok(L.fromVisual(4)==page && L.isShown(page),'middle grid edits selected line');
+   if(page!=8)ok(!L.isShown(8),'GF notes stay stored while another middle line is displayed');
+   ok(L.canMoveClipboard([[1000,0,0,''],[1000,4,0,''],[1000,page,500,'']]),'visible clipboard can move on its current page');
+   var hidden=page==8 ? 12 : 8;
+   var clipboard:Array<Array<Dynamic>>=[[1000,0,0,''],[1000,4,0,''],[1000,hidden,500,'']];
+   ok(!L.canMoveClipboard(clipboard),'mixed-page paste keeps original stream IDs instead of using hidden screen coordinates');
+   ok(clipboard[2][1]==hidden && clipboard[2][2]==500,'checking clipboard preserves GF/extra stream and hold data');
+   for(c in 0...8)ok(L.isShown(c),'primary sides always remain visible');
+  }
+  L.middleStart=8;
+  for(c in 8...64)ok(L.swapSides(c)==c,'swap never moves independent lines');
+  ok(S.characters(' gf, bf-duet, ,dad ').join(',')=='gf,bf-duet,dad','editor parses comma separated actors');
+  var failed=false;restored.notes[0].sectionNotes[3][1]=124;try S.prepareSong(restored) catch(e:Dynamic)failed=true;
+  ok(failed,'bad line reference reports an error');
+  var prefs:Dynamic={beatZoom:true,beatZoomGame:0.15,beatZoomHUD:0.015,beatZoomInterval:4,beatZoomDecay:12,cameraBaseZoom:0.5};
+  var z=B.config(prefs);ok(z.enabled && z.base==0.5 && z.game==0.15,'fractional base and pulse preferences');
+  var a=B.relax(0.65,0.5,1.0,12.0),b=0.65;
+  for(i in 0...120)b=B.relax(b,0.5,1/120,12);
+  ok(close(a,b),'zoom decay is independent of frame rate');
+  ok(close(B.pulse(0.5,0.5,0.15),0.65),'beat pulse is added to the chosen base');
+  ok(close(B.relax(0.65,0.5,3,12),0.5),'pulse returns to 0.5 instead of hardcoded 1');
+  ok(B.due(0,4) && B.due(8,4) && !B.due(7,4),'beat interval');
+  song.jsliceBeatZoom={enabled:false,base:0.7,interval:0};z=B.config(prefs,song);
+  ok(!z.enabled && z.base==0.7 && z.interval==1,'chart overrides preferences and invalid interval is bounded');
+  var controls=C.read('<controls><category name="Gameplay"><control name="dodge" saveName="dodgeAction" menuName="Dodge" keyP1="SPACE, SHIFT" keyP2="NUMPADZERO"/></category></controls>');
+  ok(controls.length==1 && controls[0].saveName=='dodgeAction' && controls[0].p1[1]=='SHIFT','Codename XML control attributes and multiple keys');
+  ok(controls[0].p2[0]=='NUMPADZERO' && C.action('NOTE_LEFT')=='note_left' && C.action('LEFT')=='ui_left','player 2 and script aliases');
+  ok(C.keys(' [A,S] ').join(',')=='A,S','bracketed key values');
+  failed=false;try C.read('<controls><control keyP1="A"/></controls>')catch(e:Dynamic)failed=true;ok(failed,'bad XML gives a diagnostic');
+  Sys.println('PASS: '+n+' native strumline, editor paging, camera and control format checks');
+ }
+}'''
+with tempfile.TemporaryDirectory(prefix='jslice-features-') as t:
+ p=Path(t);(p/'backend/codename').mkdir(parents=True)
+ for f in ['ChartStrumlines','ChartNoteLane','BeatZoom']:shutil.copy2(ROOT/f'source/backend/{f}.hx',p/f'backend/{f}.hx')
+ shutil.copy2(ROOT/'source/backend/codename/CodenameControlData.hx',p/'backend/codename/CodenameControlData.hx')
+ (p/'Features.hx').write_text(TEST)
+ subprocess.run(['haxe','-cp',str(p),'--run','Features'],check=True)

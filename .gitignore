@@ -1,0 +1,9 @@
+/.haxelib/
+/export/
+/dist/
+/installed/
+/Serein_Toolchain/installed/
+__pycache__/
+*.pyc
+/third_party/native/v2.0.1/Android/lib/arm64-v8a/libApplicationMain.so
+/third_party/native/v2.0.1/Android/lib/armeabi-v7a/libApplicationMain.so

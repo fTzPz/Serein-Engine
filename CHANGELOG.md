@@ -18,9 +18,15 @@ Only completed changes belong in this log. Proposed features are tracked in [ROA
 - Produced a separate source ZIP passing all 3880 entry CRCs and independent 7-Zip validation; preserved all originally healthy file hashes.
 - Recorded source/dependency/editor/modding inventory and actual helper/content checks.
 
+### Repository import — 2026-12-11
+
+- Preserved the exact recovered source on an input branch and verified all 3880 remote blobs.
+- Integrated source, documentation and all 224 native files in develop; retained the original README and complete history.
+- Added source/native manifests and byte-preserving Git attributes.
+
 ### Status
 
-- Recovered source and resources are available locally; full GitHub source import is pending local Git authentication.
+- All recovered source/resources are imported into the private repository; the development integration includes the native kit and provenance.
 - No engine behavior has been changed. Full native compilation and interactive game tests have not run.
 - Five content/conversion tests and 14 startup-helper checks passed; one provenance test was skipped.
 - The next release version is awaiting owner agreement.

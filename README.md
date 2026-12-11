@@ -11,11 +11,11 @@ The recovered archive SHA-256 is `b6db31c40a38057bdcce519ad6945e890e510a2889e590
 | Item | Status |
 | --- | --- |
 | Repository | Private [fTzPz/Serein-Engine](https://github.com/fTzPz/Serein-Engine) |
-| Existing branches | `main` and `develop` preserved |
+| Branches | `main` preserved; `develop` contains the working project; `import/serein-v2.0.1` retains the exact recovered input |
 | Supplied source identity | Project.xml and EngineInfo declare 2.0.1, build 20011 |
 | Source ZIP recovery | All 3880 entries pass CRC; 120 repaired |
-| Library ZIP | All 224 entries pass CRC; native binaries/plugins, not a Haxelib cache |
-| Full source import into GitHub | Pending local Git authentication; recovered project is available in local task outputs |
+| Native kit | 224 exact payloads retained; two oversized Android binaries use verified lossless gzip storage; not a Haxelib cache |
+| Source import | All 3880 original source/resource files preserved on `import/serein-v2.0.1`; integrated here with documentation |
 | Dependency setup | 19 pinned Haxe dependencies identified; Haxe 4.3.7 available locally; full setup pending |
 | Full Windows x64 compilation | Not attempted |
 | Interactive game tests | Not run |
@@ -41,3 +41,7 @@ The source confirms Lua/HScript integration, mod loaders, shaders and several ed
 ## Preservation
 
 The damaged ZIP, its verified backup, raw damaged payloads, recovery provenance, original source, licenses and historical documentation are preserved. No engine function was replaced with a stub. Keep the repository private; do not assume that the engine's source license also permits public distribution of all game assets.
+
+## Imported project
+
+Source code, game resources, original build scripts, vendored code and original notices are now present. See [import provenance](provenance/IMPORT.md) and the [preserved original README](docs/upstream/README.imported-v2.0.1.md). Phase 1 repository/source import is complete; full source audit and a stable Windows build remain outstanding.

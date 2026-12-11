@@ -1,0 +1,3 @@
+Original arrowShape.csv and eyeShape.csv from dotaxel/FunkinModchart (Apache License 2.0).
+https://github.com/dotaxel/FunkinModchart
+https://github.com/dotaxel/FunkinModchart/blob/main/LICENSE

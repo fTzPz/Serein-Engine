@@ -1,0 +1,3 @@
+Serein adapts the hitbox renderer and Freeplay button artwork from BrenninhoTools/FNF-PsychEngine-Mobile, tag v1.0.4-final.
+https://github.com/BrenninhoTools/FNF-PsychEngine-Mobile/tree/v1.0.4-final
+Apache License 2.0; see PsychEngine-Mobile-Apache-2.0.txt. Modified for Serein input and preferences.

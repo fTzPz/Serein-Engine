@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Restore the exact Haxe dependencies recorded in dependency-lock.json."""
+import argparse,concurrent.futures,hashlib,json,shutil,subprocess,tempfile,urllib.request,zipfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+LIBS=ROOT/'.haxelib'
+LOCK=json.loads((ROOT/'tools/dependency-lock.json').read_text())
+
+def install(name):
+    spec=LOCK[name];base=LIBS/name.replace('.',',');target=base/'pinned'
+    config=target/spec['source_subdir']/'haxelib.json'
+    if not config.is_file():
+        target.mkdir(parents=True,exist_ok=True)
+        if not (target/'.git').exists():
+            subprocess.run(['git','init','-q',str(target)],check=True)
+            subprocess.run(['git','remote','add','origin',spec['url']],cwd=target,check=True)
+        subprocess.run(['git','fetch','--depth','1','origin',spec['commit']],cwd=target,check=True)
+        subprocess.run(['git','checkout','--detach',spec['commit']],cwd=target,check=True)
+    metadata=json.loads(config.read_text(encoding='utf-8-sig'))
+    revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=target,text=True).strip()
+    if revision!=spec['commit']:
+        raise RuntimeError('Dependency commit mismatch: '+name+' ('+revision+')')
+    for patch in spec.get('patches',[]):
+        patched_file=target/patch['file']
+        digest=hashlib.sha256(patched_file.read_bytes()).hexdigest()
+        if digest==patch['before_sha256']:
+            subprocess.run(['git','apply','--check',str(ROOT/patch['path'])],cwd=target,check=True)
+            subprocess.run(['git','apply',str(ROOT/patch['path'])],cwd=target,check=True)
+        elif digest!=patch['after_sha256']:
+            raise RuntimeError('Unexpected source before dependency patch: '+name+'/'+patch['file'])
+        if hashlib.sha256(patched_file.read_bytes()).hexdigest()!=patch['after_sha256']:
+            raise RuntimeError('Dependency patch verification failed: '+name)
+    if metadata['name']!=name or metadata['version']!=spec['version']:
+        raise RuntimeError('Dependency version mismatch: '+name)
+    if name=='hxdiscord_rpc' and not (target/'project/rapidjson/include/rapidjson/document.h').is_file():
+        # The headers are a Git submodule pinned by the hxdiscord_rpc commit.
+        # A normal shallow checkout does not materialize them automatically.
+        subprocess.run(['git','submodule','update','--init','--depth','1','project/rapidjson'],cwd=target,check=True)
+    (base/'.dev').write_text(str(config.parent.resolve()))
+    if name=='lime' and not (target/'ndll/Linux64/lime.ndll').is_file():
+        with tempfile.TemporaryDirectory(prefix='jslice-lime-') as tmp:
+            package=Path(tmp)/'lime.zip'
+            urllib.request.urlretrieve(spec['native_url'],package)
+            if hashlib.sha256(package.read_bytes()).hexdigest()!=spec['native_sha256']:
+                raise RuntimeError('Lime archive checksum mismatch')
+            with zipfile.ZipFile(package) as archive:
+                for entry in archive.namelist():
+                    relative=entry.removeprefix('lime-haxelib/')
+                    # Preserve this fork's pinned Android/Kotlin templates. The stock
+                    # binary distribution supplies native libraries only.
+                    if not relative.startswith('ndll/') or entry.endswith('/'):continue
+                    if '..' in Path(relative).parts or Path(relative).is_absolute():
+                        raise RuntimeError('Unsafe Lime archive entry: '+entry)
+                    out=target/relative;out.parent.mkdir(parents=True,exist_ok=True)
+                    with archive.open(entry) as src,out.open('wb') as dst:shutil.copyfileobj(src,dst)
+    return name+': '+spec['version']+' / '+spec['commit']
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('libraries',nargs='*',help='Optional names from dependency-lock.json; default restores all')
+    parser.add_argument('--workers',type=int,default=4)
+    args=parser.parse_args()
+    names=args.libraries or list(LOCK)
+    unknown=set(names)-set(LOCK)
+    if unknown:parser.error('Unknown dependencies: '+', '.join(sorted(unknown)))
+    LIBS.mkdir(exist_ok=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1,args.workers)) as pool:
+        for result in pool.map(install,names):print(result,flush=True)

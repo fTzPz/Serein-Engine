@@ -1,0 +1,19 @@
+--- a/flixel/addons/display/FlxTiledSprite.hx
++++ b/flixel/addons/display/FlxTiledSprite.hx
+@@ -176,13 +176,14 @@
+ 		
+ 		final drawPath = path != null && !path.ignoreDrawDebug;
+ 		
+-		for (camera in getCamerasLegacy())
++		// Flixel 5.6.1 exposes the same default-camera fallback via cameras.
++		for (camera in cameras)
+ 		{
+ 			drawDebugOnCamera(camera);
+ 			
+ 			if (drawPath)
+ 			{
+-				path.drawDebugOnCamera(camera);
++				path.drawDebug(camera);
+ 			}
+ 		}
+ 	}

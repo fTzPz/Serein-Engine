@@ -1,0 +1,16 @@
+# Serein native 3D example, authored for this project; units match the scene.
+o SereinCube
+v -75 0 -75
+v 75 0 -75
+v 75 0 75
+v -75 0 75
+v -75 150 -75
+v 75 150 -75
+v 75 150 75
+v -75 150 75
+f 1 5 6 2
+f 2 6 7 3
+f 3 7 8 4
+f 4 8 5 1
+f 4 1 2 3
+f 5 8 7 6

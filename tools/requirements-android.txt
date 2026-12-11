@@ -1,0 +1,2 @@
+# Python dependency for Android launcher icon generation.
+Pillow==13.0.0

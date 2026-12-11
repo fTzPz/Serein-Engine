@@ -1,0 +1,8 @@
+{
+  "haxe": "4.3.7", "lime": "8.1.2", "openfl": "9.5.2", "flixel": "5.6.1",
+  "jdk": "17", "android_sdk": "36", "android_build_tools": "36.0.0", "ndk": "27.3.13750724",
+  "download_haxe_win64": "https://github.com/HaxeFoundation/haxe/releases/download/4.3.7/haxe-4.3.7-win64.zip",
+  "haxe_sha256": "29f7acb0fb9fc66a2b9f6bd9453af3474ccb14ebd9fd0142f351d7311c4010c9",
+  "haxe_binary_included": false, "lime_library_included": false,
+  "installation_in_chat_completed": false, "windows_exe_compiled": false, "android_apk_compiled": false
+}

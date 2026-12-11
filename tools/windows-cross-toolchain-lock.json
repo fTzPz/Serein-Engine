@@ -1,0 +1,103 @@
+{
+  "platform": "Linux x86_64; Ubuntu24.04 glibc2.39",
+  "haxe": {
+    "version": "4.3.7",
+    "url": "https://github.com/HaxeFoundation/haxe/releases/download/4.3.7/haxe-4.3.7-linux64.tar.gz",
+    "bytes": 11759299,
+    "sha256": "a156b3d039daa572f1f9329870ee753e3c39b7514fe8c818069323579659acca",
+    "upstream_checksum_published": false
+  },
+  "neko": {
+    "version": "2.4.1",
+    "url": "https://github.com/HaxeFoundation/neko/releases/download/v2-4-1/neko-2.4.1-linux64.tar.gz",
+    "bytes": 4602977,
+    "sha256": "109fa2f68065b79148cff80aabdf22957b48011b8fa9ad404c2196e20d6ac32f",
+    "upstream_checksum_published": false
+  },
+  "mingw": {
+    "repository": "https://archive.ubuntu.com/ubuntu/",
+    "release": "noble",
+    "signed_index_verified": true,
+    "packages": {
+      "binutils-mingw-w64-x86-64": {
+        "Package": "binutils-mingw-w64-x86-64",
+        "Version": "2.41.90.20240122-1ubuntu1+11.4",
+        "Architecture": "amd64",
+        "Filename": "pool/universe/b/binutils-mingw-w64/binutils-mingw-w64-x86-64_2.41.90.20240122-1ubuntu1+11.4_amd64.deb",
+        "Size": "6053282",
+        "SHA256": "28bfabbf64a68813a56360bca056072af9ff71ef4090a4b8a8a085afcda3e4dd",
+        "Depends": "libc6 (>= 2.38), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.0), binutils-common (>= 2.41.90.20240122)"
+      },
+      "g++-mingw-w64-x86-64-posix": {
+        "Package": "g++-mingw-w64-x86-64-posix",
+        "Version": "13.2.0-6ubuntu1+26.1",
+        "Architecture": "amd64",
+        "Filename": "pool/universe/g/gcc-mingw-w64/g++-mingw-w64-x86-64-posix_13.2.0-6ubuntu1+26.1_amd64.deb",
+        "Size": "14701014",
+        "SHA256": "52c3613f386e462ae71105d1a0b2a48d866ccb048ad253acff629c5a2291252d",
+        "Depends": "gcc-mingw-w64-x86-64-posix (= 13.2.0-6ubuntu1+26.1), gcc-mingw-w64-x86-64-posix-runtime (= 13.2.0-6ubuntu1+26.1), gcc-mingw-w64-base (= 13.2.0-6ubuntu1+26.1), libc6 (>= 2.38), libgcc-s1 (>= 4.2), libgmp10 (>= 2:6.3.0+dfsg), libisl23 (>= 0.15), libmpc3 (>= 1.1.0), libmpfr6 (>= 3.1.3), libstdc++6 (>= 5.2), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)"
+      },
+      "gcc-mingw-w64-base": {
+        "Package": "gcc-mingw-w64-base",
+        "Version": "13.2.0-6ubuntu1+26.1",
+        "Architecture": "amd64",
+        "Filename": "pool/universe/g/gcc-mingw-w64/gcc-mingw-w64-base_13.2.0-6ubuntu1+26.1_amd64.deb",
+        "Size": "188046",
+        "SHA256": "a30c07e807e9874ea93909448c5d6d37f9569ebe60ad32de8e490aad198538a3",
+        "Depends": null
+      },
+      "gcc-mingw-w64-x86-64-posix": {
+        "Package": "gcc-mingw-w64-x86-64-posix",
+        "Version": "13.2.0-6ubuntu1+26.1",
+        "Architecture": "amd64",
+        "Filename": "pool/universe/g/gcc-mingw-w64/gcc-mingw-w64-x86-64-posix_13.2.0-6ubuntu1+26.1_amd64.deb",
+        "Size": "35401298",
+        "SHA256": "0855fa1d4a618550faac3a3e4352aa3226833b28184ad3c3b496a68a22c4eda2",
+        "Depends": "binutils-mingw-w64-x86-64 (>= 2.30~), mingw-w64-x86-64-dev, gcc-mingw-w64-x86-64-posix-runtime (= 13.2.0-6ubuntu1+26.1), gcc-mingw-w64-base (= 13.2.0-6ubuntu1+26.1), libc6 (>= 2.38), libgcc-s1 (>= 4.2), libgmp10 (>= 2:6.3.0+dfsg), libisl23 (>= 0.15), libmpc3 (>= 1.1.0), libmpfr6 (>= 3.1.3), libstdc++6 (>= 11), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)"
+      },
+      "gcc-mingw-w64-x86-64-posix-runtime": {
+        "Package": "gcc-mingw-w64-x86-64-posix-runtime",
+        "Version": "13.2.0-6ubuntu1+26.1",
+        "Architecture": "amd64",
+        "Filename": "pool/universe/g/gcc-mingw-w64/gcc-mingw-w64-x86-64-posix-runtime_13.2.0-6ubuntu1+26.1_amd64.deb",
+        "Size": "14036962",
+        "SHA256": "aca6b438e0b55b11cedcf1170a1ee26e7979e34192e34f6e6389e560908a5bfc",
+        "Depends": "gcc-mingw-w64-base (= 13.2.0-6ubuntu1+26.1)"
+      },
+      "mingw-w64-common": {
+        "Package": "mingw-w64-common",
+        "Version": "11.0.1-3build1",
+        "Architecture": "all",
+        "Filename": "pool/universe/m/mingw-w64/mingw-w64-common_11.0.1-3build1_all.deb",
+        "Size": "5580230",
+        "SHA256": "4a42fd30fbc3838c58c929d8a4882682fc12408bb7a0e6cafa913c0f0a57c187",
+        "Depends": null
+      },
+      "mingw-w64-x86-64-dev": {
+        "Package": "mingw-w64-x86-64-dev",
+        "Version": "11.0.1-3build1",
+        "Architecture": "all",
+        "Filename": "pool/universe/m/mingw-w64/mingw-w64-x86-64-dev_11.0.1-3build1_all.deb",
+        "Size": "3786378",
+        "SHA256": "018480a62907fcca19c6bf2975ae01f5c92c23dee8c3cf7a8355c10bf7d42c6f",
+        "Depends": "mingw-w64-common"
+      }
+    }
+  },
+  "verification": {
+    "ubuntu_archive_signing_key": "F6ECB3762474EDA9D21B7022871920D1991BC93C",
+    "inrelease_url": "https://archive.ubuntu.com/ubuntu/dists/noble/InRelease",
+    "inrelease_sha256": "cdb2f31d809f589719a53c6ad15f255b27569c4059542ada282aaa21b8e164b0",
+    "indices": {
+      "universe": {
+        "bytes": 15037908,
+        "sha256": "ba9057fa1b91438cc8a1d26808d00c85389fe101d0c1496254df97236405599a"
+      },
+      "main": {
+        "bytes": 1401160,
+        "sha256": "2a6a199e1031a5c279cb346646d594993f35b1c03dd4a82aaa0323980dd92451"
+      }
+    },
+    "initial_verification": "gpgv: Good signature using the host Ubuntu archive keyring; exact index SHA256 and sizes matched signed InRelease; all seven package SHA256/sizes matched those indices."
+  }
+}

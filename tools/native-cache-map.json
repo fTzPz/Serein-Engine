@@ -1,0 +1,17 @@
+{
+  "windows": {
+    "file_id": "1WWKDxXKNAtO-sMKRPn02kAdZanAlmYOF",
+    "file_name": "J-slice-v2-cache-windows.zip",
+    "url": "https://drive.google.com/file/d/1WWKDxXKNAtO-sMKRPn02kAdZanAlmYOF/view?usp=drivesdk"
+  },
+  "android-armv7": {
+    "file_id": "14MpZxxJ39xKNElQmcxOIGU1XwsmqmCeZ",
+    "file_name": "J-slice-v2-cache-android-armv7.zip",
+    "url": "https://drive.google.com/file/d/14MpZxxJ39xKNElQmcxOIGU1XwsmqmCeZ/view?usp=drivesdk"
+  },
+  "android-arm64": {
+    "file_id": "1iVd3jK9wlptKHrw-l4HjEQFLTEKNesId",
+    "file_name": "J-slice-v2-cache-android-arm64.zip",
+    "url": "https://drive.google.com/file/d/1iVd3jK9wlptKHrw-l4HjEQFLTEKNesId/view?usp=drivesdk"
+  }
+}

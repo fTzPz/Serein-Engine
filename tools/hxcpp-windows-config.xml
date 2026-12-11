@@ -1,0 +1,5 @@
+<xml>
+    <!-- The task-local cross compiler is selected by env_windows_cross.sh. -->
+    <section id="vars" />
+    <section id="exes" />
+</xml>

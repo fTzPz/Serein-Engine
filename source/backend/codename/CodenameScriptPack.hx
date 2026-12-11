@@ -1,0 +1,117 @@
+package backend.codename;
+
+#if HSCRIPT_ALLOWED
+import backend.codename.CodenameScript.CodenameEvent;
+using StringTools;
+
+/** A script scope. Public variables belong to this pack; static variables belong to the mod. */
+class CodenameScriptPack
+{
+ public var name:String;
+ public var parent:Dynamic;
+ public var scripts:Array<CodenameScript>=[];
+ public var publicVariables:Map<String,Dynamic>=[];
+ public var additionalDefaultVariables:Map<String,Dynamic>=[];
+ public var errors:Array<String>=[];
+ public var created(default,null):Bool=false;
+ public var postCreated(default,null):Bool=false;
+ var disposed:Bool=false;
+
+ public function new(name:String,?parent:Dynamic)
+ {
+  this.name=name;this.parent=parent;
+  additionalDefaultVariables.set('importScript',importScript);
+  additionalDefaultVariables.set('scripts',this);
+ }
+
+ public function contains(path:String):Bool return getByPath(path)!=null;
+ public function getByPath(path:String):CodenameScript {
+  for(script in scripts) if(script.filePath==path) return script;
+  return null;
+ }
+ public function getByName(name:String):CodenameScript {
+  for(script in scripts) if(haxe.io.Path.withoutDirectory(script.filePath)==name) return script;
+  return null;
+ }
+
+ public function loadFile(path:String):CodenameScript
+ {
+  if(disposed || path==null) return null;
+  var previous=getByPath(path);if(previous!=null) return previous;
+  var script:CodenameScript=null;
+  try
+  {
+   script=new CodenameScript(path,parent,publicVariables,additionalDefaultVariables,true);
+   scripts.push(script);
+   CodenameScripting.notifyScript('onScriptCreated',script);
+   script.load();
+   CodenameScripting.notifyScript('onScriptSetup',script);
+   if(created) script.callNative('create');
+   if(postCreated) script.callNative('postCreate');
+   return script;
+  }
+  catch(error:Dynamic)
+  {
+   if(script!=null) {scripts.remove(script);script.destroy();}
+   var message=path+': '+Std.string(error);errors.push(message);
+   CodenameBindings.report(path,'load',error);return null;
+  }
+ }
+
+ public function importScript(path:String):CodenameScript
+ {
+  var file=CodenameModAssets.script(path);
+  if(file==null) throw 'Script not found: '+path;
+  var script=loadFile(file);
+  if(script==null) throw 'Script failed to load: '+path;
+  return script;
+ }
+
+ public function create():Void {if(disposed || created) return;created=true;call('create');}
+ public function postCreate():Void {if(disposed || postCreated) return;postCreated=true;call('postCreate');}
+
+ public function call(name:String,?args:Array<Dynamic>,?exclusions:Array<String>):Dynamic
+ {
+  if(disposed) return null;
+  var result:Dynamic=null;
+  for(script in scripts.copy()) if(script.active && (exclusions==null || !exclusions.contains(script.filePath)))
+  {
+   var value=script.callNative(name,args);
+   if(value!=null && value.returnValue!=null) result=value.returnValue;
+  }
+  return result;
+ }
+
+ public function event(name:String,event:CodenameEvent,?exclusions:Array<String>):CodenameEvent
+ {
+  if(disposed) return event;
+  for(script in scripts.copy())
+  {
+   if(!script.active || (exclusions!=null && exclusions.contains(script.filePath))) continue;
+   script.callNative(name,[event]);
+   if(event.cancelled && !event.continueCalls) break;
+  }
+  return event;
+ }
+
+ public function get(name:String):Dynamic
+ {
+  if(publicVariables.exists(name)) return publicVariables.get(name);
+  for(script in scripts) {var value=script.get(name);if(value!=null) return value;}
+  return null;
+ }
+ public function set(name:String,value:Dynamic):Void for(script in scripts) script.set(name,value);
+ public function setParent(parent:Dynamic):Void {
+  this.parent=parent;
+  for(script in scripts) {script.nativeOwner=parent;script.interp.scriptObject=parent;script.set('this',parent);script.interp.invalidateCache();}
+ }
+ public function refreshGameplay(game:PlayState):Void for(script in scripts) script.setGameplay(game);
+ public function destroy():Void
+ {
+  if(disposed) return;
+  call('destroy');disposed=true;
+  for(script in scripts) script.destroy();
+  scripts=[];publicVariables.clear();additionalDefaultVariables.clear();parent=null;
+ }
+}
+#end

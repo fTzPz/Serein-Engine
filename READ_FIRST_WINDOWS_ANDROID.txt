@@ -1,0 +1,14 @@
+Текущая поставка: Serein 1.0.6, build 20007.
+Описание текущих изменений и границ проверки: README_BUILD20007_RU.txt.
+Разработка в Visual Studio Code: README_VSCODE_RU.txt; откройте Serein-Engine.code-workspace.
+Текущие сведения о файлах и проверках: SOURCE_EXPORT_STATUS.json и DELIVERY_MANIFEST.json.
+Текст ниже сохранён как историческая документация. Его прежние номера сборок, имена файлов, хеши и результаты проверок не описывают текущую поставку.
+
+Serein Engine 1.0.6 — build 20004 — 2026-11-07
+
+Read START_HERE_2026-11-07_RU.md first.
+Android APK and the complete Windows runtime ZIP are delivered separately.
+This source archive contains the full game source/assets, build scripts and verification reports.
+Windows: unpack the entire Windows ZIP and run SereinEngine.exe.
+Android: install Serein engine.apk.
+The requested original 1.0.8-beta1 ZIP remains unavailable.

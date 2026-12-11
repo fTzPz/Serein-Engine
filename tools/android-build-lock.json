@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "java_major": 17,
+  "minimum_sdk": 23,
+  "target_sdk": 36,
+  "build_tools": "36.0.0",
+  "agp": "8.10.1",
+  "gradle": "8.11.1",
+  "ndk": "27.3.13750724",
+  "kotlin": "2.2.20",
+  "p_slice": {
+    "version": "3.4.2",
+    "url": "https://github.com/Psych-Slice/P-Slice.git",
+    "commit": "500e3ef25c44737ae85cb1e6e2184c5edb24bcc7",
+    "scope": "selected native platform adaptation; Serein gameplay/dependencies retained"
+  },
+  "downloads": {
+    "haxe": {
+      "url": "https://github.com/HaxeFoundation/haxe/releases/download/4.3.7/haxe-4.3.7-linux64.tar.gz",
+      "hash": "sha256",
+      "checksum": "a156b3d039daa572f1f9329870ee753e3c39b7514fe8c818069323579659acca",
+      "destination": "haxe-4.3.7",
+      "required_file": "haxe",
+      "format": "tar.gz",
+      "hash_source": "Local SHA256 of official GitHub release asset; official asset did not publish a digest"
+    },
+    "neko": {
+      "url": "https://github.com/HaxeFoundation/neko/releases/download/v2-4-1/neko-2.4.1-linux64.tar.gz",
+      "hash": "sha256",
+      "checksum": "109fa2f68065b79148cff80aabdf22957b48011b8fa9ad404c2196e20d6ac32f",
+      "destination": "neko-2.4.1/neko-2.4.1-linux64",
+      "required_file": "neko",
+      "format": "tar.gz",
+      "hash_source": "Local SHA256 of official GitHub release asset; official asset did not publish a digest"
+    },
+    "platforms": {
+      "url": "https://dl.google.com/android/repository/platform-36_r02.zip",
+      "hash": "sha1",
+      "checksum": "2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576",
+      "size": 65878410,
+      "destination": "android-sdk/platforms/android-36",
+      "required_file": "source.properties",
+      "format": "zip",
+      "hash_source": "https://dl.google.com/android/repository/repository2-3.xml"
+    },
+    "ndk": {
+      "url": "https://dl.google.com/android/repository/android-ndk-r27d-linux.zip",
+      "hash": "sha1",
+      "checksum": "22105e410cf29afcf163760cc95522b9fb981121",
+      "size": 663956036,
+      "destination": "android-sdk/ndk/27.3.13750724",
+      "required_file": "source.properties",
+      "format": "zip",
+      "hash_source": "https://dl.google.com/android/repository/repository2-3.xml"
+    },
+    "build-tools": {
+      "url": "https://dl.google.com/android/repository/build-tools_r36_linux.zip",
+      "hash": "sha1",
+      "checksum": "b0b6376977657e8ad9b969bacf4093601da2c6fb",
+      "size": 63737259,
+      "destination": "android-sdk/build-tools/36.0.0",
+      "required_file": "source.properties",
+      "format": "zip",
+      "hash_source": "https://dl.google.com/android/repository/repository2-3.xml"
+    },
+    "gradle": {
+      "url": "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip",
+      "hash": "sha256",
+      "checksum": "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6",
+      "destination": "gradle-8.11.1",
+      "required_file": "bin/gradle",
+      "format": "zip",
+      "hash_source": "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip.sha256"
+    },
+    "jdk": {
+      "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21_9.tar.gz",
+      "hash": "sha256",
+      "checksum": "8b9b611d917e3dfd8419d3566b5949226f69b052fed7e109c1368add1dfe8711",
+      "size": 193594705,
+      "destination": "jdk-17",
+      "required_file": "bin/javac",
+      "format": "tar.gz",
+      "hash_source": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21_9.tar.gz.sha256.txt"
+    },
+    "platform-tools": {
+      "url": "https://dl.google.com/android/repository/platform-tools_r37.0.2-linux.zip",
+      "hash": "sha1",
+      "checksum": "736a08af10515674e40d8b754fe87390d698da2b",
+      "size": 9541228,
+      "destination": "android-sdk/platform-tools",
+      "required_file": "adb",
+      "format": "zip",
+      "hash_source": "https://dl.google.com/android/repository/repository2-3.xml"
+    }
+  },
+  "android_tools": {
+    "provider": "bundled in pinned Psych-Plus Lime",
+    "haxe_path": "src/android",
+    "java_path": "dependencies/androidtools",
+    "lime_commit": "b31d7fc5df298b660e7949845871b930752d875f",
+    "separate_haxelib_allowed": false
+  },
+  "jdk_release": "jdk-17.0.21+9"
+}

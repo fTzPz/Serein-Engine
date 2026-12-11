@@ -1,0 +1,38 @@
+{
+  "repository": "https://github.com/Psych-Slice/P-Slice.git",
+  "tag": "3.4.2",
+  "commit": "500e3ef25c44737ae85cb1e6e2184c5edb24bcc7",
+  "license": "Apache-2.0",
+  "license_file": "licenses/P-Slice-3.4.2-Apache-2.0.txt",
+  "scope": "Selected Android native platform code adaptation; preserves Serein gameplay, custom controls, Lua/HScript and pinned dependency family; not a full P-Slice rebase",
+  "adapted_files": [
+    {
+      "upstream_path": "source/external/android/JNIUtil.hx",
+      "upstream_sha256": "514ce3a8cd0d86c520bd0de581164e9de385b0d875b28f1267f416eea0cfe2cc",
+      "local_path": "source/mobile/backend/JNIUtil.hx",
+      "adaptation": "Renamespaced to Serein; replaces private JNI.transformClassName call with StringTools normalization; integrated into AndroidBridge and MobileHaptics"
+    },
+    {
+      "upstream_path": "source/external/android/java/funkin/util/ScreenUtil.java",
+      "upstream_sha256": "ec98bd5e0d06a84137b2e1bc7b18f7e609df8e219b78942201e74072166cd0ee",
+      "local_path": "source/mobile/android/java/org/serein/engine/ScreenUtil.java",
+      "adaptation": "Renamespaced to Serein; compatible JNI normalization; screen bridge adds UI-thread snapshot, native surface offsets and lifecycle refresh"
+    }
+  ],
+  "independent_serein_files": [
+    "source/mobile/backend/AndroidScreen.hx",
+    "source/mobile/android/java/org/serein/engine/StorageMigration.java"
+  ],
+  "deviations": {
+    "app_id": "org.serein.engine",
+    "minimum_sdk": 23,
+    "target_sdk": 36,
+    "jdk": 17,
+    "gradle": "8.11.1",
+    "agp": "8.10.1",
+    "ndk": "27.3.13750724",
+    "android_tools": "Provided by existing pinned Psych-Plus Lime; external extension-androidtools conflicts",
+    "firebase_crashlytics": false,
+    "signing": "Own debug keystore or explicitly supplied release key; upstream/recovered release identity not reused"
+  }
+}

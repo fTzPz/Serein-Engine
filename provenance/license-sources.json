@@ -1,0 +1,30 @@
+[
+  {
+    "repository": "LeninAsto/FNF-PlusEngine",
+    "ref": "f8716b57ad46c54230af44384786c946407b3522",
+    "url": "https://raw.githubusercontent.com/LeninAsto/FNF-PlusEngine/f8716b57ad46c54230af44384786c946407b3522/LICENSE",
+    "file": "LeninAsto__FNF-PlusEngine-LICENSE",
+    "sha256": "50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a"
+  },
+  {
+    "repository": "Psych-Slice/P-Slice",
+    "ref": "500e3ef25c44737ae85cb1e6e2184c5edb24bcc7",
+    "url": "https://raw.githubusercontent.com/Psych-Slice/P-Slice/500e3ef25c44737ae85cb1e6e2184c5edb24bcc7/LICENSE",
+    "file": "Psych-Slice__P-Slice-LICENSE",
+    "sha256": "50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a"
+  },
+  {
+    "repository": "FunkinCrew/funkin.assets",
+    "ref": "724eba9de9e76761d9cefd52169926bc51c760a5",
+    "url": "https://raw.githubusercontent.com/FunkinCrew/funkin.assets/724eba9de9e76761d9cefd52169926bc51c760a5/LICENSE.md",
+    "file": "FunkinCrew__funkin.assets-LICENSE.md",
+    "sha256": "f8dc0808adbc6c1d79badea950bea9f4869f7ef408eb71da7929851ae16620b9"
+  },
+  {
+    "repository": "CodenameCrew/CodenameEngine",
+    "ref": "cb28cbd68105b6ab47752fe3addf5e1fc53a118b",
+    "url": "https://raw.githubusercontent.com/CodenameCrew/CodenameEngine/cb28cbd68105b6ab47752fe3addf5e1fc53a118b/LICENSE",
+    "file": "CodenameCrew__CodenameEngine-LICENSE",
+    "sha256": "7382b1cf711e7a7c7af9816e0e07b49b91e7149b7c6d347225f98800fcb1f1c2"
+  }
+]

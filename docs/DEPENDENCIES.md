@@ -32,7 +32,7 @@ The supplied library ZIP contains 213 Windows and 11 Android files: Lime/VLC bin
 
 ## Host setup status
 
-Haxe 4.3.7 Windows binaries were downloaded from the official release, checked against the supplied installer pin, unpacked locally and executed successfully. The complete Haxelib/Neko/MSVC/SDK environment has not been configured. Git 2.56.1.windows.2 and GitHub CLI 2.106.1 are available, but local GitHub authentication is pending.
+Haxe 4.3.7 Windows binaries were downloaded from the official release, checked against the supplied installer pin, unpacked locally and executed successfully. Neko 2.4.1 and haxelib 4.1.1 version checks also pass. The complete project-dependency/MSVC/SDK environment is not yet configured. Git 2.56.1.windows.2 and GitHub CLI 2.106.1 are available, and local GitHub authentication is complete.
 
 Old setup wrappers request different versions from the lockfile. Resolve those differences before attempting the original native build; do not upgrade everything to current releases. For every configured dependency, record the actual revision, patch hashes, acquisition source, compiler/ABI settings, license and real setup/build result.
 

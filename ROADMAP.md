@@ -1,13 +1,13 @@
 # Roadmap
 
-Updated: 2026-12-11. Current phase: **Phase 1, in progress; archive recovery complete, remote source import pending local Git authentication.**
+Updated: 2026-12-11. Current phase: **Phase 2, Full Source Audit. Phase 1 repository/source import is complete.**
 
 The next release version is not selected. The feature list remains provisional until the original source is audited.
 
 | Phase | Status | Completion evidence |
 | --- | --- | --- |
-| 1 — Repository & Source Import | In progress | Private repository preserved; both archives fingerprinted; all 120 damaged entries recovered and all 3880 source entries verified; full remote source import still required |
-| 2 — Full Source Audit | Not started | Source-backed capability map, architecture, defect findings, compatibility and resource inventory |
+| 1 — Repository & Source Import | Complete | Private repository, preserved input branch, 3880 remotely verified source/resource files, native kit and provenance |
+| 2 — Full Source Audit | In progress | Source-backed capability map, architecture, defect findings, compatibility and resource inventory |
 | 3 — Dependency Configuration | Not started | Exact compiler, SDK and library versions; repeatable setup and acquisition records |
 | 4 — Original Windows Build | Not started | Real Windows x64 build log, executable and asset hashes, successful launch and baseline smoke checks |
 | 5 — Bug Fixes & Stability | Not started | Small reviewed fixes, regression evidence, completed baseline test matrix and session stability results |
@@ -30,15 +30,19 @@ Preparatory documentation does not complete Phase 11.
 - [x] Download or copy the exact original archives and record SHA-256 hashes.
 - [x] Inspect archive structure and extract separately without losing original files.
 - [x] Identify source, assets, binaries, build manifests, and included dependency copies.
-- [ ] Review included licenses, notices, and potentially sensitive files.
+- [x] Review included licenses, notices, and potentially sensitive files.
 - [x] Preserve the original ZIP/backup and reconstructed local source/resource provenance.
 - [x] Validate the reconstructed ZIP with Python and independent 7-Zip checks.
-- [ ] Import the reviewed source into GitHub using authenticated local Git.
-- [ ] Verify development-branch contents and publish an import commit.
-- [ ] Issue a completed Phase 1 report.
+- [x] Import the reviewed source into GitHub using authenticated local Git.
+- [x] Verify development-branch contents and publish an import commit.
+- [x] Issue a completed Phase 1 report.
 
 ## Gates
 
 No major new features begin before the original Windows x64 build is stable. Performance work requires measurements. Serious architecture changes and the next release version require owner agreement.
 
 Tests may be introduced during earlier phases as evidence becomes available. Do not postpone baseline testing until Phase 11.
+
+## Phase 1 evidence
+
+The exact recovered input is preserved at [4eb92ba](https://github.com/fTzPz/Serein-Engine/commit/4eb92bafcd3b2275b2d2956da027b83630207fae). All 3880 remote source/resource blobs were verified. The development tree preserves the original README separately and includes all 224 supplied native files. Full license/dependency/runtime audits and a real native build remain separate gates.

@@ -8,11 +8,11 @@ The supplied source declares version 2.0.1/build 20011. It uses Haxe, OpenFL, Ha
 
 ## Local host and tools
 
-The host is Windows x64, API version 10.0.26300. Git 2.56.1.windows.2 and GitHub CLI 2.106.1 are installed. GitHub CLI and Git Credential Manager are not authenticated; the attempted device authorization expired.
+The host is Windows x64, API version 10.0.26300. Git 2.56.1.windows.2 and GitHub CLI 2.106.1 are installed. GitHub CLI and Git are authenticated as fTzPz; source import is complete. Credentials remain in the local credential store, outside the repository.
 
 Official Haxe 4.3.7 Windows binaries were unpacked under the task's `work/toolchain/haxe437/`. The package SHA-256 matched the pin in the supplied installer: `29f7acb0fb9fc66a2b9f6bd9453af3474ccb14ebd9fd0142f351d7311c4010c9`. The compiler returned version 4.3.7 and ran the production startup-helper tests. This did not install a complete native build environment.
 
-MSVC, MSBuild, Neko and project Haxelib dependencies have not been configured or verified for the game. Missing PATH entries alone are not proof that a tool is absent from every disk.
+Neko 2.4.1 and haxelib 4.1.1 are now available locally and their version commands pass. MSVC, the Windows SDK and project Haxelib dependencies have not yet been configured or verified for the game. Missing PATH entries alone are not proof that a tool is absent from every disk.
 
 ## Original build discovery
 
@@ -28,7 +28,7 @@ This command is recorded from the source; it has **not** been validated on this 
 
 ## Next build steps
 
-1. Authenticate local Git and import the reviewed recovered source while retaining the current documentation/history.
+1. Use the reviewed development checkout; original source and native-library provenance are retained.
 2. Resolve the supplied setup-wrapper inconsistencies against the lockfile.
 3. Restore the exact dependency commits and declared compatibility patches into an isolated local environment.
 4. Configure and verify a Windows x64 C++ compiler, SDK and required runtime tools.

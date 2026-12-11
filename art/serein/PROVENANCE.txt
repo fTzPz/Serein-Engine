@@ -1,0 +1,3 @@
+Source bitmap: icon-source.png (1254 x 1254 RGBA with transparency).
+Source SHA256: b68e1244af1cafb004e3415b8ba27bc5db739f495ae25be8681de484437bafbe
+Run tools/generate_app_icons.py to derive launcher PNGs and the Windows ICO.

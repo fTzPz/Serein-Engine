@@ -1,0 +1,2 @@
+static var compatibilityVisits=0;static var compatibilityGlobalTime=0.0;
+function update(elapsed:Float) compatibilityGlobalTime+=elapsed;

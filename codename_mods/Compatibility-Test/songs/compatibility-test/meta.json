@@ -1,0 +1,11 @@
+{
+  "displayName": "Compatibility Test",
+  "bpm": 120,
+  "difficulties": [
+    "normal",
+    "hard",
+    "multi-line"
+  ],
+  "needsVoices": false,
+  "icon": "bf"
+}

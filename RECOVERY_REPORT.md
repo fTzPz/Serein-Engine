@@ -1,6 +1,6 @@
 # Serein Engine v2.0.1 — Recovery Report
 
-Date: 2026-12-11. Recovery result: **all 120 damaged entries reconstructed and validated against their original ZIP sizes and CRC-32 values**. Phase 1 remains **in progress**: the source import into the private remote repository and the original Windows build are not complete.
+Date: 2026-12-11. Recovery result: **all 120 damaged entries reconstructed and validated against their original ZIP sizes and CRC-32 values**. The repository/source import has since completed. The original Windows build remains unverified.
 
 ## Deliverables
 
@@ -157,9 +157,11 @@ For stronger independent authenticity verification, an intact original ZIP or th
 
 ## Repository and phase status
 
-The existing private repository is [fTzPz/Serein-Engine](https://github.com/fTzPz/Serein-Engine); `main` and `develop` and their previous documentation commits remain intact. The recovered source tree and archive are local deliverables. The complete source has not yet been pushed. Local Git and GitHub CLI have no authenticated account; the requested device authorization expired without completion. The connected GitHub tools remain available for documentation updates.
+The private repository is [fTzPz/Serein-Engine](https://github.com/fTzPz/Serein-Engine). Local Git is authenticated. The exact recovered source is preserved on `import/serein-v2.0.1` at [4eb92ba](https://github.com/fTzPz/Serein-Engine/commit/4eb92bafcd3b2275b2d2956da027b83630207fae), with all 3880 remote Git blobs verified against the validated local bytes.
 
-Phase 1 is not marked complete. Next: authenticate local Git, import the reviewed recovered source while retaining the existing documentation/history, then finish the full source audit and exact dependency setup. No next release number has been selected, no force push was used, and no paid action was performed.
+Develop integrates those files with maintained English documentation and all 224 supplied native-library files. The original source README is preserved separately and all other original source/resource bytes remain unchanged. Main and previous documentation history are retained. See provenance/IMPORT.md and the per-file manifests.
+
+Phase 1 repository/source import is complete; Phase 2 full source audit is in progress. No full native game compilation or interactive test has been claimed. No next release number, force push, visibility change or paid action occurred.
 
 ## Complete damaged-entry inventory
 

@@ -1,0 +1,293 @@
+{
+  "codenameChart": true,
+  "chartVersion": "1.0.0",
+  "stage": "compat-stage",
+  "scrollSpeed": 1.5,
+  "noteTypes": [],
+  "strumLines": [
+    {
+      "type": 0,
+      "characters": [
+        "dad"
+      ],
+      "position": "dad",
+      "notes": [
+        {
+          "time": 1000,
+          "id": 0,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 1500,
+          "id": 2,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 2000,
+          "id": 0,
+          "type": 0,
+          "sLen": 500
+        },
+        {
+          "time": 2500,
+          "id": 2,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 3000,
+          "id": 0,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 3500,
+          "id": 2,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 4000,
+          "id": 0,
+          "type": 0,
+          "sLen": 500
+        },
+        {
+          "time": 4500,
+          "id": 2,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 5000,
+          "id": 0,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 5500,
+          "id": 2,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 6000,
+          "id": 0,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 6500,
+          "id": 2,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 7000,
+          "id": 0,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 7500,
+          "id": 2,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 8000,
+          "id": 0,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 8500,
+          "id": 2,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 9000,
+          "id": 0,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 9500,
+          "id": 2,
+          "type": 0,
+          "sLen": 0
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "characters": [
+        "compat-bf"
+      ],
+      "position": "boyfriend",
+      "notes": [
+        {
+          "time": 1250,
+          "id": 1,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 1750,
+          "id": 3,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 2250,
+          "id": 1,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 2750,
+          "id": 3,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 3250,
+          "id": 1,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 3750,
+          "id": 3,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 4250,
+          "id": 1,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 4750,
+          "id": 3,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 5250,
+          "id": 1,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 5750,
+          "id": 3,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 6250,
+          "id": 1,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 6750,
+          "id": 3,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 7250,
+          "id": 1,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 7750,
+          "id": 3,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 8250,
+          "id": 1,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 8750,
+          "id": 3,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 9250,
+          "id": 1,
+          "type": 0,
+          "sLen": 0
+        },
+        {
+          "time": 9750,
+          "id": 3,
+          "type": 0,
+          "sLen": 0
+        }
+      ]
+    },
+    {
+      "type": 2,
+      "characters": [
+        "gf"
+      ],
+      "position": "girlfriend",
+      "visible": false,
+      "notes": []
+    }
+  ],
+  "events": [
+    {
+      "name": "Camera Movement",
+      "time": 0,
+      "params": [
+        0,
+        false
+      ]
+    },
+    {
+      "name": "Camera Movement",
+      "time": 2500,
+      "params": [
+        1,
+        true
+      ]
+    },
+    {
+      "name": "BPM Change",
+      "time": 4000,
+      "params": [
+        150
+      ]
+    },
+    {
+      "name": "Camera Movement",
+      "time": 5500,
+      "params": [
+        0,
+        true
+      ]
+    },
+    {
+      "name": "Camera Movement",
+      "time": 7500,
+      "params": [
+        1,
+        true
+      ]
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "background": "#101827",
+  "camera": {
+    "position": [
+      0,
+      280,
+      -950
+    ],
+    "target": [
+      0,
+      40,
+      0
+    ],
+    "fov": 60,
+    "near": 1,
+    "far": 6000
+  },
+  "lights": [
+    {
+      "id": "keyLight",
+      "type": "directional",
+      "direction": [
+        -1,
+        -1,
+        1
+      ],
+      "color": "#D9EBFF",
+      "ambient": 0.25,
+      "diffuse": 0.9,
+      "specular": 0.5
+    },
+    {
+      "id": "fillLight",
+      "type": "point",
+      "position": [
+        260,
+        180,
+        -180
+      ],
+      "color": "#FF659F",
+      "ambient": 0.05,
+      "diffuse": 0.8,
+      "radius": 400,
+      "fallOff": 1200
+    }
+  ],
+  "materials": [
+    {
+      "id": "floorMat",
+      "color": "#293A53",
+      "ambient": 0.4,
+      "specular": 0.15,
+      "doubleSided": true
+    },
+    {
+      "id": "cyanMat",
+      "color": "#58D7F5",
+      "ambient": 0.4,
+      "specular": 0.7
+    },
+    {
+      "id": "pinkMat",
+      "color": "#EB6CA1",
+      "ambient": 0.4,
+      "specular": 0.5
+    },
+    {
+      "id": "goldMat",
+      "color": "#FFC868",
+      "ambient": 0.4,
+      "specular": 0.6
+    }
+  ],
+  "objects": [
+    {
+      "id": "floor",
+      "type": "plane",
+      "size": [
+        1800,
+        1,
+        1600
+      ],
+      "position": [
+        0,
+        -100,
+        180
+      ],
+      "material": "floorMat"
+    },
+    {
+      "id": "rig",
+      "type": "group",
+      "position": [
+        0,
+        50,
+        120
+      ]
+    },
+    {
+      "id": "cube",
+      "type": "cube",
+      "size": [
+        150,
+        150,
+        150
+      ],
+      "position": [
+        -200,
+        10,
+        0
+      ],
+      "rotation": [
+        10,
+        25,
+        0
+      ],
+      "material": "cyanMat",
+      "parent": "rig"
+    },
+    {
+      "id": "sphere",
+      "type": "sphere",
+      "size": [
+        145,
+        145,
+        145
+      ],
+      "position": [
+        0,
+        10,
+        0
+      ],
+      "material": "pinkMat",
+      "parent": "rig"
+    },
+    {
+      "id": "pyramid",
+      "type": "model",
+      "path": "models3d/serein-pyramid.obj",
+      "useSelectedModel": true,
+      "position": [
+        200,
+        -65,
+        0
+      ],
+      "material": "goldMat",
+      "parent": "rig"
+    }
+  ],
+  "tracks": [
+    {
+      "target": "rig",
+      "property": "rotationY",
+      "keys": [
+        {
+          "beat": 0,
+          "value": 0
+        },
+        {
+          "beat": 16,
+          "value": 360,
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "target": "cube",
+      "property": "rotationZ",
+      "keys": [
+        {
+          "beat": 0,
+          "value": 0
+        },
+        {
+          "beat": 4,
+          "value": 90,
+          "ease": "sineInOut"
+        },
+        {
+          "beat": 8,
+          "value": 180,
+          "ease": "sineInOut"
+        },
+        {
+          "beat": 12,
+          "value": 270,
+          "ease": "sineInOut"
+        },
+        {
+          "beat": 16,
+          "value": 360,
+          "ease": "sineInOut"
+        }
+      ]
+    },
+    {
+      "target": "sphere",
+      "property": "y",
+      "keys": [
+        {
+          "beat": 0,
+          "value": 10
+        },
+        {
+          "beat": 4,
+          "value": 140,
+          "ease": "quadInOut"
+        },
+        {
+          "beat": 8,
+          "value": 10,
+          "ease": "quadInOut"
+        },
+        {
+          "beat": 12,
+          "value": 140,
+          "ease": "quadInOut"
+        },
+        {
+          "beat": 16,
+          "value": 10,
+          "ease": "quadInOut"
+        }
+      ]
+    }
+  ]
+}

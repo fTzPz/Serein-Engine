@@ -1,0 +1,7 @@
+<stage name="Compatibility Test" zoom="0.8">
+ <solid name="backdrop" color="#152538" x="-1000" y="-1000" width="4000" height="4000"/>
+ <solid name="floor" color="#24465B" x="-800" y="540" width="3000" height="1000"/>
+ <girlfriend x="400" y="130"/>
+ <dad x="100" y="100"/>
+ <boyfriend x="770" y="100"/>
+</stage>

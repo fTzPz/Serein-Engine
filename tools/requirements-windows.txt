@@ -1,0 +1,2 @@
+# Local package verification; install inside a Python virtual environment.
+pefile==2024.8.26

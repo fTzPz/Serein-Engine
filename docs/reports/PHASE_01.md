@@ -1,53 +1,52 @@
 # Phase 1 — Repository & Source Import
 
-Date: 2026-12-11. Status: **in progress; archive recovery complete, remote source import pending**.
+Date: 2026-12-11. Status: **complete for repository/source intake**. Native compilation and runtime validation remain later-phase work.
 
-## Completed
+## Completed work
 
-- Preserved the existing private repository, main/develop branches and documentation history.
-- Downloaded both provided ZIPs locally and matched their exact sizes, SHA-256 and MD5 values against Drive metadata.
-- Created and fingerprinted a separate backup of the damaged source ZIP.
-- Inspected all paths and all 3880 source entries; preserved 3760 originally healthy files.
-- Diagnosed 118 missing local headers and two CRC-failing OGG files, including large zero-filled payload regions.
-- Exercised central-directory reconstruction, 7-Zip, Info-ZIP zip -FF, raw extraction and audio salvage.
-- Restored all 120 contents using documented size/CRC-matching donors, including verified CRLF restoration for text.
-- Produced a separate recovered source ZIP and extracted tree. All 3880 entries pass Python and independent 7-Zip checks; originally healthy files are unchanged.
-- Preserved native libraries, source licenses, donor licenses, provenance, difference intervals and raw validation logs.
-- Continued source intake and ran actual content/helper checks without changing engine behavior.
+- Preserved the private repository, main/develop branches and all previous documentation commits.
+- Downloaded both provided ZIPs locally and matched exact sizes, SHA-256 and MD5 values against Drive metadata.
+- Preserved the damaged ZIP, a verified backup and all 3760 originally healthy files.
+- Reconstructed all 120 damaged entries with documented donor/size/CRC checks; all 3880 recovered entries pass Python and independent 7-Zip validation.
+- Imported the exact 3880-path recovered source tree at [4eb92ba](https://github.com/fTzPz/Serein-Engine/commit/4eb92bafcd3b2275b2d2956da027b83630207fae) on [import/serein-v2.0.1](https://github.com/fTzPz/Serein-Engine/tree/import/serein-v2.0.1).
+- Fetched the remote GitHub tree and verified every source/resource Git blob against validated local bytes; the API tree was not truncated.
+- Integrated source and maintained English documentation in develop, preserving the original README separately.
+- Preserved all 224 native-library payloads under third_party/native/v2.0.1/. Two Android binaries above the GitHub file limit use lossless gzip storage and a SHA-256-checked restoration tool; Windows files are unchanged.
+- Retained original/donor licenses and provenance; a preliminary secret-marker scan found no matches. Full licensing/source review continues in Phase 2.
 
-Recovered archive SHA-256: `b6db31c40a38057bdcce519ad6945e890e510a2889e590c9fc6de26855a4bbbf`.
+## Changed files
 
-## Files and findings
+The import adds the full original source/resource tree, build scripts, vendored sources and included notices. Development integration adds native-kit files, provenance manifests, .gitignore/.gitattributes and maintained documentation. Original code is not rewritten or stubbed. The original root README remains byte-identical at docs/upstream/README.imported-v2.0.1.md and at its original path on the import branch.
 
-The original source ZIP remains unchanged. The recovered copy changes 118 local-header intervals and 120 payload intervals only. See the [complete recovery report](../../RECOVERY_REPORT.md) for all 120 paths, sizes, types and donors. Maintained English documentation and ROADMAP were updated; no engine function was replaced with a stub.
+## Problems discovered and resolved
 
-The library ZIP is a native binary/plugin kit, not a complete Haxelib cache. The source identifies Plus Engine 1.3/Psych lineage, Lua/HScript integration, modding, shaders and multiple editors. Old build wrappers contain dependency/path inconsistencies that require review.
+The connector's 256 MiB limit was bypassed with a local gdown download. Source ZIP corruption was fully reconstructed under original size/CRC criteria. Local Git authentication is now working. A README merge conflict was resolved by retaining both the original and maintained documents.
+
+GitHub rejected two Android binaries above its 100 MiB file limit; lossless gzip storage preserves them without Git LFS or paid storage. Old setup wrappers disagree with the dependency lockfile. MSVC/Windows SDK are not installed on this host. The supplied native kit does not contain Haxelib sources, and complete native-binary licensing needs the dependency/release audit. These remain open follow-up tasks.
 
 ## Actual checks
 
 | Check | Result |
 | --- | --- |
-| Source/backup fingerprints | Match |
-| Original source ZIP | FAIL: 120 damaged entries |
-| Header-only reconstruction | Still FAIL: 120 CRC errors |
-| zip -FF output | Command exited 0; independent test still failed and 118 entries were omitted |
-| Recovered source ZIP | PASS: Python and 7-Zip, all 3880 entries |
-| Native-library ZIP | PASS: all 224 entries |
-| Complete recovered OGG decoding | Both initially CRC-failing OGG files decode completely with FFmpeg exit 0 and no diagnostics |
-| Production startup/script-diagnostics helper checks | 14 passed; game not launched |
-| Content/conversion unit tests | 5 passed, 1 skipped |
-| Raw static content audit | Exit 1; 18 error-level findings reviewed as grouped-stage false positives; 65 warnings remain |
-| Full Windows x64 compilation | NOT ATTEMPTED |
+| Original and backup SHA-256 | Match, unchanged |
+| Original source ZIP | 120 damaged entries, retained as evidence |
+| Recovered source ZIP | All 3880 entries pass Python/7-Zip |
+| Remote original-source tree | All 3880 Git blobs match validated source bytes |
+| Supplied native kit | All 224 entry CRCs/SHA-256 checked; all 210 Windows PE binaries identify as AMD64 |
+| Complete recovered OGG decoding | Both initially damaged complete OGG files decode without diagnostics |
+| Startup/script-diagnostics helper checks | 14 passed; game not launched |
+| Content/conversion tests | 5 passed, 1 skipped |
+| Static content audit | Raw exit 1; all 18 error-level stage findings reviewed as grouped-case false positives; 65 warnings remain |
+| Original-source whitespace check | Reports upstream whitespace; retained without reformatting original files |
+| Full Windows x64 game compilation | NOT ATTEMPTED |
 | Interactive game tests | NOT RUN |
 
-## Repository state
+The recovery does not prove a pre-damage SHA-256 identity that is unavailable; the manifest records donor hashes, reconstructed hashes and original CRC/size evidence.
 
-- [Private repository](https://github.com/fTzPz/Serein-Engine).
-- [main](https://github.com/fTzPz/Serein-Engine/tree/main) and [develop](https://github.com/fTzPz/Serein-Engine/tree/develop).
-- Existing setup commits: [2f8f5f6](https://github.com/fTzPz/Serein-Engine/commit/2f8f5f6fb42f129c8fe089de2ccc6dcef4da6b23), [c1f43e5](https://github.com/fTzPz/Serein-Engine/commit/c1f43e5eaa46be642d73781436e60e18343c9b05), [191ce81](https://github.com/fTzPz/Serein-Engine/commit/191ce8135ff553b9f62f1a839da1f8f410007bb0).
+## Branches and next stage
 
-The full recovered source is local and has not been pushed. Git/GitHub CLI authentication is still missing; the device flow expired. No force push, visibility change, paid action or release publication occurred.
+- [main](https://github.com/fTzPz/Serein-Engine/tree/main): unchanged until baseline verification.
+- [develop](https://github.com/fTzPz/Serein-Engine/tree/develop): working source/documentation/native-kit integration.
+- [Preserved input branch](https://github.com/fTzPz/Serein-Engine/tree/import/serein-v2.0.1): exact recovered archive paths and bytes.
 
-## Next
-
-Authenticate local Git, import the reviewed recovered project while retaining original files and existing documentation/history, then finish the full source audit and exact native dependency configuration. No substantial feature work begins before a stable original Windows build. The next release version remains unassigned.
+Next: Phase 2 full source audit, reconcile build/setup discrepancies, restore exact dependencies and establish the original Windows x64 build before major feature work. The next release version remains unassigned. No force push, public release, visibility change or paid action occurred.

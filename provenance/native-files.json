@@ -1,0 +1,2026 @@
+[
+  {
+    "path": "Windows/libvlc.dll",
+    "size": 192408,
+    "compressed_size": 85953,
+    "crc32": "ca9857d4",
+    "directory": false,
+    "sha256": "8ae9f16a72441f43fb4ae8f72c843736726e067ea4a8def2646748631cc4e872",
+    "repository_path": "third_party/native/v2.0.1/Windows/libvlc.dll"
+  },
+  {
+    "path": "Windows/libvlccore.dll",
+    "size": 2817432,
+    "compressed_size": 1563795,
+    "crc32": "308a9f42",
+    "directory": false,
+    "sha256": "d3475b834dd3eb77910f37f71b0341d358bcbdda5b9f04cc4a3a8e2be1bc8e35",
+    "repository_path": "third_party/native/v2.0.1/Windows/libvlccore.dll"
+  },
+  {
+    "path": "Windows/LICENSE.md",
+    "size": 11835,
+    "compressed_size": 4135,
+    "crc32": "b752c4fa",
+    "directory": false,
+    "sha256": "48e37081f9fa120e42cdc79603a3b167ad470b86749c8e0ba6cc3b2f4efeecce",
+    "repository_path": "third_party/native/v2.0.1/Windows/LICENSE.md"
+  },
+  {
+    "path": "Windows/licenses/Funkin-art.LICENSE.md",
+    "size": 971,
+    "compressed_size": 564,
+    "crc32": "0013a290",
+    "directory": false,
+    "sha256": "faec65cd8d41cc93a27dd9b461c0123a0d911625ef2ad3abfbc86a087be1544f",
+    "repository_path": "third_party/native/v2.0.1/Windows/licenses/Funkin-art.LICENSE.md"
+  },
+  {
+    "path": "Windows/licenses/Funkin-assets.LICENSE.md",
+    "size": 971,
+    "compressed_size": 564,
+    "crc32": "0013a290",
+    "directory": false,
+    "sha256": "faec65cd8d41cc93a27dd9b461c0123a0d911625ef2ad3abfbc86a087be1544f",
+    "repository_path": "third_party/native/v2.0.1/Windows/licenses/Funkin-assets.LICENSE.md"
+  },
+  {
+    "path": "Windows/lime.ndll",
+    "size": 8221696,
+    "compressed_size": 3544736,
+    "crc32": "1909c93a",
+    "directory": false,
+    "sha256": "3103f5f9da8fc76bffcb9323efe79b58112d1deb424a19ba1b8e15d5ca43b5d9",
+    "repository_path": "third_party/native/v2.0.1/Windows/lime.ndll"
+  },
+  {
+    "path": "Windows/plugins/access/libaccess_imem_plugin.dll",
+    "size": 73624,
+    "compressed_size": 34298,
+    "crc32": "f9cc3683",
+    "directory": false,
+    "sha256": "548c86ac90fb6de9b3972182e0255feede9ed3e5eb99fe3bd6bac9a976872de4",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libaccess_imem_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libaccess_srt_plugin.dll",
+    "size": 4255128,
+    "compressed_size": 2003122,
+    "crc32": "294c385a",
+    "directory": false,
+    "sha256": "d82a5b3972fd1a590cda4da70888fcd145ca2897f53c45dea518aaaec41b709d",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libaccess_srt_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libcdda_plugin.dll",
+    "size": 803224,
+    "compressed_size": 387631,
+    "crc32": "c5557f36",
+    "directory": false,
+    "sha256": "7828a92fdd848e24cf06d0b73ee346308fe30c4e56ac23cd39efb76ac4a79932",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libcdda_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libdshow_plugin.dll",
+    "size": 917400,
+    "compressed_size": 339380,
+    "crc32": "f472e6e4",
+    "directory": false,
+    "sha256": "b60d22f1582d13f13f8809f5166b6ca8675e46b6594f8204ca6621270b60cc2f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libdshow_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libfilesystem_plugin.dll",
+    "size": 71576,
+    "compressed_size": 33768,
+    "crc32": "f3884b5d",
+    "directory": false,
+    "sha256": "0369ada8df130e85f08c2a102943b96ddce753de31299d7b71bc61971be27203",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libfilesystem_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libhttps_plugin.dll",
+    "size": 154008,
+    "compressed_size": 76775,
+    "crc32": "282cea0f",
+    "directory": false,
+    "sha256": "f6d8b1845059b00d9efe09a10631591b39ea04e12fc4b3524f7360b2add713b0",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libhttps_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libhttp_plugin.dll",
+    "size": 77208,
+    "compressed_size": 36899,
+    "crc32": "9e39c627",
+    "directory": false,
+    "sha256": "ac382cfa5598a9baaaad596fddc454dbac07eee7407793c9212f39e39d3db59b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libhttp_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libidummy_plugin.dll",
+    "size": 42392,
+    "compressed_size": 18089,
+    "crc32": "79ed1ccd",
+    "directory": false,
+    "sha256": "1b7c278f971a115fbfe5ecd20a787cdf397836960a08a343e9f0c9c94d36991b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libidummy_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libimem_plugin.dll",
+    "size": 41368,
+    "compressed_size": 17821,
+    "crc32": "dc5bcea2",
+    "directory": false,
+    "sha256": "c0cee305070cf30867f2897b01b5516ec328c9770e0a0c950b638631e13d2402",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libimem_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/liblive555_plugin.dll",
+    "size": 596888,
+    "compressed_size": 261244,
+    "crc32": "0129bd1b",
+    "directory": false,
+    "sha256": "25ab888c80cda4665382942b7e1e7cd37d9569125551568928f50c3280703f28",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/liblive555_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/librtp_plugin.dll",
+    "size": 677272,
+    "compressed_size": 335081,
+    "crc32": "6612f3dc",
+    "directory": false,
+    "sha256": "38d7b995a91e9e8d5216fc8f82f4639ab0b82dbe2144bb483f6d8ef028e72950",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/librtp_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libsdp_plugin.dll",
+    "size": 40856,
+    "compressed_size": 17352,
+    "crc32": "828fce84",
+    "directory": false,
+    "sha256": "cf85208198b0d8751f4a61fbabe152b5de8369516b2622cae366969ec8ad0c88",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libsdp_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libtcp_plugin.dll",
+    "size": 41880,
+    "compressed_size": 17652,
+    "crc32": "7b68d3b3",
+    "directory": false,
+    "sha256": "880de436b1f958d0559614de27ab741140b4fa9128fbb3c666de738dadd13f13",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libtcp_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libtimecode_plugin.dll",
+    "size": 66456,
+    "compressed_size": 31476,
+    "crc32": "c3f7e66a",
+    "directory": false,
+    "sha256": "3ecc334cd3753c37b788d63737cd31e3f7789bf42c66ae13dcec3b690181d6af",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libtimecode_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access/libudp_plugin.dll",
+    "size": 44440,
+    "compressed_size": 18984,
+    "crc32": "b8fdcd40",
+    "directory": false,
+    "sha256": "970c1bf633294c8f8175be24cdf5da6581bb676e2c34b1cdcf31972adb03ead8",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access/libudp_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/access_output/libaccess_output_dummy_plugin.dll",
+    "size": 40856,
+    "compressed_size": 17143,
+    "crc32": "4c9e2257",
+    "directory": false,
+    "sha256": "503a30f03a4287059e75fe50717d97889a50d859b52daccd65b415460a370d09",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/access_output/libaccess_output_dummy_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libaudio_format_plugin.dll",
+    "size": 66456,
+    "compressed_size": 29662,
+    "crc32": "5214f1da",
+    "directory": false,
+    "sha256": "4db067f9f9061c68922eb3335fc961d13df8c7d9bd7f2decfa5b6aa969e2d570",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libaudio_format_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libchorus_flanger_plugin.dll",
+    "size": 51096,
+    "compressed_size": 22886,
+    "crc32": "f86c0c59",
+    "directory": false,
+    "sha256": "e88c113934193b5804857c151c546195844161a87566eb3eaaa3889f31856ca7",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libchorus_flanger_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libcompressor_plugin.dll",
+    "size": 56216,
+    "compressed_size": 24455,
+    "crc32": "067e27e7",
+    "directory": false,
+    "sha256": "29909e58ecfd55b142b3a83a82e254dac25dbb749781693dbb08fc2084179b9e",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libcompressor_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libequalizer_plugin.dll",
+    "size": 82840,
+    "compressed_size": 40215,
+    "crc32": "fd9b6a63",
+    "directory": false,
+    "sha256": "97ae9b72b1755e4015a97cc7648696ab99215faecf92377ab90027aa644abdf8",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libequalizer_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libgain_plugin.dll",
+    "size": 41880,
+    "compressed_size": 17680,
+    "crc32": "ccb1c82a",
+    "directory": false,
+    "sha256": "769a37d88af2458ac176fc0d88a3cd7b306625a7a123d30874846d364cf92f36",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libgain_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libheadphone_channel_mixer_plugin.dll",
+    "size": 48024,
+    "compressed_size": 21386,
+    "crc32": "312a48ee",
+    "directory": false,
+    "sha256": "1fb9e42b3704709a2c01b46b70b40dc837bfb09b3d735710c63bc2fccb6b2eb0",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libheadphone_channel_mixer_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libkaraoke_plugin.dll",
+    "size": 41368,
+    "compressed_size": 17772,
+    "crc32": "e38de399",
+    "directory": false,
+    "sha256": "44b4ae19b8c889007a38384b274630ab8d79dcc67ab4bc1c95338b58a4b2b7a0",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libkaraoke_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libmad_plugin.dll",
+    "size": 177048,
+    "compressed_size": 85480,
+    "crc32": "c0bc7509",
+    "directory": false,
+    "sha256": "ef48e56c9c6a6297280562d49449d65e030ea19ef847e38d86c0ecd61a7893cb",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libmad_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libmono_plugin.dll",
+    "size": 49048,
+    "compressed_size": 21962,
+    "crc32": "daa5d2ee",
+    "directory": false,
+    "sha256": "d444f214e5cd8577c07aa4b12b7c20091f4f656f7803530f805c9a7a590e9b27",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libmono_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libnormvol_plugin.dll",
+    "size": 44440,
+    "compressed_size": 19531,
+    "crc32": "242e3c7a",
+    "directory": false,
+    "sha256": "5fa412225959c3c25a167a118cf88b7d81d856920c65a0ed840473ba808eec34",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libnormvol_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libremap_plugin.dll",
+    "size": 49048,
+    "compressed_size": 20668,
+    "crc32": "0db4d8b6",
+    "directory": false,
+    "sha256": "689a3f25d90daf4b121443d1d194cd54717d55b3bf2463e512096bd42f1e0e24",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libremap_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libparam_eq_plugin.dll",
+    "size": 51608,
+    "compressed_size": 22270,
+    "crc32": "83c5bf7d",
+    "directory": false,
+    "sha256": "1d3039faf133d53dfdaac71142973f69d832562f119e2084bef939b89d6bfac9",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libparam_eq_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libsamplerate_plugin.dll",
+    "size": 1523096,
+    "compressed_size": 1353423,
+    "crc32": "221739d6",
+    "directory": false,
+    "sha256": "a48e33b922eec1af9937329d5a21b1eeaa7e5add594fe1dceb739f0cc2180b5d",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libsamplerate_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libscaletempo_pitch_plugin.dll",
+    "size": 55704,
+    "compressed_size": 25513,
+    "crc32": "c1179f74",
+    "directory": false,
+    "sha256": "0b12e9a7eb54a56436df24ae473ba404bff878c9fb8b75b1cc8b7f903fce170c",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libscaletempo_pitch_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libscaletempo_plugin.dll",
+    "size": 50584,
+    "compressed_size": 22786,
+    "crc32": "669539e0",
+    "directory": false,
+    "sha256": "438f57a1776ab2ae8bd7eb06e02a0137ce6068757c6f5ed409a446fed4c6c898",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libscaletempo_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libsimple_channel_mixer_plugin.dll",
+    "size": 50072,
+    "compressed_size": 22039,
+    "crc32": "a59a8132",
+    "directory": false,
+    "sha256": "6910104688f499299be592541fecb3bcaadb65ffd3eec76fee0bd22af1ceab2b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libsimple_channel_mixer_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libspatializer_plugin.dll",
+    "size": 140184,
+    "compressed_size": 62820,
+    "crc32": "abfdd5cd",
+    "directory": false,
+    "sha256": "f6ecafef9e5c7cc7f8fddc2b5a468f852bbc84fb975dd3fe383fac5622a5c381",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libspatializer_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libspeex_resampler_plugin.dll",
+    "size": 52632,
+    "compressed_size": 24835,
+    "crc32": "0f892896",
+    "directory": false,
+    "sha256": "1dc9a9f1bf62b7d5398bec72fd8a9b2fe52441855ce1cf1e99ee34adc1fd8831",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libspeex_resampler_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libstereo_widen_plugin.dll",
+    "size": 45976,
+    "compressed_size": 19289,
+    "crc32": "16759e5a",
+    "directory": false,
+    "sha256": "faabb6b5ec112039ad8d1dc86f025cc79a16b1bbbf1df37b31e4c3862e5740ff",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libstereo_widen_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libtospdif_plugin.dll",
+    "size": 57240,
+    "compressed_size": 26502,
+    "crc32": "2ded75a6",
+    "directory": false,
+    "sha256": "73e9ea3e3e4fd16851a655a1668dcec7b8954d3f7b4f48e5ef02257b4432ade1",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libtospdif_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libtrivial_channel_mixer_plugin.dll",
+    "size": 44440,
+    "compressed_size": 19607,
+    "crc32": "cbf159e8",
+    "directory": false,
+    "sha256": "67a277e9d4817e08066307745e7acd51c7a38119654798909e4768a5f8aa9f0c",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libtrivial_channel_mixer_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_filter/libugly_resampler_plugin.dll",
+    "size": 41368,
+    "compressed_size": 17567,
+    "crc32": "bb86dd1d",
+    "directory": false,
+    "sha256": "0f97bf8cc2caa9f7506693ea3cdc061dc9406ae255f20bffbab6cc610a9dd663",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_filter/libugly_resampler_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_mixer/libfloat_mixer_plugin.dll",
+    "size": 42392,
+    "compressed_size": 18089,
+    "crc32": "24b612aa",
+    "directory": false,
+    "sha256": "9d4e029f8c03096f59f4ee935f60910600200b482d905e32faebb5bdb3ded51c",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_mixer/libfloat_mixer_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_mixer/libinteger_mixer_plugin.dll",
+    "size": 45464,
+    "compressed_size": 19566,
+    "crc32": "56b83643",
+    "directory": false,
+    "sha256": "ca524439ce9829df40fc546e0eefbce6ba5449d6962847d6c59d6a2b6fed0d61",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_mixer/libinteger_mixer_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_output/libadummy_plugin.dll",
+    "size": 40856,
+    "compressed_size": 17177,
+    "crc32": "8db2bf69",
+    "directory": false,
+    "sha256": "e4ec5f2d8928d3ae353d1242814f80b4f0f68eec026992dd97c9a63ffcfdc80a",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_output/libadummy_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/audio_output/libamem_plugin.dll",
+    "size": 43928,
+    "compressed_size": 18821,
+    "crc32": "1708d22f",
+    "directory": false,
+    "sha256": "1cc3f2ede0efb9c7d464799cee46392f9eee330c5529516ff6c048dbb8689218",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/audio_output/libamem_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libadpcm_plugin.dll",
+    "size": 52120,
+    "compressed_size": 23523,
+    "crc32": "b2c0c183",
+    "directory": false,
+    "sha256": "2086337c7c718af74289dba76ab0f18062cfdf1ed57c4f3761334bddac921740",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libadpcm_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libaes3_plugin.dll",
+    "size": 44440,
+    "compressed_size": 19390,
+    "crc32": "5457d899",
+    "directory": false,
+    "sha256": "248c5099fb1936bbb0da0a0287c6f5f94c288b13ca2e56605c6ddb9c84dfda7d",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libaes3_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libaom_plugin.dll",
+    "size": 2083736,
+    "compressed_size": 875733,
+    "crc32": "8401ccf5",
+    "directory": false,
+    "sha256": "68cc01ff05cccf49736d438e10142c46d058dd15aaa947e7b03aae9f157807d2",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libaom_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libaribsub_plugin.dll",
+    "size": 353176,
+    "compressed_size": 184391,
+    "crc32": "331d5863",
+    "directory": false,
+    "sha256": "c181dd83b7aa205c7b63fb2104b3222468529c83c42a54a6a9b52fad077390fc",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libaribsub_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libavcodec_plugin.dll",
+    "size": 17332632,
+    "compressed_size": 7750802,
+    "crc32": "a1e8e17c",
+    "directory": false,
+    "sha256": "ded0566aef7b4e9a527cdfeb12f92b9a3b2736b824b687071359244979ee02c7",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libavcodec_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libcc_plugin.dll",
+    "size": 77720,
+    "compressed_size": 36252,
+    "crc32": "20544ae1",
+    "directory": false,
+    "sha256": "32f77dfe798bb12c2a5243945bb8a031ad877bdf6aa0ff50b3b72cde41c36201",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libcc_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libcdg_plugin.dll",
+    "size": 46488,
+    "compressed_size": 20379,
+    "crc32": "182500eb",
+    "directory": false,
+    "sha256": "8bd4f33497d784a9aca5459ca726c40be3c554b3570e3648f3c20be49cb05d12",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libcdg_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libdav1d_plugin.dll",
+    "size": 1848216,
+    "compressed_size": 740213,
+    "crc32": "60d8fe83",
+    "directory": false,
+    "sha256": "9195ef9467748f6e0879c69c957645474d83f651a04df282ae3daa31efca91dc",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libdav1d_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libddummy_plugin.dll",
+    "size": 66456,
+    "compressed_size": 31116,
+    "crc32": "22753738",
+    "directory": false,
+    "sha256": "f305414ea1184796112dad9e4193b3d8058fe55b48b1d5fb20525f9f74d7e1f8",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libddummy_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libdvbsub_plugin.dll",
+    "size": 120728,
+    "compressed_size": 50448,
+    "crc32": "45bff171",
+    "directory": false,
+    "sha256": "998825c8b2ce4f4586e79df6e1e4d0fab13cc56fc595c73885380869623a11ec",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libdvbsub_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libedummy_plugin.dll",
+    "size": 40856,
+    "compressed_size": 17054,
+    "crc32": "016ca121",
+    "directory": false,
+    "sha256": "e49d9c2df64a2f2b05300e0ec0855663ed47a91ca68fe910a1e66c11e2b970df",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libedummy_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libfaad_plugin.dll",
+    "size": 328088,
+    "compressed_size": 198277,
+    "crc32": "25866519",
+    "directory": false,
+    "sha256": "97c075864dc401003d12a2bc9a291d1d8881198d9c232c0f5d7d43e63248f6f9",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libfaad_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libg711_plugin.dll",
+    "size": 55192,
+    "compressed_size": 20264,
+    "crc32": "f881ce20",
+    "directory": false,
+    "sha256": "aa42a13f87a7886479a863fc724afc38b28ecdf67adf8cd2eb4dfc5791aaf7e9",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libg711_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libflac_plugin.dll",
+    "size": 269720,
+    "compressed_size": 134286,
+    "crc32": "1691ddab",
+    "directory": false,
+    "sha256": "9a8f89f4da4824cd1ab3f9845566a2e7f7252a2f6b8f50bfe4476eda68dd736e",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libflac_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libjpeg_plugin.dll",
+    "size": 296856,
+    "compressed_size": 150055,
+    "crc32": "b6e27ffb",
+    "directory": false,
+    "sha256": "36087a38dfc685192fe15c9f141ccc8e29e06f2acf259960df4731c6fc4a7549",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libjpeg_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/liblibass_plugin.dll",
+    "size": 3495832,
+    "compressed_size": 1881477,
+    "crc32": "15224842",
+    "directory": false,
+    "sha256": "d2fd2c575d7810dca636f33488f8837e6e4e96d3f2f1d65a58e50021be973c16",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/liblibass_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/liblpcm_plugin.dll",
+    "size": 52120,
+    "compressed_size": 23044,
+    "crc32": "e90b1cf8",
+    "directory": false,
+    "sha256": "2a5387a7677f171a9561cc466144f07c103f71bd825a9742a7b11f78adc46b0c",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/liblpcm_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libmpg123_plugin.dll",
+    "size": 475544,
+    "compressed_size": 230627,
+    "crc32": "5aabe7af",
+    "directory": false,
+    "sha256": "9fac41cb8c4e2b689861bd05fb9ca6d2e56d27c268f394e5b293cc6bd9dbd603",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libmpg123_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libopus_plugin.dll",
+    "size": 406424,
+    "compressed_size": 229768,
+    "crc32": "b64a06ea",
+    "directory": false,
+    "sha256": "ba1981e08ff674b703af48dccbfe57800fed73d691cab244ff11acc9b22af1fe",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libopus_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libpng_plugin.dll",
+    "size": 290200,
+    "compressed_size": 154893,
+    "crc32": "b257edf9",
+    "directory": false,
+    "sha256": "f8b62274a3e243e3b67e62d6f038825fba18d28bb2c7ded5d430c07cb949d3d6",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libpng_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/librawvideo_plugin.dll",
+    "size": 44440,
+    "compressed_size": 18693,
+    "crc32": "23f54991",
+    "directory": false,
+    "sha256": "e3a84f4f9a25e828b90f39846b93a5d835fea701e7f04da32a759b7c83ae8f52",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/librawvideo_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/librtpvideo_plugin.dll",
+    "size": 40856,
+    "compressed_size": 17378,
+    "crc32": "b4cd1f53",
+    "directory": false,
+    "sha256": "517c31697ad8db265e84f876622473287f9bc5f28c755cdb22afc86e87a7f508",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/librtpvideo_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libspdif_plugin.dll",
+    "size": 40856,
+    "compressed_size": 17266,
+    "crc32": "503236bd",
+    "directory": false,
+    "sha256": "ab51c2c0878bca236bec98c1fbcc140dc014560ca5501b672827f7757e3ed294",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libspdif_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libspeex_plugin.dll",
+    "size": 169368,
+    "compressed_size": 89419,
+    "crc32": "38b7a203",
+    "directory": false,
+    "sha256": "2750a44634be1e0015aeeff6e232934ded45493046d6150769a89656cb77485e",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libspeex_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libspudec_plugin.dll",
+    "size": 53144,
+    "compressed_size": 24017,
+    "crc32": "c3616d8b",
+    "directory": false,
+    "sha256": "fe756b18bd70d8ac20fb634e6c6d3eb3e1c2a0575a1470c0e22ddd317509a694",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libspudec_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libstl_plugin.dll",
+    "size": 48536,
+    "compressed_size": 21612,
+    "crc32": "f955f21d",
+    "directory": false,
+    "sha256": "89358bb9644aa1e0aefd1e9f817de4f02cb27aa86e8e503cd0ca3ea398376464",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libstl_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libsubsdec_plugin.dll",
+    "size": 79768,
+    "compressed_size": 38960,
+    "crc32": "0b2c4edb",
+    "directory": false,
+    "sha256": "54696743954fa471915083295b530899f0034cf522fd548e24357847a6b99747",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libsubsdec_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libsubstx3g_plugin.dll",
+    "size": 47000,
+    "compressed_size": 21069,
+    "crc32": "9a8ba057",
+    "directory": false,
+    "sha256": "6ce210391ce17a2fcd203bfc8c30449b3110a9940f0c8e1fe8aec964f0c75d5d",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libsubstx3g_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libsubsusf_plugin.dll",
+    "size": 54168,
+    "compressed_size": 24315,
+    "crc32": "bddb293d",
+    "directory": false,
+    "sha256": "4f3a89ecf2cce0f6d559595d6dfa3cec5522c99caa9549e64c913a4cf8e2f39e",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libsubsusf_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libsvcdsub_plugin.dll",
+    "size": 45976,
+    "compressed_size": 20168,
+    "crc32": "91480984",
+    "directory": false,
+    "sha256": "faef12b39ddf8da2d2939c6bc3b2ed84f908dd4cb17e9b4cab3f057972fb7742",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libsvcdsub_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libt140_plugin.dll",
+    "size": 40856,
+    "compressed_size": 17407,
+    "crc32": "00701a57",
+    "directory": false,
+    "sha256": "9c3664078dc1cdd47ca8c2f04a041503f262ca8a85a2ed82169cad06dbb01a3b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libt140_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libtextst_plugin.dll",
+    "size": 45976,
+    "compressed_size": 20220,
+    "crc32": "30c38e1b",
+    "directory": false,
+    "sha256": "645e25de0388564cd67011d5353c4adcdf7b8200eaefc7090fc02f66962af6b2",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libtextst_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libtheora_plugin.dll",
+    "size": 336280,
+    "compressed_size": 186105,
+    "crc32": "363fa256",
+    "directory": false,
+    "sha256": "349bea6c93366d89f18d1ad085df31323fa355af08e43e7bfcdd308a496b6e55",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libtheora_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libttml_plugin.dll",
+    "size": 122776,
+    "compressed_size": 62243,
+    "crc32": "12646c8d",
+    "directory": false,
+    "sha256": "59458e641ca3c960f4d16b857a4d1e149ecc2ee5ab3f0de1f12f67018c056b79",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libttml_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libtwolame_plugin.dll",
+    "size": 186776,
+    "compressed_size": 82074,
+    "crc32": "c58b846d",
+    "directory": false,
+    "sha256": "580f0e00f5cc7a8e6625d24c7cb082f13bfb06e2401210fb6b4cb7d04c98e17e",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libtwolame_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libuleaddvaudio_plugin.dll",
+    "size": 41880,
+    "compressed_size": 18180,
+    "crc32": "6265197d",
+    "directory": false,
+    "sha256": "626d9d017489adab998430bf440a918c594040d40f836a0bad26162be906c766",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libuleaddvaudio_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libvorbis_plugin.dll",
+    "size": 785816,
+    "compressed_size": 213557,
+    "crc32": "91314d92",
+    "directory": false,
+    "sha256": "d4085b983525314903bf070eb7f60ed5700185d033f6c7d2ad94f159632f77cf",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libvorbis_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libvpx_plugin.dll",
+    "size": 2681240,
+    "compressed_size": 1053169,
+    "crc32": "a07504a4",
+    "directory": false,
+    "sha256": "4bd349d938a2747ee2336f9e0d276b7002111ee7337ea3fffdf763e7aa156c08",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libvpx_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libwebvtt_plugin.dll",
+    "size": 187288,
+    "compressed_size": 89767,
+    "crc32": "c8da4276",
+    "directory": false,
+    "sha256": "2b4e15978f442a13d45d66aa6d1cf0e37e58c5dea44b012296cb85e27d6a16cf",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libwebvtt_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libx26410b_plugin.dll",
+    "size": 1937304,
+    "compressed_size": 827954,
+    "crc32": "2be06d24",
+    "directory": false,
+    "sha256": "48e97b7d639e07a31e0a185016cf890c9c0cc625684af18ed5427acc08dda28b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libx26410b_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libx264_plugin.dll",
+    "size": 1937304,
+    "compressed_size": 827930,
+    "crc32": "eed9cfd2",
+    "directory": false,
+    "sha256": "83c886f07ce057cf9175c004ddeb2e131b9492d1f7de24e2652c899fae6bdb77",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libx264_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/codec/libx265_plugin.dll",
+    "size": 4908952,
+    "compressed_size": 785670,
+    "crc32": "cae109d5",
+    "directory": false,
+    "sha256": "68e4c97b168acd42fb1fc205f8f3a080fd1194a721d29d355c0b47102e2182b5",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/codec/libx265_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/control/libdummy_plugin.dll",
+    "size": 41368,
+    "compressed_size": 17310,
+    "crc32": "70675238",
+    "directory": false,
+    "sha256": "81ebb899b2b12957f8aee3fe70d1901e7cf8589b199e324ccac2e394731690f8",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/control/libdummy_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libadaptive_plugin.dll",
+    "size": 2360728,
+    "compressed_size": 1023592,
+    "crc32": "091d59bf",
+    "directory": false,
+    "sha256": "138d1f535257f9e1a8aa6059929d63196ea17fd7784638cb4d36108ffe78c6fe",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libadaptive_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libaiff_plugin.dll",
+    "size": 43928,
+    "compressed_size": 19234,
+    "crc32": "adfffc50",
+    "directory": false,
+    "sha256": "8058c5339e0193d90b85e1fdb8ad9d0fcd11b732175f6cc1bca6fdf4894b481d",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libaiff_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libasf_plugin.dll",
+    "size": 122776,
+    "compressed_size": 62040,
+    "crc32": "4cd5b97a",
+    "directory": false,
+    "sha256": "bb5ead9b5140af4430d541e9c486e67ee84916fe3e3d1d77ef55e5b4d4088c5b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libasf_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libau_plugin.dll",
+    "size": 43416,
+    "compressed_size": 18439,
+    "crc32": "41068606",
+    "directory": false,
+    "sha256": "6d0bd9d35fab397dfc2438b01cd0ee0fbd899a97ed35edf44a592d6f78dc759e",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libau_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libavi_plugin.dll",
+    "size": 136600,
+    "compressed_size": 70040,
+    "crc32": "593b6ef0",
+    "directory": false,
+    "sha256": "0104af946b94577c3523c95487a00dc9a451a56d4faa493331c36409c32bec2f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libavi_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libcaf_plugin.dll",
+    "size": 50584,
+    "compressed_size": 22632,
+    "crc32": "86fe9e64",
+    "directory": false,
+    "sha256": "67ccc34080a3bd870f1526d24408748c38975cc6318a468d0a37f9decb28607b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libcaf_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libdemux_stl_plugin.dll",
+    "size": 45976,
+    "compressed_size": 20130,
+    "crc32": "3e9fb50f",
+    "directory": false,
+    "sha256": "8383e3ace866d9b28438ca902c1b4406cd1d9032c67e4ad748b904ec0d7b9cf9",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libdemux_stl_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libdiracsys_plugin.dll",
+    "size": 42904,
+    "compressed_size": 18424,
+    "crc32": "988aeb86",
+    "directory": false,
+    "sha256": "06b0971b1c5cbf1ed2769fcc99193b5e3a25dd577982be417cbf913c38acfd76",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libdiracsys_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libdirectory_demux_plugin.dll",
+    "size": 41880,
+    "compressed_size": 17597,
+    "crc32": "5d6026c8",
+    "directory": false,
+    "sha256": "274e7908281208f255e01d9e35a5da1f86dbc50ddfe158d0f5bf660a5077103b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libdirectory_demux_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libflacsys_plugin.dll",
+    "size": 117144,
+    "compressed_size": 58858,
+    "crc32": "fc672dfd",
+    "directory": false,
+    "sha256": "999a82036befc02a7e8815dbb8d28a6a1a47b903be667f64a10e008be533f88d",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libflacsys_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libh26x_plugin.dll",
+    "size": 124312,
+    "compressed_size": 55981,
+    "crc32": "466b1be9",
+    "directory": false,
+    "sha256": "de0499795161a54c376ef8241ac9c20285d157f09236b16af414e03baac63316",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libh26x_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libimage_plugin.dll",
+    "size": 55704,
+    "compressed_size": 24467,
+    "crc32": "e0d965a7",
+    "directory": false,
+    "sha256": "742c3d75e9c52a57b49caa76795f9cb1660a518ddb6c296027eebba06b1cb240",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libimage_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libmjpeg_plugin.dll",
+    "size": 49048,
+    "compressed_size": 21702,
+    "crc32": "623fab48",
+    "directory": false,
+    "sha256": "d85d26264596c3a5801515d8ec2ad7d1f8c9e848d75da99aa0692db4bb14a50f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libmjpeg_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libmkv_plugin.dll",
+    "size": 1746328,
+    "compressed_size": 643461,
+    "crc32": "3d2028be",
+    "directory": false,
+    "sha256": "fef059751dcd7929fadcb5e09eef06b2536abef484624024bbfaac3f8d5ddc32",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libmkv_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libmod_plugin.dll",
+    "size": 446872,
+    "compressed_size": 231011,
+    "crc32": "f5e2f182",
+    "directory": false,
+    "sha256": "8ea3ee808947e4a856597dff3d46147ec0d95f9830e914979cccb55fd06f51f3",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libmod_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libmp4_plugin.dll",
+    "size": 330136,
+    "compressed_size": 173128,
+    "crc32": "1f8c29cb",
+    "directory": false,
+    "sha256": "a54eb7b815780f224837bf8af9d34bedf1a33a5be2cc69167f25a86bae815df4",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libmp4_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libmpc_plugin.dll",
+    "size": 131992,
+    "compressed_size": 62374,
+    "crc32": "ebe12db4",
+    "directory": false,
+    "sha256": "3f0ba7bda332f735617d507ef69cff06f465d5cb5906a25809f8d5732a839df3",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libmpc_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libmpgv_plugin.dll",
+    "size": 42392,
+    "compressed_size": 18094,
+    "crc32": "047b0eba",
+    "directory": false,
+    "sha256": "a667a257b253308cdb0d5f21babd42c1d8c38e5302707a1de40d44e8db4e171b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libmpgv_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libnoseek_plugin.dll",
+    "size": 40856,
+    "compressed_size": 17289,
+    "crc32": "61dce60d",
+    "directory": false,
+    "sha256": "da4eae0782fe58f16a591d9b6a870fef58aa398c9533bbcf77f9dbfce53328d2",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libnoseek_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libogg_plugin.dll",
+    "size": 353688,
+    "compressed_size": 193975,
+    "crc32": "872fadf1",
+    "directory": false,
+    "sha256": "baf883d342bc67ccb50724770fed5625116addf6904858b17cfb292d26092a69",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libogg_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libnsv_plugin.dll",
+    "size": 47512,
+    "compressed_size": 20912,
+    "crc32": "e4911c94",
+    "directory": false,
+    "sha256": "7062eac05568664e47f05406a858cd27d8431deb75b1621169a07243e5f2694a",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libnsv_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libplaylist_plugin.dll",
+    "size": 171416,
+    "compressed_size": 82576,
+    "crc32": "7c807065",
+    "directory": false,
+    "sha256": "8589f308ed4a68548eca849d66385a07789a1e4cdf55964fcf571fbb3a6c530d",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libplaylist_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libps_plugin.dll",
+    "size": 73624,
+    "compressed_size": 35070,
+    "crc32": "be19168f",
+    "directory": false,
+    "sha256": "711e11b917a257b6add3e1833c1f4c8324e9196e9b483266ee545afe908c29ef",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libps_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/librawaud_plugin.dll",
+    "size": 44440,
+    "compressed_size": 18923,
+    "crc32": "51e100cf",
+    "directory": false,
+    "sha256": "298bd146f2fa8f98dfb14a8f05681b6c54584652e4bb7b5e18b3fd90418e0a8b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/librawaud_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/librawdv_plugin.dll",
+    "size": 44440,
+    "compressed_size": 19847,
+    "crc32": "c22538cc",
+    "directory": false,
+    "sha256": "c970894593846335548de513a62a25beee719701c0eb2f90f3fbb6914196475c",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/librawdv_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/librawvid_plugin.dll",
+    "size": 47512,
+    "compressed_size": 20345,
+    "crc32": "871d6f11",
+    "directory": false,
+    "sha256": "d2029df5bb1f30fb516bfd44011d6c6d9262702d618917b26248192314d9883b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/librawvid_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libreal_plugin.dll",
+    "size": 68504,
+    "compressed_size": 31530,
+    "crc32": "e773868a",
+    "directory": false,
+    "sha256": "6f9770a15e89fff9cad1c8f7aceb1ec221f87268d92c5b040cdb2d1373ba7024",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libreal_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libsubtitle_plugin.dll",
+    "size": 121752,
+    "compressed_size": 60856,
+    "crc32": "3b8e4d2e",
+    "directory": false,
+    "sha256": "a32c5c486f9bd0f1e90d2a0682d97d509d5c367c9ff5e571fff3b352eec23084",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libsubtitle_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libts_plugin.dll",
+    "size": 624536,
+    "compressed_size": 316605,
+    "crc32": "2d7ae9b8",
+    "directory": false,
+    "sha256": "c7661fec4320ac364394d6869cefde7934c892f972a34ff9d7c5a8323094dfa4",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libts_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libvc1_plugin.dll",
+    "size": 42392,
+    "compressed_size": 18381,
+    "crc32": "4ee73c21",
+    "directory": false,
+    "sha256": "94cbc9ad4b1dff467ec11ca412067b68362dbffef7e1b0960871e7676ba9f956",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libvc1_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libvobsub_plugin.dll",
+    "size": 108440,
+    "compressed_size": 53852,
+    "crc32": "a32e943e",
+    "directory": false,
+    "sha256": "859a6121f2117deec047d0d847de16e8414b94a5347ff11d6efc13b35b61f5a9",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libvobsub_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/demux/libwav_plugin.dll",
+    "size": 51096,
+    "compressed_size": 22879,
+    "crc32": "76b860f0",
+    "directory": false,
+    "sha256": "89b543aceee02f3719e55744bdb632142d58ead33dcf3013069843a12a421bb9",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/demux/libwav_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/logger/libconsole_logger_plugin.dll",
+    "size": 65432,
+    "compressed_size": 30826,
+    "crc32": "69ac1395",
+    "directory": false,
+    "sha256": "d1ad70c41a8241d3df6c6492e6d5d399cd0b80e700ae7110e3bc4d2c1850895f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/logger/libconsole_logger_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/logger/libfile_logger_plugin.dll",
+    "size": 67480,
+    "compressed_size": 32092,
+    "crc32": "c06fe870",
+    "directory": false,
+    "sha256": "3ef524c2fa8992dd33a38858e95503849624d44595d8808ee1a9eea5bd8b31d2",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/logger/libfile_logger_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/lua/liblua_plugin.dll",
+    "size": 396184,
+    "compressed_size": 183577,
+    "crc32": "e0f5ef6c",
+    "directory": false,
+    "sha256": "1e40285d927c6a4cca25a20216c62086eb35a95f5f7c876c64aab058cf3be373",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/lua/liblua_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/meta_engine/libfolder_plugin.dll",
+    "size": 65432,
+    "compressed_size": 30958,
+    "crc32": "f8d78f48",
+    "directory": false,
+    "sha256": "1c7611435105ee4e7c511e2442c1209866e281765651b308104efa70191fd423",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/meta_engine/libfolder_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/meta_engine/libtaglib_plugin.dll",
+    "size": 1522072,
+    "compressed_size": 588343,
+    "crc32": "d0bd6e3e",
+    "directory": false,
+    "sha256": "830c56b6250f28ae57c963da4c2889af37f2b2bc05d74a5f07bb4d0c9d69ebb2",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/meta_engine/libtaglib_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/misc/libgnutls_plugin.dll",
+    "size": 2613656,
+    "compressed_size": 1357990,
+    "crc32": "349fbf59",
+    "directory": false,
+    "sha256": "021afe1f20aa98fd434ca858a70745de511b99b4ee56c82f5eb6765c6e24048f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/misc/libgnutls_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/misc/liblogger_plugin.dll",
+    "size": 40856,
+    "compressed_size": 17314,
+    "crc32": "0791ae57",
+    "directory": false,
+    "sha256": "21f2e2d9f238fa331208a8349cb84066d4b9ac32ccc7a44270c01db162d6565f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/misc/liblogger_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/misc/libstats_plugin.dll",
+    "size": 44952,
+    "compressed_size": 18707,
+    "crc32": "b0e829d8",
+    "directory": false,
+    "sha256": "32e514d6bc04ac80192ffed7610fd6983f9ef1ff20722427d9661f13ecf47b7c",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/misc/libstats_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/misc/libxml_plugin.dll",
+    "size": 1140120,
+    "compressed_size": 534272,
+    "crc32": "de34eb53",
+    "directory": false,
+    "sha256": "8f5100f85b24769aa0b88ff610fc666f0e814c9bf6c638cc9cff7eb3311f677b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/misc/libxml_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_a52_plugin.dll",
+    "size": 53144,
+    "compressed_size": 23995,
+    "crc32": "182d1d7e",
+    "directory": false,
+    "sha256": "2c21a01ddfb76b6b9b79eeb56c421b34b98cb780121e9aa0f91c72f7335c38d2",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_a52_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_av1_plugin.dll",
+    "size": 67480,
+    "compressed_size": 30178,
+    "crc32": "d8106647",
+    "directory": false,
+    "sha256": "ac00f72fed1bbb54951b1125218ddf93873c35c9a0e9ac34824c80e8aa0ad31a",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_av1_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_copy_plugin.dll",
+    "size": 42904,
+    "compressed_size": 18363,
+    "crc32": "a8c4a1ec",
+    "directory": false,
+    "sha256": "b3eca16f497983ceb34f065b650c14cd1d578febdb13bfc2c09b071d3a2922a2",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_copy_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_dirac_plugin.dll",
+    "size": 58776,
+    "compressed_size": 26596,
+    "crc32": "7675649e",
+    "directory": false,
+    "sha256": "f94e8737e5363fd622014cff8988546ffab0575a96d06e23af30b298924e1fe4",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_dirac_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_dts_plugin.dll",
+    "size": 53656,
+    "compressed_size": 24724,
+    "crc32": "dbdd88f5",
+    "directory": false,
+    "sha256": "ac9139a4c0851db53b099e3bba4f1247ddb87da275c2048e43e95923569c9290",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_dts_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_flac_plugin.dll",
+    "size": 51608,
+    "compressed_size": 24286,
+    "crc32": "19069d21",
+    "directory": false,
+    "sha256": "b63f7677bca053bb8176a03297b7d7a3f92dad714a7fcfa7b06a678020b281fc",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_flac_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_h264_plugin.dll",
+    "size": 155032,
+    "compressed_size": 66665,
+    "crc32": "c97f4655",
+    "directory": false,
+    "sha256": "42a612c1022938a2186a84ddb3da5b4762c7a7dd0e99efa4bf89abd9ab215aa5",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_h264_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_hevc_plugin.dll",
+    "size": 157080,
+    "compressed_size": 67808,
+    "crc32": "84ad1140",
+    "directory": false,
+    "sha256": "2a09bd981a21a1e790648082bd3d19794caf5ea932aadfd509c0e852d9e6069a",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_hevc_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_mlp_plugin.dll",
+    "size": 59800,
+    "compressed_size": 26824,
+    "crc32": "b7393cdc",
+    "directory": false,
+    "sha256": "1c35cf6349cc11f38c4bc3fc2652e62f26561dd53ebf3ae877ff7c4f96ff314d",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_mlp_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_mpeg4audio_plugin.dll",
+    "size": 94104,
+    "compressed_size": 45545,
+    "crc32": "7bd132f6",
+    "directory": false,
+    "sha256": "126374adc41b752e7389370771b32a31cde7b858d28b7b575ff6e45f7cc54825",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_mpeg4audio_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_mpeg4video_plugin.dll",
+    "size": 56728,
+    "compressed_size": 26341,
+    "crc32": "1233b57b",
+    "directory": false,
+    "sha256": "4fdba34daed077d311e34ce155d62c08aca4c98d1dcc187720a574ef6211edf1",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_mpeg4video_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_mpegaudio_plugin.dll",
+    "size": 48536,
+    "compressed_size": 21409,
+    "crc32": "09cef222",
+    "directory": false,
+    "sha256": "9f80f801306c792fea81f923a78deb66f6bc4316ed20c5d01a108c35c5ab51f1",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_mpegaudio_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_mpegvideo_plugin.dll",
+    "size": 57240,
+    "compressed_size": 26290,
+    "crc32": "2429a6e4",
+    "directory": false,
+    "sha256": "9b899e8abb6b987dcdcb850ab9c8700f356aca122ede00bd58a4703208b76832",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_mpegvideo_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/packetizer/libpacketizer_vc1_plugin.dll",
+    "size": 65944,
+    "compressed_size": 30080,
+    "crc32": "89f1d865",
+    "directory": false,
+    "sha256": "702c25ce723284945a2d0859ed16b23e1e066fdd9ceb05808fe15d5c9d326f8f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/packetizer/libpacketizer_vc1_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/spu/liblogo_plugin.dll",
+    "size": 50584,
+    "compressed_size": 21922,
+    "crc32": "7723b270",
+    "directory": false,
+    "sha256": "258317e2a6dbd996f7a992deb810c15f2c7400e53172b99e6798fb2f4897e96c",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/spu/liblogo_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/spu/libmarq_plugin.dll",
+    "size": 49560,
+    "compressed_size": 20996,
+    "crc32": "09e099f1",
+    "directory": false,
+    "sha256": "8bb6c79ba64b87fe035a28328275a9b14fb8f36468050b720a14b960cea076b4",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/spu/libmarq_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/spu/libsubsdelay_plugin.dll",
+    "size": 53656,
+    "compressed_size": 23656,
+    "crc32": "45ccd88a",
+    "directory": false,
+    "sha256": "b04dbcd5c065bcc9dc33b18391a97c53e4fedbfe687b671712d4236c679e7ff8",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/spu/libsubsdelay_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/text_renderer/libfreetype_plugin.dll",
+    "size": 3127704,
+    "compressed_size": 1377139,
+    "crc32": "fc66193c",
+    "directory": false,
+    "sha256": "d7a5fa9db10b7ba014f4f8da3959e719017a490387fe033587eec0d030e8243b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/text_renderer/libfreetype_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/text_renderer/libtdummy_plugin.dll",
+    "size": 40344,
+    "compressed_size": 17001,
+    "crc32": "2c72d795",
+    "directory": false,
+    "sha256": "b8bebdab6584b271e0412d6435ce3843a6a02e8147d7d27fd6b71da85e312ad5",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/text_renderer/libtdummy_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libchain_plugin.dll",
+    "size": 70552,
+    "compressed_size": 33617,
+    "crc32": "6377c253",
+    "directory": false,
+    "sha256": "88b66b96f53da31b57e76dab207eb5f66cca97dacc9d8f593eccd9d27627459a",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libchain_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libgrey_yuv_plugin.dll",
+    "size": 45976,
+    "compressed_size": 20441,
+    "crc32": "750200df",
+    "directory": false,
+    "sha256": "b2f8829c8136ecc84f7d2e2e28f72751cb13e2d1213cb8a7e97885d4008086a2",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libgrey_yuv_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi420_10_p010_plugin.dll",
+    "size": 116632,
+    "compressed_size": 36623,
+    "crc32": "30e1f9ad",
+    "directory": false,
+    "sha256": "88df7eebb0aee386b5a5e47136cda8aa915b96a3e6cef5e9370688a471e51ce8",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi420_10_p010_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi420_nv12_plugin.dll",
+    "size": 118168,
+    "compressed_size": 37082,
+    "crc32": "443794f0",
+    "directory": false,
+    "sha256": "02bfa2c7dab3e67fa550bc5f72185bbc3c7c3edf1cb255535dd2f12186b5fa4b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi420_nv12_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi420_rgb_mmx_plugin.dll",
+    "size": 83352,
+    "compressed_size": 26324,
+    "crc32": "3b449aa2",
+    "directory": false,
+    "sha256": "fb398cd60810009228159a6cd0e4d210e1cdd461f70f9d1b1e1da6548e1f01d4",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi420_rgb_mmx_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi420_rgb_plugin.dll",
+    "size": 59800,
+    "compressed_size": 25265,
+    "crc32": "9bb2f106",
+    "directory": false,
+    "sha256": "f4eb9cca44f7edf1b5c26551a1b193999fbe97c5175f713af3d8453391f69c17",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi420_rgb_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi420_rgb_sse2_plugin.dll",
+    "size": 147864,
+    "compressed_size": 25889,
+    "crc32": "934747ad",
+    "directory": false,
+    "sha256": "1f3fbde84677e31386f6982acade1332a27c2fb6f1b091c5a1a874b953b8084f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi420_rgb_sse2_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi420_yuy2_mmx_plugin.dll",
+    "size": 50584,
+    "compressed_size": 20115,
+    "crc32": "5192d478",
+    "directory": false,
+    "sha256": "debb50a4f637355fda68e39d1119664e8e98f493107d9fc93851466fa6dd63f6",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi420_yuy2_mmx_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi420_yuy2_plugin.dll",
+    "size": 61848,
+    "compressed_size": 25777,
+    "crc32": "0e5d3c3f",
+    "directory": false,
+    "sha256": "3247f5fa6f3a89bd94600f9030eec3f45ecb7c0b757091aa3a0b4a2d1b52a2fc",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi420_yuy2_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi420_yuy2_sse2_plugin.dll",
+    "size": 60312,
+    "compressed_size": 21287,
+    "crc32": "76ada869",
+    "directory": false,
+    "sha256": "080d16c32dddd2e9c38f6c551389344198674e963941cf89d039993a8eeca7be",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi420_yuy2_sse2_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi422_i420_plugin.dll",
+    "size": 42904,
+    "compressed_size": 18471,
+    "crc32": "a8e813d2",
+    "directory": false,
+    "sha256": "7180988afd660b4213db120a721645c9bb16a99f4a3d5fec1ac7c01165b37ab4",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi422_i420_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi422_yuy2_mmx_plugin.dll",
+    "size": 47512,
+    "compressed_size": 19047,
+    "crc32": "e0f7ac9f",
+    "directory": false,
+    "sha256": "84185b0dab0bc71b2318824243c1e3932fac425f8d28207b17c7e82a65e3e0b8",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi422_yuy2_mmx_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi422_yuy2_plugin.dll",
+    "size": 57240,
+    "compressed_size": 24215,
+    "crc32": "db9b84d2",
+    "directory": false,
+    "sha256": "bd24462150dd87d2b03c172b185c5bb92a6b5e4ab46fd8939d71a1f1b025c121",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi422_yuy2_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libi422_yuy2_sse2_plugin.dll",
+    "size": 53656,
+    "compressed_size": 19747,
+    "crc32": "fcf9232f",
+    "directory": false,
+    "sha256": "ed41bbf375a4477d44ca9db7f3ffa65bfa9c832da00bbb2338a476f655b7c960",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libi422_yuy2_sse2_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/librv32_plugin.dll",
+    "size": 41368,
+    "compressed_size": 17703,
+    "crc32": "f9a36343",
+    "directory": false,
+    "sha256": "6c0cc8c5afffc92cde2ce88c365ddf6703de964d9bbc408ec463d5154be8b0d3",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/librv32_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libswscale_plugin.dll",
+    "size": 1013656,
+    "compressed_size": 354946,
+    "crc32": "ee86e72f",
+    "directory": false,
+    "sha256": "51ef783c1addd748d31fa1e53765f0d8d787d348f9bdf0f00eb7c5bead25f9d0",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libswscale_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libyuvp_plugin.dll",
+    "size": 42392,
+    "compressed_size": 18569,
+    "crc32": "e082cb40",
+    "directory": false,
+    "sha256": "28bfd52a029da007e90de1d1d0403510d42b86396f0d062759733d22e161ad93",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libyuvp_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libyuy2_i420_plugin.dll",
+    "size": 58776,
+    "compressed_size": 24828,
+    "crc32": "88cd89b5",
+    "directory": false,
+    "sha256": "57eb6bc61eda11bfe4275be11ce261240286dabbbae87260dd98763ca26617b1",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libyuy2_i420_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_chroma/libyuy2_i422_plugin.dll",
+    "size": 52632,
+    "compressed_size": 21780,
+    "crc32": "8446959b",
+    "directory": false,
+    "sha256": "ae726016bc1f5ccaa2c3f64ef777d4a7fe9de1830ddc6b264d39d7d404cb74a9",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_chroma/libyuy2_i422_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libadjust_plugin.dll",
+    "size": 93592,
+    "compressed_size": 42844,
+    "crc32": "4e578d04",
+    "directory": false,
+    "sha256": "9ce4635c20eba39af4e796821f691723a8ee9bb5c6dc7b3a498429ae6c390c7e",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libadjust_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libanaglyph_plugin.dll",
+    "size": 46488,
+    "compressed_size": 19778,
+    "crc32": "05d45ab6",
+    "directory": false,
+    "sha256": "798d692b86ca70c9d42381ac2897b6613acf19f066c67c502371de75768d7786",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libanaglyph_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libalphamask_plugin.dll",
+    "size": 43416,
+    "compressed_size": 18567,
+    "crc32": "b3cebf56",
+    "directory": false,
+    "sha256": "0133b66073d01277ba221ea42e70392e50172f93a4e86848c6ac140e3869de91",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libalphamask_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libantiflicker_plugin.dll",
+    "size": 51096,
+    "compressed_size": 22402,
+    "crc32": "7fd3acc9",
+    "directory": false,
+    "sha256": "34927c29ce51cd946b413b90d8d03c13d6aba941c54eb01b0f5233461c98f3d4",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libantiflicker_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libball_plugin.dll",
+    "size": 64408,
+    "compressed_size": 29393,
+    "crc32": "fa927573",
+    "directory": false,
+    "sha256": "d9a709741fc3b455598469b5d79a046d520f2a6639c62dce1a760fbc7c50f4c6",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libball_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libblendbench_plugin.dll",
+    "size": 44952,
+    "compressed_size": 19126,
+    "crc32": "bd6dee7b",
+    "directory": false,
+    "sha256": "9d695d2a5c024cfc02744d0b2c50d28120e0ddc0f864f9c07c538af6813470ab",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libblendbench_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libblend_plugin.dll",
+    "size": 211352,
+    "compressed_size": 81991,
+    "crc32": "b608002b",
+    "directory": false,
+    "sha256": "28b93e269e16c87e29f0d3ff9fd33e3590f3ceb750e527a8cb5e41b91e8877bf",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libblend_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libbluescreen_plugin.dll",
+    "size": 52120,
+    "compressed_size": 22672,
+    "crc32": "206e8933",
+    "directory": false,
+    "sha256": "2c6b991b3dd8af0a47c1fa348e8e915e86e935e86222e998606d210cc64aca75",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libbluescreen_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libcanvas_plugin.dll",
+    "size": 68504,
+    "compressed_size": 32364,
+    "crc32": "66c929d3",
+    "directory": false,
+    "sha256": "73c55b5835b5c92fc755987de0f098c2f95cbd7a6a298c3e09f29da2927e1674",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libcanvas_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libcolorthres_plugin.dll",
+    "size": 45464,
+    "compressed_size": 19551,
+    "crc32": "58cb314a",
+    "directory": false,
+    "sha256": "9d797fce28a4f4b1d4d41452d3dac4c497b069d655cac5315cc4793f9cf0ff9f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libcolorthres_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libcroppadd_plugin.dll",
+    "size": 47512,
+    "compressed_size": 20058,
+    "crc32": "6759b208",
+    "directory": false,
+    "sha256": "57931cb6d0524e8282aef2b941214b1a7c16dd5a8f5f7c6a12186c825796dc18",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libcroppadd_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libdeinterlace_plugin.dll",
+    "size": 164248,
+    "compressed_size": 50389,
+    "crc32": "38aa423d",
+    "directory": false,
+    "sha256": "bc6fc203987d528a205947394d77dd3da80aad06576a237d25e0c7d8220aca2e",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libdeinterlace_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libedgedetection_plugin.dll",
+    "size": 42904,
+    "compressed_size": 18248,
+    "crc32": "2dfcd5c0",
+    "directory": false,
+    "sha256": "a8439d77293a0e580d3ed8b69409b1bd9c397e79097304dc909c555cec2cafe9",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libedgedetection_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/liberase_plugin.dll",
+    "size": 48536,
+    "compressed_size": 21163,
+    "crc32": "6f1f3bb4",
+    "directory": false,
+    "sha256": "af1140f9bdc46b945b581bb38c96ba7ecf2459ace1940c377e97bcd528848381",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/liberase_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libextract_plugin.dll",
+    "size": 47512,
+    "compressed_size": 21025,
+    "crc32": "6c8e8741",
+    "directory": false,
+    "sha256": "2785ea6ad6d8c585280d4b30de7d0f9d7eb05cc784e6537644c52c58bd34c0e8",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libextract_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libfps_plugin.dll",
+    "size": 42392,
+    "compressed_size": 18216,
+    "crc32": "14c17608",
+    "directory": false,
+    "sha256": "a6774306510479fb587c5582a0680ea6b074dccc8cf8a1c04fe087e914727b46",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libfps_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libfreeze_plugin.dll",
+    "size": 47512,
+    "compressed_size": 20234,
+    "crc32": "891bffb5",
+    "directory": false,
+    "sha256": "f64f7113783d279348850e0712b18a86e8688b4f3821d20a4014d0c4ed022a0b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libfreeze_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libgaussianblur_plugin.dll",
+    "size": 47512,
+    "compressed_size": 20767,
+    "crc32": "04116c0b",
+    "directory": false,
+    "sha256": "0271ece5878327b6fc4d7b616a3b90fc20707265457c03ed35c9cda2114e2e97",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libgaussianblur_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libgradfun_plugin.dll",
+    "size": 53144,
+    "compressed_size": 24223,
+    "crc32": "781a74c8",
+    "directory": false,
+    "sha256": "992a5c4eec694e152e31af44332448042bc426aa15f5f421aec40a14985ba434",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libgradfun_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libgradient_plugin.dll",
+    "size": 61848,
+    "compressed_size": 29175,
+    "crc32": "1711e441",
+    "directory": false,
+    "sha256": "5be4a69eab35beb76e00565b21b5eca48fbf243cb0b249a82444cf609cff68cf",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libgradient_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libgrain_plugin.dll",
+    "size": 56728,
+    "compressed_size": 23360,
+    "crc32": "622ac030",
+    "directory": false,
+    "sha256": "2aabce5d084ebb409f699d7067c7e787aa981f3ccc022833abb2cf802a72a07d",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libgrain_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libhqdn3d_plugin.dll",
+    "size": 56728,
+    "compressed_size": 25443,
+    "crc32": "4f78959d",
+    "directory": false,
+    "sha256": "16e8202468895a9c29e6c07bf44faddf38e20d3447030510b6263aba32199690",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libhqdn3d_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libinvert_plugin.dll",
+    "size": 44440,
+    "compressed_size": 19455,
+    "crc32": "006ebca7",
+    "directory": false,
+    "sha256": "ed98d64b92d2b7e9fe3bfd8c1e3e070be8f32efeead77aaba4d02109fbac8a7e",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libinvert_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libmagnify_plugin.dll",
+    "size": 45976,
+    "compressed_size": 20206,
+    "crc32": "e06763bd",
+    "directory": false,
+    "sha256": "a3735eb0c992cf86b54d56067ea9f809cc0f7c1a65bd99abf349190be1b89f34",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libmagnify_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libmirror_plugin.dll",
+    "size": 48536,
+    "compressed_size": 21328,
+    "crc32": "fdb8eea5",
+    "directory": false,
+    "sha256": "3722ac6035aadfc0f49e5849ef59034d7dc2bd0ea53f488398c3c0c4711fd567",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libmirror_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libmotionblur_plugin.dll",
+    "size": 45976,
+    "compressed_size": 19895,
+    "crc32": "a3ec42c1",
+    "directory": false,
+    "sha256": "7bc6e8e0b737480570babdcb5468e38fc6654748ee8e6699c93176b36c0219d6",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libmotionblur_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libmotiondetect_plugin.dll",
+    "size": 51096,
+    "compressed_size": 23128,
+    "crc32": "b87a9d4e",
+    "directory": false,
+    "sha256": "ee700e9bcc80d64042c51d9be1c56667c59ba7e5e8ea354c38d48558372eac0b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libmotiondetect_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/liboldmovie_plugin.dll",
+    "size": 53656,
+    "compressed_size": 24033,
+    "crc32": "bb9841e2",
+    "directory": false,
+    "sha256": "772f2a1bcc696e7c6a06c4930e883e91407d7c790fa8afa829316cdc9d1ab7b2",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/liboldmovie_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libposterize_plugin.dll",
+    "size": 47000,
+    "compressed_size": 20655,
+    "crc32": "25a45c14",
+    "directory": false,
+    "sha256": "1bbe2cee8790b41ca431e9ddb4d11c42fde2c86afcfdd18b19569d7f557c0489",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libposterize_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libpostproc_plugin.dll",
+    "size": 473496,
+    "compressed_size": 205991,
+    "crc32": "28781c96",
+    "directory": false,
+    "sha256": "55fef85e5e3475c84ac7d44c67605d978e5413fdf1a229b763adf1f83566fcc9",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libpostproc_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libpsychedelic_plugin.dll",
+    "size": 43928,
+    "compressed_size": 18850,
+    "crc32": "7ed3180d",
+    "directory": false,
+    "sha256": "bc8937e2d499396379692e65ea8cda68495101510856592f5e7d2df2465cd148",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libpsychedelic_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libpuzzle_plugin.dll",
+    "size": 113560,
+    "compressed_size": 56725,
+    "crc32": "f10cb4ee",
+    "directory": false,
+    "sha256": "d3c87d0e589b599e2c173d870ed986f962f9842777482634483959f2162872a5",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libpuzzle_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libripple_plugin.dll",
+    "size": 43928,
+    "compressed_size": 19310,
+    "crc32": "847b1c4f",
+    "directory": false,
+    "sha256": "d826b50de066ece16f7e347e8bbc0b7ec609857d026abe2f6600645552501174",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libripple_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/librotate_plugin.dll",
+    "size": 85400,
+    "compressed_size": 41039,
+    "crc32": "99be6b37",
+    "directory": false,
+    "sha256": "f85e55d880527a1a4497b3565acafd14f6e265b463099465946b3ecfc1f450a8",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/librotate_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libscale_plugin.dll",
+    "size": 42392,
+    "compressed_size": 18459,
+    "crc32": "2e1bbb59",
+    "directory": false,
+    "sha256": "07a38ec9649931c5b9298fc3bd30d0ca5ce4f684115441c8f4695ab6f4767a55",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libscale_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libscene_plugin.dll",
+    "size": 69016,
+    "compressed_size": 32434,
+    "crc32": "9fc01b10",
+    "directory": false,
+    "sha256": "addf0d6c2ad92f906c84c1f05d4e99b0f156915189d6288dc674d6da17187091",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libscene_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libsepia_plugin.dll",
+    "size": 46488,
+    "compressed_size": 19984,
+    "crc32": "bbe0d252",
+    "directory": false,
+    "sha256": "545993ac0e71da0e247098b981428bc18365c1ce37b1c894b4e9fedb3312b2ab",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libsepia_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libsharpen_plugin.dll",
+    "size": 43928,
+    "compressed_size": 19045,
+    "crc32": "3b2f5256",
+    "directory": false,
+    "sha256": "70ee6fccc9ee0205306f67f7a3eef679fa233b5254665b263ef652853327829b",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libsharpen_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libtransform_plugin.dll",
+    "size": 57752,
+    "compressed_size": 23831,
+    "crc32": "b8c38abb",
+    "directory": false,
+    "sha256": "b7b45a973701ac01475b5fcf5df1fc82a498a68fd166ce5e01899bb1350db99f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libtransform_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libvhs_plugin.dll",
+    "size": 45976,
+    "compressed_size": 20566,
+    "crc32": "e3196c8c",
+    "directory": false,
+    "sha256": "223a21be61af770b30cf634f9dc9febad1955af2fdb2ca13e79b3e2b59edc67f",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libvhs_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_filter/libwave_plugin.dll",
+    "size": 44440,
+    "compressed_size": 19072,
+    "crc32": "a95bdddd",
+    "directory": false,
+    "sha256": "c9a3d69979a9a9fabd2c83b8ea6aebe23665f2eb4b0c9294665350eacba3ea1c",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_filter/libwave_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_output/libvdummy_plugin.dll",
+    "size": 42904,
+    "compressed_size": 18145,
+    "crc32": "82508ca3",
+    "directory": false,
+    "sha256": "fb2dad94e581c83e1405c4f0e518519e297b84861fb4115b8d9a7c6796b9d5fb",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_output/libvdummy_plugin.dll"
+  },
+  {
+    "path": "Windows/plugins/video_output/libvmem_plugin.dll",
+    "size": 44952,
+    "compressed_size": 18891,
+    "crc32": "1acc9f70",
+    "directory": false,
+    "sha256": "4255f130215013044644f418b355aada781032b1d0ae28cf27b4eda57a9fe863",
+    "repository_path": "third_party/native/v2.0.1/Windows/plugins/video_output/libvmem_plugin.dll"
+  },
+  {
+    "path": "Android/lib/arm64-v8a/libc++_shared.so",
+    "size": 1253544,
+    "compressed_size": 399965,
+    "crc32": "1c3ac119",
+    "directory": false,
+    "sha256": "cd61762848882a16c8244c964a6f396c0caa0b440588a210ce9cc4ab0e6d9f0c",
+    "repository_path": "third_party/native/v2.0.1/Android/lib/arm64-v8a/libc++_shared.so"
+  },
+  {
+    "path": "Android/lib/arm64-v8a/libApplicationMain.so",
+    "size": 165206752,
+    "compressed_size": 43362032,
+    "crc32": "9bb13664",
+    "directory": false,
+    "sha256": "5798fde443651504570db24e68484fb55c01c66d20de18643cd500efa2de38f4",
+    "repository_path": "third_party/native/v2.0.1/Android/lib/arm64-v8a/libApplicationMain.so",
+    "stored_path": "third_party/native/v2.0.1/Android/lib/arm64-v8a/libApplicationMain.so.gz",
+    "storage_encoding": "gzip",
+    "stored_size": 42848741,
+    "stored_sha256": "71e3e5fb55279df64518599ae57c50e3e41cb56f8a3a66486d6ed7caefeeef09"
+  },
+  {
+    "path": "Android/lib/arm64-v8a/liblime.so",
+    "size": 11157136,
+    "compressed_size": 4680500,
+    "crc32": "bd860dee",
+    "directory": false,
+    "sha256": "9f1c9137d403b3046e080d0148a44edbfa0c0a0fa4f1e06b220fd4a47e3c21c7",
+    "repository_path": "third_party/native/v2.0.1/Android/lib/arm64-v8a/liblime.so"
+  },
+  {
+    "path": "Android/lib/arm64-v8a/libvlc.so",
+    "size": 42839320,
+    "compressed_size": 20239032,
+    "crc32": "6a8d24f3",
+    "directory": false,
+    "sha256": "b14d30636776164f9bb8ddcef81fd88169fc235bd280d37d97869ff43ca3d05b",
+    "repository_path": "third_party/native/v2.0.1/Android/lib/arm64-v8a/libvlc.so"
+  },
+  {
+    "path": "Android/lib/armeabi-v7a/libApplicationMain.so",
+    "size": 131699436,
+    "compressed_size": 40686048,
+    "crc32": "94c0678e",
+    "directory": false,
+    "sha256": "e731afd93fd11b8ea8495eb86dbe42115e0527643c7c3297999ddd469f0ce4d7",
+    "repository_path": "third_party/native/v2.0.1/Android/lib/armeabi-v7a/libApplicationMain.so",
+    "stored_path": "third_party/native/v2.0.1/Android/lib/armeabi-v7a/libApplicationMain.so.gz",
+    "storage_encoding": "gzip",
+    "stored_size": 40074101,
+    "stored_sha256": "b528dfc9ca1bc07944c4c867fb02c6768fed0bab4a2aec54ffb3f86a438acb21"
+  },
+  {
+    "path": "Android/lib/armeabi-v7a/liblime.so",
+    "size": 10337004,
+    "compressed_size": 4554686,
+    "crc32": "ffd07248",
+    "directory": false,
+    "sha256": "d3c838a7de1c21d55b17a48a0cca8e902550afbe2c2738eeb3d76742041c006b",
+    "repository_path": "third_party/native/v2.0.1/Android/lib/armeabi-v7a/liblime.so"
+  },
+  {
+    "path": "Android/lib/armeabi-v7a/libc++_shared.so",
+    "size": 554808,
+    "compressed_size": 209300,
+    "crc32": "801aa6c8",
+    "directory": false,
+    "sha256": "ceaebc3acbb86a3a4b6fa15b70e846430a6fead1fd1544a28e79f0a69aec7743",
+    "repository_path": "third_party/native/v2.0.1/Android/lib/armeabi-v7a/libc++_shared.so"
+  },
+  {
+    "path": "Android/lib/armeabi-v7a/libvlc.so",
+    "size": 39033184,
+    "compressed_size": 19596041,
+    "crc32": "2c49a9ea",
+    "directory": false,
+    "sha256": "138659516cbbfbc19876812da1c9e2ffc49760f55d4e59e1d876562e5e07ae3f",
+    "repository_path": "third_party/native/v2.0.1/Android/lib/armeabi-v7a/libvlc.so"
+  },
+  {
+    "path": "Android/licenses/Funkin-art.LICENSE.md",
+    "size": 971,
+    "compressed_size": 564,
+    "crc32": "0013a290",
+    "directory": false,
+    "sha256": "faec65cd8d41cc93a27dd9b461c0123a0d911625ef2ad3abfbc86a087be1544f",
+    "repository_path": "third_party/native/v2.0.1/Android/licenses/Funkin-art.LICENSE.md"
+  },
+  {
+    "path": "Android/licenses/Funkin-assets.LICENSE.md",
+    "size": 971,
+    "compressed_size": 564,
+    "crc32": "0013a290",
+    "directory": false,
+    "sha256": "faec65cd8d41cc93a27dd9b461c0123a0d911625ef2ad3abfbc86a087be1544f",
+    "repository_path": "third_party/native/v2.0.1/Android/licenses/Funkin-assets.LICENSE.md"
+  },
+  {
+    "path": "Android/licenses/LICENSE.md",
+    "size": 11835,
+    "compressed_size": 4135,
+    "crc32": "b752c4fa",
+    "directory": false,
+    "sha256": "48e37081f9fa120e42cdc79603a3b167ad470b86749c8e0ba6cc3b2f4efeecce",
+    "repository_path": "third_party/native/v2.0.1/Android/licenses/LICENSE.md"
+  }
+]

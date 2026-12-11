@@ -1,0 +1,18 @@
+{
+  "project": "Serein Engine 1.0.6 Windows + Android build toolkit",
+  "haxe": "4.3.7",
+  "lime": "8.1.2",
+  "openfl": "9.5.2",
+  "haxeflixel": "5.6.1",
+  "hxcpp": "4.3.0",
+  "msvc": "Visual Studio 2022 Build Tools",
+  "android_jdk": "17",
+  "android_platform": "36",
+  "android_build_tools": "36.0.0",
+  "android_ndk": "27.3.13750724",
+  "android_cmdline_tools": "15859902",
+  "built_windows_exe_included": false,
+  "built_android_apk_included": false,
+  "requires_windows_host": true,
+  "gradle": "7.6.4"
+}

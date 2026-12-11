@@ -1,0 +1,11 @@
+{
+  "animation": "bloom",
+  "animations": [
+    {
+      "name": "bloom",
+      "path": "models3d/serein-bloom-idle.md5anim",
+      "loop": true,
+      "stitchFinalFrame": false
+    }
+  ]
+}

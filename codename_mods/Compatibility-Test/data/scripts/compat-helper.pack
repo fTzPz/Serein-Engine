@@ -1,0 +1,6 @@
+compat-helper.hscript________PACKSEP________var helperScope=compatibilityShared;
+function postCreate() {
+ if(helperScope!=7) throw "importScript public scope failed";
+ trace("Codename importScript and public scope ready");
+}
+________PACKSEP________{"params":[]}

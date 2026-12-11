@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "nadako.vshaxe",
+    "openfl.lime-vscode-extension",
+    "ms-python.python",
+    "ms-vscode-remote.remote-wsl"
+  ]
+}

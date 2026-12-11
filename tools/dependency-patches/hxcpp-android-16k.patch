@@ -1,0 +1,11 @@
+--- a/toolchain/android-toolchain-clang.xml
++++ b/toolchain/android-toolchain-clang.xml
+@@ -98,7 +98,7 @@
+ 
+   <flag value ="-static-libstdc++" />
+   <flag value ="-Wl,--allow-multiple-definition"/>
+-  <flag value ="-Wl,-z,max-page-size=4096"/>
++  <flag value ="-Wl,-z,max-page-size=16384"/>
+   <!-- This shows the android link line, which may be so long that it breaks the tool
+      https://github.com/HaxeFoundation/hxcpp/pull/1091
+      <flag value ="-v" />

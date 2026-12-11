@@ -1,0 +1,26 @@
+{
+  "songs": [
+    [
+      "Tutorial",
+      "gf",
+      [
+        88,
+        215,
+        245
+      ]
+    ]
+  ],
+  "weekCharacters": [
+    "",
+    "bf",
+    "gf"
+  ],
+  "weekBackground": "stage",
+  "storyName": "Serein 3D Demo",
+  "weekName": "Serein 3D Demo",
+  "weekBefore": "",
+  "startUnlocked": true,
+  "hideStoryMode": false,
+  "hideFreeplay": false,
+  "difficulties": "Easy,Normal,Hard"
+}
