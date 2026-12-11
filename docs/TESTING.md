@@ -2,7 +2,7 @@
 
 ## Actual results
 
-[GitHub Actions validation](https://github.com/fTzPz/Serein-Engine/actions/runs/48879471665) on 56f7e944 used Ubuntu 24.04, Haxe 4.3.7 and the pinned Moonchart and Iris revisions. No interactive device tests have been run. See [current native results](../BUILDING.md).
+[GitHub Actions validation](../.github/workflows/serein-checks.yml) (run 48879471665) on 56f7e944 used Ubuntu 24.04, Haxe 4.3.7 and the pinned Moonchart and Iris revisions. No interactive device tests have been run. See [current native results](../BUILDING.md).
 
 | Check | Observed result |
 | --- | --- |

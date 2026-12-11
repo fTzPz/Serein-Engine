@@ -2,15 +2,15 @@
 
 ## GitHub builds for the V-Slice integration
 
-Each link below shows the result for this branch. Download a build only from a completed packaging step. Interactive gameplay and device performance remain unverified.
+Open **Actions** and select the run for this branch and revision. Download from **Artifacts** after packaging succeeds. Interactive gameplay and device performance remain unverified.
 
-[Native Windows x64](https://github.com/fTzPz/Serein-Engine/actions/runs/48879824468) · [Android ARM64 + ARMv7](https://github.com/fTzPz/Serein-Engine/actions/runs/48879824367) · [Source and media checks](https://github.com/fTzPz/Serein-Engine/actions/runs/48879471665) · [Инструкция по импорту на русском](docs/VSLICE_RU.md)
+[Windows x64 workflow](.github/workflows/serein-windows.yml) · [Android ARM64 + ARMv7 workflow](.github/workflows/serein-android.yml) · [Source checks](.github/workflows/serein-checks.yml) · [Сборка и загрузка](BUILD_GITHUB_ACTIONS_RU.md) · [Импорт паков](docs/VSLICE_RU.md)
 
-The contribution keeps the existing version identifier 2.0.1 (20011). No separate release or public distribution is planned here. The owner will supply any additional 0.8.9 inputs on a separate branch. The current checks cover the contents already in the repository and test fixtures.
+Version 2.0.1 (20011) is unchanged. Current tests cover the supplied files and test fixtures. Full 0.8.9 validation requires the additional input pack.
 
 ## Rebuilding from GitHub
 
-Open the linked Actions run and select **Re-run all jobs** to repeat the same revision. A push to a watched branch with relevant source, workflow or asset changes starts a new build for that revision. See each workflow's path filters for the exact triggers. Manual dispatch from the Actions sidebar requires the workflow on the default branch. The default branch remains untouched.
+Open the Actions run for the desired revision and select **Re-run all jobs** to repeat the same revision. A push to a watched branch with relevant source, workflow or asset changes starts a new build for that revision. See each workflow's path filters for the exact triggers. Manual dispatch from the Actions sidebar requires the workflow on the default branch. The default branch remains untouched.
 
 Both workflows use GitHub-hosted Ubuntu 24.04 runners. Checkout drops Git credentials before the build. No local computer, phone, self-hosted runner or release signing key is needed. The GitHub Actions logs show the exact commands and step exit status. Build report archives contain the revision and target-specific logs. The download links require repository access and expire after five days. Rebuild when expired.
 
@@ -32,7 +32,7 @@ The supplied source declares version 2.0.1/build 20011. It uses Haxe, OpenFL, Ha
 
 ## Local host and tools
 
-The host is Windows x64, API version 10.0.26300. Git 2.56.1.windows.2 and GitHub CLI 2.106.1 are installed. GitHub CLI and Git are authenticated as fTzPz; source import is complete. Credentials remain in the local credential store, outside the repository.
+The original source import used Git 2.56.1 and GitHub CLI 2.106.1 on Windows x64.
 
 Official Haxe 4.3.7 Windows binaries were unpacked under the task's `work/toolchain/haxe437/`. The package SHA-256 matched the pin in the supplied installer: `29f7acb0fb9fc66a2b9f6bd9453af3474ccb14ebd9fd0142f351d7311c4010c9`. The compiler returned version 4.3.7 and ran the production startup-helper tests. This did not install a complete native build environment.
 

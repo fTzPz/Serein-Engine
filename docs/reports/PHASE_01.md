@@ -8,7 +8,7 @@ Date: 2026-12-11. Status: **complete for repository/source intake**. Native comp
 - Downloaded both provided ZIPs locally and matched exact sizes, SHA-256 and MD5 values against Drive metadata.
 - Preserved the damaged ZIP, a verified backup and all 3760 originally healthy files.
 - Reconstructed all 120 damaged entries with documented donor/size/CRC checks; all 3880 recovered entries pass Python and independent 7-Zip validation.
-- Imported the exact 3880-path recovered source tree at [4eb92ba](https://github.com/fTzPz/Serein-Engine/commit/4eb92bafcd3b2275b2d2956da027b83630207fae) on [import/serein-v2.0.1](https://github.com/fTzPz/Serein-Engine/tree/import/serein-v2.0.1).
+- Imported the exact 3880-path recovered source tree at `4eb92ba` on `import/serein-v2.0.1`.
 - Fetched the remote GitHub tree and verified every source/resource Git blob against validated local bytes; the API tree was not truncated.
 - Integrated source and maintained English documentation in develop, preserving the original README separately.
 - Preserved all 224 native-library payloads under third_party/native/v2.0.1/. Two Android binaries above the GitHub file limit use lossless gzip storage and a SHA-256-checked restoration tool; Windows files are unchanged.
@@ -45,8 +45,8 @@ The recovery does not prove a pre-damage SHA-256 identity that is unavailable; t
 
 ## Branches and next stage
 
-- [main](https://github.com/fTzPz/Serein-Engine/tree/main): unchanged until baseline verification.
-- [develop](https://github.com/fTzPz/Serein-Engine/tree/develop): working source/documentation/native-kit integration.
-- [Preserved input branch](https://github.com/fTzPz/Serein-Engine/tree/import/serein-v2.0.1): exact recovered archive paths and bytes.
+- `main`: unchanged until baseline verification.
+- `develop`: working source/documentation/native-kit integration.
+- `import/serein-v2.0.1`: exact recovered archive paths and bytes.
 
 Next: Phase 2 full source audit, reconcile build/setup discrepancies, restore exact dependencies and establish the original Windows x64 build before major feature work. The next release version remains unassigned. No force push, public release, visibility change or paid action occurred.

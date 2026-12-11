@@ -2,7 +2,7 @@
 
 Updated 2026-12-12. Current phase is **Phase 2, Full Source Audit. Phase 1 repository/source import is complete.**
 
-A separate development branch now exercises native GitHub builds and the requested V-Slice importer improvements. [Source and media checks](https://github.com/fTzPz/Serein-Engine/actions/runs/48879471665) passed with one missing historical provenance test skipped. Full 0.8.9 input verification and interactive device coverage remain open. See [build results](BUILDING.md).
+A separate development branch now exercises native GitHub builds and the requested V-Slice importer improvements. [Source and media checks](.github/workflows/serein-checks.yml) (run 48879471665) passed with one missing historical provenance test skipped. Full 0.8.9 input verification and interactive device coverage remain open. See [build results](BUILDING.md).
 
 The next release version is not selected. The feature list remains provisional until the original source is audited.
 
@@ -47,4 +47,4 @@ Tests may be introduced during earlier phases as evidence becomes available. Do 
 
 ## Phase 1 evidence
 
-The exact recovered input is preserved at [4eb92ba](https://github.com/fTzPz/Serein-Engine/commit/4eb92bafcd3b2275b2d2956da027b83630207fae). All 3880 remote source/resource blobs were verified. The development tree preserves the original README separately and includes all 224 supplied native files. Full license/dependency/runtime audits and a real native build remain separate gates.
+The exact recovered input is preserved at `4eb92ba`. All 3880 remote source/resource blobs were verified. The development tree preserves the original README separately and includes all 224 supplied native files. Release review and interactive runtime tests remain separate gates.

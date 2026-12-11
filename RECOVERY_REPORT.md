@@ -26,11 +26,11 @@ Both archives were downloaded in the local Windows x64 environment. The Drive co
 
 The original source MD5 is `b2b9c68fd48cc9ab74b4cdc8de954bec`; the library MD5 is `73fe613a64862574a15b2ab8c07c2948`. Matching Drive fingerprints establish download fidelity, not the health of the provided source ZIP.
 
-The original ZIP and its backup are retained at:
+The original ZIP and its backup have the following relative archive paths.
 
 ```text
-C:\Users\phear\Documents\Codex\2026-12-11\readme-md-building-md-contributing-md\work\downloads\SereinEngine-v2.0.1-Full-Source.zip
-C:\Users\phear\Documents\Codex\2026-12-11\readme-md-building-md-contributing-md\work\downloads\backups\SereinEngine-v2.0.1-Full-Source.original.zip
+SereinEngine-v2.0.1-Full-Source.zip
+backups/SereinEngine-v2.0.1-Full-Source.original.zip
 ```
 
 ## Damage analysis
@@ -157,7 +157,7 @@ For stronger independent authenticity verification, an intact original ZIP or th
 
 ## Repository and phase status
 
-The private repository is [fTzPz/Serein-Engine](https://github.com/fTzPz/Serein-Engine). Local Git is authenticated. The exact recovered source is preserved on `import/serein-v2.0.1` at [4eb92ba](https://github.com/fTzPz/Serein-Engine/commit/4eb92bafcd3b2275b2d2956da027b83630207fae), with all 3880 remote Git blobs verified against the validated local bytes.
+The exact recovered source is preserved on `import/serein-v2.0.1` at `4eb92ba`, with all 3880 remote Git blobs verified against the validated local bytes.
 
 Develop integrates those files with maintained English documentation and all 224 supplied native-library files. The original source README is preserved separately and all other original source/resource bytes remain unchanged. Main and previous documentation history are retained. See provenance/IMPORT.md and the per-file manifests.
 

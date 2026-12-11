@@ -8,7 +8,7 @@ Updated 2026-12-12. Phase 1 import is complete; full source audit is in progress
 | RECOVERY-001 | Original source ZIP has 118 unavailable local headers and two CRC-failing OGG entries | All 120 contents reconstructed to original size/CRC criteria; separate recovered ZIP passes all 3880 CRC checks; original and backup retained |
 | SETUP-002 | Complete source absent from GitHub | Resolved: all 3880 remote source/resource blobs verified; preserved import branch and working develop integration |
 | SETUP-003 | Dependency prescriptions conflict | Open: several old wrappers differ from the 19-package lockfile; native setup needs reconciliation |
-| SETUP-004 | CLI access unauthenticated | Resolved: GitHub CLI and local Git authenticated as fTzPz |
+| SETUP-004 | CLI access unauthenticated | Resolved during source import |
 | AUDIT-001 | Bundled static auditor reports 18 missing stage renderers | Reviewed false positives: grouped stage cases and class files exist for all 18; raw exit-1 logs retained |
 | AUDIT-002 | Static content warnings | Open: 65 warnings remain for review; they are not automatically confirmed game defects |
 | BUILD-001 | Windows build not established | See [Actions build status](../BUILDING.md). Interactive launch remains unverified |

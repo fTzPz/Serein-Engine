@@ -1,14 +1,14 @@
 # Serein Engine
 
-Private development workspace for the supplied Serein Engine v2.0.1, build 20011. The first target remains a verified original Windows x64 build.
+Private development workspace for the supplied Serein Engine v2.0.1, build 20011. The integration branch targets Windows x64 and Android ARM64/ARMv7.
 
 ## GitHub builds for the V-Slice integration
 
-Each link below shows the result for this branch. Download a build only from a completed packaging step. Interactive gameplay and device performance remain unverified.
+Open **Actions** and select the run for this branch and revision. Download from **Artifacts** after packaging succeeds. Interactive gameplay and device performance remain unverified.
 
-[Native Windows x64](https://github.com/fTzPz/Serein-Engine/actions/runs/48879824468) · [Android ARM64 + ARMv7](https://github.com/fTzPz/Serein-Engine/actions/runs/48879824367) · [Source and media checks](https://github.com/fTzPz/Serein-Engine/actions/runs/48879471665) · [Инструкция по импорту на русском](docs/VSLICE_RU.md)
+[Windows x64 workflow](.github/workflows/serein-windows.yml) · [Android ARM64 + ARMv7 workflow](.github/workflows/serein-android.yml) · [Source checks](.github/workflows/serein-checks.yml) · [Сборка и загрузка](BUILD_GITHUB_ACTIONS_RU.md) · [Импорт паков](docs/VSLICE_RU.md)
 
-The contribution keeps the existing version identifier 2.0.1 (20011). No separate release or public distribution is planned here. The owner will supply any additional 0.8.9 inputs on a separate branch. The current checks cover the contents already in the repository and test fixtures.
+Version 2.0.1 (20011) is unchanged. Current tests cover the supplied files and test fixtures. Full 0.8.9 validation requires the additional input pack.
 
 ## Import baseline
 
@@ -18,14 +18,14 @@ The recovered archive SHA-256 is `b6db31c40a38057bdcce519ad6945e890e510a2889e590
 
 | Item | Status |
 | --- | --- |
-| Repository | Private [fTzPz/Serein-Engine](https://github.com/fTzPz/Serein-Engine) |
+| Repository | Private |
 | Branches | `main` preserved; `develop` contains the working project; `import/serein-v2.0.1` retains the exact recovered input |
 | Supplied source identity | Project.xml and EngineInfo declare 2.0.1, build 20011 |
 | Source ZIP recovery | All 3880 entries pass CRC; 120 repaired |
 | Native kit | 224 exact payloads retained; two oversized Android binaries use verified lossless gzip storage; not a Haxelib cache |
 | Source import | All 3880 original source/resource files preserved on `import/serein-v2.0.1`; integrated here with documentation |
 | Dependency setup | 19 pinned dependencies restored on GitHub Actions with Haxe 4.3.7 |
-| Windows x64 compilation | See the linked workflow above |
+| Windows x64 compilation | See the Actions run for this revision |
 | Interactive game tests | Not run |
 | Next release version | To be agreed with the owner |
 
