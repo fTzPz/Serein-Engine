@@ -1,52 +1,43 @@
 # Serein Engine
 
-Private workspace for preserving the original Serein Engine v2.0.1 and obtaining a reproducible Windows x64 build before developing a new version.
+Private development workspace for the supplied Serein Engine v2.0.1, build 20011. The first target remains a verified original Windows x64 build.
 
-**Current state: repository setup only. Original source code, game assets, and an executable have not been imported. This is not a playable distribution.**
+## Current state
 
-## Baseline status
+Both supplied archives have been downloaded and fingerprinted locally. The source ZIP contained 120 damaged entries. All 120 have been reconstructed using expected sizes/CRC values and documented donors. Python and independent 7-Zip checks pass for all 3880 recovered entries; the 3760 originally healthy files remain byte-identical.
+
+The recovered archive SHA-256 is `b6db31c40a38057bdcce519ad6945e890e510a2889e590c9fc6de26855a4bbbf`. An intact pre-damage source SHA-256 manifest is unavailable, so CRC-based restoration is not described as cryptographic proof of identity with an unavailable original.
 
 | Item | Status |
 | --- | --- |
-| GitHub repository | Created as private: [fTzPz/Serein-Engine](https://github.com/fTzPz/Serein-Engine) |
-| Development branch | `develop` |
-| Two original archives | Awaiting URLs or local paths from the owner |
-| Original v2.0.1 identity | Not verified |
-| Source and asset inventory | Not performed |
-| Dependency versions | Not established |
-| Windows x64 compilation | Not attempted |
-| Runtime tests | Not run |
+| Repository | Private [fTzPz/Serein-Engine](https://github.com/fTzPz/Serein-Engine) |
+| Existing branches | `main` and `develop` preserved |
+| Supplied source identity | Project.xml and EngineInfo declare 2.0.1, build 20011 |
+| Source ZIP recovery | All 3880 entries pass CRC; 120 repaired |
+| Library ZIP | All 224 entries pass CRC; native binaries/plugins, not a Haxelib cache |
+| Full source import into GitHub | Pending local Git authentication; recovered project is available in local task outputs |
+| Dependency setup | 19 pinned Haxe dependencies identified; Haxe 4.3.7 available locally; full setup pending |
+| Full Windows x64 compilation | Not attempted |
+| Interactive game tests | Not run |
 | Next release version | To be agreed with the owner |
-
-The requested features are candidates for investigation. Lua, HScript, shaders, mod loading, editor types, and other engine capabilities must be confirmed from the original archives. This documentation does not claim that they already exist.
-
-## First milestone
-
-1. Obtain both original archives, record their origin and SHA-256 hashes, and inspect them before extraction or execution.
-2. Preserve their original contents and notices; identify source, resources, dependencies, and any supplied binary.
-3. Audit the source and build configuration.
-4. Configure the exact dependencies required by the original version.
-5. Compile and test the original Windows x64 game.
-6. Establish a measured, stable baseline before substantial feature work.
 
 ## Documentation
 
-- [Build status and procedure](BUILDING.md)
+- [Recovery report and complete 120-entry inventory](RECOVERY_REPORT.md)
+- [Build status and next steps](BUILDING.md)
 - [Contribution rules](CONTRIBUTING.md)
 - [Change history](CHANGELOG.md)
-- [Phased roadmap](ROADMAP.md)
-- [Architecture audit](docs/ARCHITECTURE.md)
-- [Modding audit](docs/MODDING.md)
+- [Roadmap](ROADMAP.md)
+- [Source architecture](docs/ARCHITECTURE.md)
+- [Modding](docs/MODDING.md)
 - [Dependencies](docs/DEPENDENCIES.md)
 - [Editors](docs/EDITORS.md)
-- [Known issues and blockers](docs/KNOWN_ISSUES.md)
-- [Manual test procedure and results](docs/TESTING.md)
+- [Known issues](docs/KNOWN_ISSUES.md)
+- [Manual test procedure and actual checks](docs/TESTING.md)
 - [Phase 1 progress report](docs/reports/PHASE_01.md)
 
-## Preservation and licensing
+The source confirms Lua/HScript integration, mod loaders, shaders and several editors. Their presence does not establish that they work. No large new feature or engine rewrite has begun.
 
-Original source files, resources, attribution, and third-party notices must be retained. No replacement project license has been selected before examining the original licenses. Import and redistribution decisions depend on that examination. Repository visibility must remain private.
+## Preservation
 
-## Development status
-
-`main` contains an initial status README. `develop` contains the preparatory documentation. No engine implementation has been changed. The next release number has not been selected.
+The damaged ZIP, its verified backup, raw damaged payloads, recovery provenance, original source, licenses and historical documentation are preserved. No engine function was replaced with a stub. Keep the repository private; do not assume that the engine's source license also permits public distribution of all game assets.

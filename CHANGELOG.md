@@ -10,11 +10,19 @@ Only completed changes belong in this log. Proposed features are tracked in [ROA
 - Added preparatory English documentation covering build discovery, source preservation, dependencies, architecture, modding, editors, blockers, and testing.
 - Added a manual test procedure and a partial Phase 1 progress report.
 
+### Recovery and intake — 2026-12-11
+
+- Downloaded and fingerprinted the original source and native-library ZIPs.
+- Preserved the damaged source ZIP and a verified backup.
+- Reconstructed all 120 damaged source entries using expected size/CRC checks, documented upstream/local donors and original CRLF endings where required.
+- Produced a separate source ZIP passing all 3880 entry CRCs and independent 7-Zip validation; preserved all originally healthy file hashes.
+- Recorded source/dependency/editor/modding inventory and actual helper/content checks.
+
 ### Status
 
-- Original v2.0.1 source code and assets have not been imported.
-- No engine behavior has been changed.
-- No compilation or runtime test has been performed.
-- The next release version is awaiting agreement with the owner.
+- Recovered source and resources are available locally; full GitHub source import is pending local Git authentication.
+- No engine behavior has been changed. Full native compilation and interactive game tests have not run.
+- Five content/conversion tests and 14 startup-helper checks passed; one provenance test was skipped.
+- The next release version is awaiting owner agreement.
 
-Historical upstream changes will be imported or referenced only after examining the original archives. This file does not reconstruct an unverified v2.0.1 release history.
+Historical upstream changes remain preserved in the original materials and are not represented as newly tested behavior.

@@ -1,43 +1,39 @@
 # Building Serein Engine
 
-## Current build status
+## Actual status
 
-**Not attempted.** Neither original archive is available yet. The build entry point, programming language, compiler versions, dependency versions, native toolchain, and required resource layout have not been verified.
+The full Windows x64 game has **not been compiled** and no executable has been produced. The recovered source archive passes CRC checks; this is separate from build success.
 
-There is no validated build command or Windows x64 executable in this repository. Do not treat this document as a completed installation guide.
+The supplied source declares version 2.0.1/build 20011. It uses Haxe, OpenFL, HaxeFlixel and hxcpp. The 19 pinned Haxe dependencies are recorded in the supplied `tools/dependency-lock.json`; see [DEPENDENCIES.md](docs/DEPENDENCIES.md).
 
-## Host preflight — 2026-12-11
+## Local host and tools
 
-| Check | Observed result |
-| --- | --- |
-| Operating system API description | Microsoft Windows 10.0.26300 |
-| OS and current process architecture | X64 |
-| Git | 2.56.1.windows.2 |
-| GitHub CLI | 2.106.1; not authenticated |
-| Connected GitHub account | `fTzPz`; repository administration and push permissions confirmed |
-| Haxe, haxelib, Neko | Not found on PATH |
-| MSVC cl, MSBuild | Not found on PATH |
-| 7-Zip CLI | Not found on PATH |
-| Standard HaxeToolkit executable paths | Not found |
-| Visual Studio Installer vswhere in the two standard Program Files locations | Not found |
+The host is Windows x64, API version 10.0.26300. Git 2.56.1.windows.2 and GitHub CLI 2.106.1 are installed. GitHub CLI and Git Credential Manager are not authenticated; the attempted device authorization expired.
 
-A missing PATH entry is not proof that a tool is absent from every disk. These probes do not establish which tools the engine actually requires. No compiler or dependency has been installed.
+Official Haxe 4.3.7 Windows binaries were unpacked under the task's `work/toolchain/haxe437/`. The package SHA-256 matched the pin in the supplied installer: `29f7acb0fb9fc66a2b9f6bd9453af3474ccb14ebd9fd0142f351d7311c4010c9`. The compiler returned version 4.3.7 and ran the production startup-helper tests. This did not install a complete native build environment.
 
-## Establishing the original build
+MSVC, MSBuild, Neko and project Haxelib dependencies have not been configured or verified for the game. Missing PATH entries alone are not proof that a tool is absent from every disk.
 
-1. Obtain and fingerprint both archives. Inspect file names and metadata without running included programs.
-2. Extract into separate staging directories. Check for paths outside the destination, Windows name collisions, invalid names, and extraction errors. Preserve the archives.
-3. Identify the original build documentation, manifests, scripts, lockfiles, submodules, native libraries, and resource directories.
-4. Record the exact compiler, SDK, library versions, Git revisions, build flags, and environment variables in [DEPENDENCIES.md](docs/DEPENDENCIES.md).
-5. Inspect scripts before executing them. Keep credentials and machine-specific settings outside tracked files.
-6. Configure a local dependency environment using the original versions where available. Record every necessary deviation.
-7. Run the documented original Windows x64 command. Preserve the full output, command, working directory, timestamps, exit code, and source revision.
-8. If it fails, record the real error. Make the smallest reviewed compatibility fix on the development branch and rerun the relevant build.
-9. Verify the executable architecture and resource packaging. Launch from a clean test directory.
-10. Complete the baseline smoke tests and the applicable [manual tests](docs/TESTING.md).
+## Original build discovery
 
-## Required build record
+The archive contains several build wrappers, including `Build-Windows.bat`, `BUILD_SEREIN_WINDOWS.cmd`, `SEREIN_PC_BUILD.ps1` and toolchain installers. They contain historical version/path differences. For example, `INSTALL_LIBRARIES.cmd` requests OpenFL 9.3.3 and flixel-addons 3.2.2, while the lockfile pins OpenFL 9.5.2 and flixel-addons 3.3.2. Do not mix these prescriptions without resolving the discrepancy.
 
-For each attempt, record the source commit, archive hashes, dependency inventory, host details, complete command, log location, exit code, output files, and output SHA-256 hashes. A successful compiler exit code alone does not establish that the game works.
+The supplied lockfile-based `Build-Windows.bat` eventually requests:
 
-For a reproducible build, repeat the documented process in a clean environment. Record whether outputs are byte-identical; if they are not, investigate and document the cause rather than claiming reproducibility.
+```text
+haxelib run lime build windows -release -64 -DofficialBuild
+```
+
+This command is recorded from the source; it has **not** been validated on this host. The wrapper also contains an old final executable-name message, so output paths must be checked against Project.xml and the actual generated files.
+
+## Next build steps
+
+1. Authenticate local Git and import the reviewed recovered source while retaining the current documentation/history.
+2. Resolve the supplied setup-wrapper inconsistencies against the lockfile.
+3. Restore the exact dependency commits and declared compatibility patches into an isolated local environment.
+4. Configure and verify a Windows x64 C++ compiler, SDK and required runtime tools.
+5. Inspect and run the original build command, saving complete stdout/stderr and the real exit code.
+6. Verify executable architecture, resources, native DLLs/plugins, licenses and output hashes.
+7. Launch and run the baseline manual tests before substantial feature work.
+
+For every attempt, record the source revision, compiler/SDK/dependency versions, working directory, command, timestamp, full log, exit code and output hashes. Preserve compiler errors. A successful build alone does not establish gameplay stability or reproducibility.

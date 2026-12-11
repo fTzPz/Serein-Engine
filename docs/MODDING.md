@@ -1,24 +1,17 @@
 # Modding
 
-## Current support
+## Confirmed source presence
 
-Mod support has not been inspected or tested. Lua and HScript availability is unknown. No folder layout, callback name, script API, metadata format, or override rule is documented as supported yet.
+Project.xml enables `MODS_ALLOWED`, `LUA_ALLOWED` and `HSCRIPT_ALLOWED` for desktop/Android builds. The project includes `source/backend/Mods.hx`, `source/psychlua/`, Codename compatibility code under `source/backend/codename/`, mod menus and supplied example/template resources.
 
-## Audit checklist
+The dependency lock includes linc_luajit and hscript-iris. Project.xml also includes vendored SScript 7.7.0 and hscript-improved, plus optional relocated modern scripting classpaths. Their exact interaction and compatibility boundaries need a source/runtime audit; no callback API is invented here.
 
-- Locate the real mod discovery and loading code, if present.
-- Identify enabled-mod storage, ordering, asset search paths, and conflict resolution.
-- Record supported song, chart, character, stage, note, event, and shader extension points only when confirmed.
-- Identify runtime dependencies and compile flags for each scripting language.
-- Record script lifecycle, callback signatures, variable access, error reporting, and reload behavior.
-- Determine what a script can access. Do not describe a runtime as sandboxed without evidence.
-- Identify existing examples and their licensing.
-- Compare behavior against the original v2.0.1 distribution.
+The supplied content/conversion tests passed five cases and skipped one provenance case. They are not Lua/HScript execution or third-party mod compatibility tests.
 
-For every supported capability, add a source path, example from the original materials where available, and a test result. An absent capability is an audit finding, not permission to implement a new system before baseline verification.
+## Remaining verification
 
-## Compatibility and validation
+Trace discovery, enable/disable state, load order, asset overrides, script lifecycles, callback names, error propagation and compatibility adapters from the actual source. Document each supported API with its file, signature, example and result.
 
-Preserve original mod formats where possible. Test a valid minimal mod, disabled and enabled states, conflicting overrides, missing assets, and broken scripts using disposable test fixtures.
+Test no-mod startup, a minimal valid mod, disabled/enabled state, conflicting resources, missing data and broken scripts. Test Lua and HScript separately, including valid callbacks, syntax/runtime errors and cleanup. Use copies of resources and keep the original assets intact.
 
-Keep the original game resources intact. Separate fixture failures from engine failures. Follow [TESTING.md](TESTING.md) for recording results.
+Do not describe a runtime as sandboxed without evidence. Do not assume complete Psych or Codename mod compatibility from the presence of adapters. Mod/script runtime results remain **NOT RUN**; follow [TESTING.md](TESTING.md).

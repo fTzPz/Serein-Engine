@@ -1,27 +1,22 @@
 # Known Issues
 
-Updated: 2026-12-11.
+Updated: 2026-12-11. Phase 1 remains in progress.
 
-## Confirmed project blockers
+| ID | Finding | Current status |
+| --- | --- | --- |
+| SETUP-001 | Missing archive locations | Resolved: both supplied files downloaded and fingerprinted |
+| RECOVERY-001 | Original source ZIP has 118 unavailable local headers and two CRC-failing OGG entries | All 120 contents reconstructed to original size/CRC criteria; separate recovered ZIP passes all 3880 CRC checks; original and backup retained |
+| SETUP-002 | Complete source absent from GitHub | Still open: source recovered locally; full source import/push pending local Git authentication |
+| SETUP-003 | Dependency prescriptions conflict | Open: several old wrappers differ from the 19-package lockfile; native setup needs reconciliation |
+| SETUP-004 | CLI access unauthenticated | Open: Git/GitHub CLI have no usable credentials; device authorization expired |
+| AUDIT-001 | Bundled static auditor reports 18 missing stage renderers | Reviewed false positives: grouped stage cases and class files exist for all 18; raw exit-1 logs retained |
+| AUDIT-002 | Static content warnings | Open: 65 warnings remain for review; they are not automatically confirmed game defects |
+| BUILD-001 | Windows build not established | Full native compilation and game launch not attempted |
 
-| ID | Finding | Evidence | Next action |
-| --- | --- | --- | --- |
-| SETUP-001 | Both archive locations are missing | No URLs or archive paths in the available request; workspace and attached repository inventory contained no archives | Owner supplies two archive URLs, local paths, or the original download page |
-| SETUP-002 | Original source and assets are unavailable | No source import has been performed | Obtain and inspect the archives |
-| SETUP-003 | Dependency and build requirements are unknown | No original manifest or build guide has been inspected | Complete source audit before choosing versions or installing tools |
-| SETUP-004 | CLI access to private GitHub repositories is not authenticated | `gh auth status` reported no logged-in GitHub hosts | Use the connected GitHub tools for current documentation work; establish local Git authentication when needed for a full checkout |
+The original ZIP's long zeroed regions cannot be repaired by rebuilding headers alone. The recovery uses documented same-archive/upstream donors, with original size/CRC validation, Git donor hashes and recovered SHA-256 values. No complete pre-damage SHA-256 manifest is available, so stronger original byte-identity proof remains unavailable.
 
-## Resolved setup blockers
+Five content/conversion tests and 14 startup-helper checks passed; one provenance test was skipped. No interactive game feature has been marked passed.
 
-- The private repository was created after the owner signed in through the browser.
-- Connected GitHub metadata confirms repository administration and push permissions.
+Keep the repository private. Preserve asset-specific licenses as well as engine/dependency licenses. A source-code license does not establish public redistribution permission for every bundled resource.
 
-## Engine defects
-
-None have been established. This means the engine has not yet been inspected or tested; it does not mean that no defects exist.
-
-No build has been attempted, so there is no compiler failure to classify or hide. No gameplay, modding, editor, save, shader, or performance result is available.
-
-## Recording future issues
-
-Record the source revision, environment, exact reproduction steps, expected and actual behavior, severity, relevant log or capture, and any affected fixtures. Link the fixing commit and a real regression result before marking an engine issue resolved. Do not put secret values in issue reports.
+Future confirmed engine issues must include a source revision, environment, exact reproduction, expected/actual result and evidence. Link a real fix and regression result before marking them resolved.

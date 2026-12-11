@@ -1,27 +1,25 @@
 # Architecture
 
-## Evidence status
+## Source-confirmed structure
 
-No engine architecture has been verified. The source archives are not yet available. This document deliberately makes no assumptions about a framework, language, directory layout, or upstream engine lineage.
+The supplied Project.xml declares Haxe entry point `Main`, application version 2.0.1 and build 20011. `source/backend/EngineInfo.hx` identifies the direct base as Plus Engine 1.3, commit `f8716b57ad46c54230af44384786c946407b3522`; Plus has Psych Engine 1.0.4 lineage. The source also contains P-Slice components and Codename compatibility code.
 
-## Source audit deliverables
-
-For each subsystem, record the real file paths, entry points, responsibilities, dependencies, relevant data formats, and evidence revision.
-
-| Area to inspect | Questions to resolve | Current evidence |
+| Area | Confirmed source locations | Validation limit |
 | --- | --- | --- |
-| Startup and application lifecycle | Entry point, initialization order, shutdown and error handling | Not inspected |
-| State and menu flow | Main menu, Story Mode, Freeplay, transitions and return paths | Not inspected |
-| Asset and song loading | Resolution rules, caching, chart/audio synchronization and missing-file handling | Not inspected |
-| Gameplay | Timing source, input, judgments, scoring, pause/resume and end conditions | Not inspected |
-| Settings and saves | Schema, location, persistence, defaults and compatibility | Not inspected |
-| Rendering and audio | Backends, resolution, shaders, fullscreen and device handling | Not inspected |
-| Modding and scripting | Discovery, overrides, load order, script runtimes and error propagation | Not inspected |
-| Editors | Existing tools, supported formats, serialization and gameplay preview | Not inspected |
-| Build and packaging | Manifests, platform flags, dependency acquisition and asset inclusion | Not inspected |
+| Startup | `source/Main.hx`, `source/backend/Startup.hx`, `source/backend/EngineInfo.hx` | Startup helper tests passed; the game was not launched |
+| Menus and state flow | `source/states/TitleState.hx`, `MainMenuState.hx`, `StoryMenuState.hx`, `FreeplayState.hx` | Source present; interactive behavior untested |
+| Gameplay | `source/states/PlayState.hx`, `source/backend/Conductor.hx` | Source present; timing and scoring untested |
+| Settings and persistence | `source/backend/ClientPrefs.hx`, `source/backend/Highscore.hx` | Save format and compatibility audit pending |
+| Resources | `source/backend/Paths.hx`, `source/backend/AssetLoader.hx`, Project.xml asset declarations | Recovered ZIP checked; runtime resolution still needs review |
+| Mods and compatibility | `source/backend/Mods.hx`, `source/backend/codename/`, `source/psychlua/` | Loader/runtime code present; execution untested |
+| Editors | `source/states/editors/`, `shared/serein/` | Inventory available; edit/save/reload not tested |
+| Rendering/extensions | OpenFL/HaxeFlixel, `source/modchart/`, 3D and shader code, Away3D dependency | GPU behavior not tested |
+| Build inputs | Project.xml, `tools/dependency-lock.json`, vendored scripting sources | Exact full native build not attempted |
 
-## Preservation baseline
+There are 534 Haxe files under `source/`; all passed the original ZIP CRC checks. The two damaged Haxe files were external Stress runtime scripts under `assets/`; they have now been restored using checksum-matching upstream text and original CRLF endings.
 
-Keep original source and resource evidence before applying fixes. Describe the actual architecture after inspection; do not design a replacement architecture to fill gaps in this document.
+## Audit observations
 
-Potential architecture changes must state the concrete problem, compatibility impact, migration requirements, alternatives, and validation strategy, and must be agreed with the owner before implementation.
+The bundled content auditor reported 18 missing stage renderers. All 18 were checked against grouped `switch (curStage)` cases in PlayState.hx and their existing class files; these are static-auditor false positives. Raw failure logs are retained. The other warning-level findings and runtime interactions remain under review.
+
+This is an intake architecture map, not a completed full source audit or a replacement engine design. Preserve the baseline; agree with the owner before serious architecture changes.

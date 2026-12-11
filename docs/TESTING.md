@@ -2,9 +2,11 @@
 
 ## Actual results
 
-**No game tests have been run. No executable or original game resources are available. Compilation has not been attempted.**
+**No interactive game tests have been run and no game executable has been produced. Source/resources have been recovered locally. Full Windows compilation has not been attempted.**
 
-The repository/access and host-tool probes in the Phase 1 report are setup checks only. They are not gameplay validation. The procedure below is a manual test checklist, not a passing test report.
+Actual non-game checks: all 3880 recovered source entries and all 224 native-library entries pass CRC; independent 7-Zip validates the recovered source; both initially damaged complete OGG files decode without errors; 14 production startup-helper checks pass; content/conversion unit tests report 5 passes and 1 provenance skip. The static auditor exits 1 with 18 reviewed false positives and 65 warnings still requiring review. These results do not turn any manual gameplay case into PASS.
+
+Repository, archive, host-tool, unit and static checks are not interactive gameplay validation. The procedure below is a manual test checklist, not a passing test report.
 
 ## Result statuses
 
@@ -26,7 +28,7 @@ For every case, record steps actually executed, expected result, actual result, 
 
 ## Baseline cases
 
-All cases below currently have status **NOT RUN**, blocked for execution by the missing original archives and executable.
+All cases below currently have status **NOT RUN**. Source/resources are available locally, but no verified game executable is available for interactive execution.
 
 | ID | Area | Status |
 | --- | --- | --- |

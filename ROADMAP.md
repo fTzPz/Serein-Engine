@@ -1,12 +1,12 @@
 # Roadmap
 
-Updated: 2026-12-11. Current phase: **Phase 1, in progress; source import is blocked by missing archive locations.**
+Updated: 2026-12-11. Current phase: **Phase 1, in progress; archive recovery complete, remote source import pending local Git authentication.**
 
 The next release version is not selected. The feature list remains provisional until the original source is audited.
 
 | Phase | Status | Completion evidence |
 | --- | --- | --- |
-| 1 — Repository & Source Import | In progress | Private repository created; both archives, hashes, inventories, licenses, and preserved source import still required |
+| 1 — Repository & Source Import | In progress | Private repository preserved; both archives fingerprinted; all 120 damaged entries recovered and all 3880 source entries verified; full remote source import still required |
 | 2 — Full Source Audit | Not started | Source-backed capability map, architecture, defect findings, compatibility and resource inventory |
 | 3 — Dependency Configuration | Not started | Exact compiler, SDK and library versions; repeatable setup and acquisition records |
 | 4 — Original Windows Build | Not started | Real Windows x64 build log, executable and asset hashes, successful launch and baseline smoke checks |
@@ -26,12 +26,14 @@ Preparatory documentation does not complete Phase 11.
 - [x] Check connected GitHub access and identify the account.
 - [x] Create and verify a private repository.
 - [x] Prepare English documentation and a manual test procedure.
-- [ ] Obtain both archive URLs or local paths.
-- [ ] Download or copy the exact original archives and record SHA-256 hashes.
-- [ ] Inspect archive structure and extract separately without losing original files.
-- [ ] Identify source, assets, binaries, build manifests, and included dependency copies.
+- [x] Obtain both archive URLs or local paths.
+- [x] Download or copy the exact original archives and record SHA-256 hashes.
+- [x] Inspect archive structure and extract separately without losing original files.
+- [x] Identify source, assets, binaries, build manifests, and included dependency copies.
 - [ ] Review included licenses, notices, and potentially sensitive files.
-- [ ] Preserve the original source import and resource provenance.
+- [x] Preserve the original ZIP/backup and reconstructed local source/resource provenance.
+- [x] Validate the reconstructed ZIP with Python and independent 7-Zip checks.
+- [ ] Import the reviewed source into GitHub using authenticated local Git.
 - [ ] Verify development-branch contents and publish an import commit.
 - [ ] Issue a completed Phase 1 report.
 
