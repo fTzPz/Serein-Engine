@@ -1,0 +1,42 @@
+# Roadmap
+
+Updated: 2026-12-11. Current phase: **Phase 1, in progress; source import is blocked by missing archive locations.**
+
+The next release version is not selected. The feature list remains provisional until the original source is audited.
+
+| Phase | Status | Completion evidence |
+| --- | --- | --- |
+| 1 — Repository & Source Import | In progress | Private repository created; both archives, hashes, inventories, licenses, and preserved source import still required |
+| 2 — Full Source Audit | Not started | Source-backed capability map, architecture, defect findings, compatibility and resource inventory |
+| 3 — Dependency Configuration | Not started | Exact compiler, SDK and library versions; repeatable setup and acquisition records |
+| 4 — Original Windows Build | Not started | Real Windows x64 build log, executable and asset hashes, successful launch and baseline smoke checks |
+| 5 — Bug Fixes & Stability | Not started | Small reviewed fixes, regression evidence, completed baseline test matrix and session stability results |
+| 6 — Performance Optimization | Not started | Before/after measurements using fixed charts, settings, hardware and source revisions |
+| 7 — Gameplay Improvements | Not started | Agreed scope, retained compatibility and gameplay regression results |
+| 8 — Modding Improvements | Not started | Source-confirmed extension points, documented formats and compatibility tests |
+| 9 — Editor Improvements | Not started | Existing editor inventory, agreed changes and edit/save/reload validation |
+| 10 — UI & UX Improvements | Not started | Agreed design, functional navigation, settings and display-mode checks |
+| 11 — Testing & Documentation | Not started | Complete documentation matching the source and recorded results for the release candidate |
+| 12 — Release Preparation | Not started | Owner-approved version, reviewed license/resource package, clean Windows x64 build and final verification |
+
+Preparatory documentation does not complete Phase 11.
+
+## Phase 1 checklist
+
+- [x] Check connected GitHub access and identify the account.
+- [x] Create and verify a private repository.
+- [x] Prepare English documentation and a manual test procedure.
+- [ ] Obtain both archive URLs or local paths.
+- [ ] Download or copy the exact original archives and record SHA-256 hashes.
+- [ ] Inspect archive structure and extract separately without losing original files.
+- [ ] Identify source, assets, binaries, build manifests, and included dependency copies.
+- [ ] Review included licenses, notices, and potentially sensitive files.
+- [ ] Preserve the original source import and resource provenance.
+- [ ] Verify development-branch contents and publish an import commit.
+- [ ] Issue a completed Phase 1 report.
+
+## Gates
+
+No major new features begin before the original Windows x64 build is stable. Performance work requires measurements. Serious architecture changes and the next release version require owner agreement.
+
+Tests may be introduced during earlier phases as evidence becomes available. Do not postpone baseline testing until Phase 11.
