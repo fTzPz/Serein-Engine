@@ -1,0 +1,29 @@
+name: Serein source checks
+on:
+  push:
+    branches: ['build/serein-native', develop]
+    paths:
+      - '.github/workflows/serein-checks.yml'
+      - 'Project.xml'
+      - 'source/**'
+      - 'tools/**'
+      - 'third_party/native/**'
+      - 'provenance/native-files.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check both targets and the original native kit
+        run: |
+          python3 tools/serein_ci_preflight.py --target windows
+          python3 tools/serein_ci_preflight.py --target android
+          python3 tools/restore_native_kit.py --verify-only
