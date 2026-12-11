@@ -37,10 +37,22 @@ class ChartConverter {
     }
 
     public static function convert(raw:Dynamic, ?metadata:Dynamic):ConversionResult {
-        // Dynamic input always comes from JSON. Clone once to protect callers and preview retries.
-        raw = Json.parse(Json.stringify(raw));
-        metadata = metadata == null ? null : Json.parse(Json.stringify(metadata));
-        var result:ConversionResult = {sourceFormat:detect(raw), charts:[], warnings:[], unsupported:[], noteCount:0};
+        var format = detect(raw);
+        // Parse into an independent object graph. Do not normalize via BasicChart:
+        // Serein needs the original lane numbers, hold lengths and custom event payloads.
+        #if moonchart
+        if (format == 'V-Slice') {
+            if (metadata == null) throw 'V-Slice requires matching metadata.';
+            var parsed = new moonchart.formats.fnf.FNFVSlice().fromJson(Json.stringify(raw), Json.stringify(metadata));
+            raw = parsed.data;
+            metadata = parsed.meta;
+        } else
+        #end
+        {
+            raw = Json.parse(Json.stringify(raw));
+            metadata = metadata == null ? null : Json.parse(Json.stringify(metadata));
+        }
+        var result:ConversionResult = {sourceFormat:format, charts:[], warnings:[], unsupported:[], noteCount:0};
         switch (result.sourceFormat) {
             case 'Psych': result.charts.set('normal', psych(unwrap(raw), result));
             case 'Codename': result.charts.set('normal', codename(raw, metadata, result));
@@ -248,8 +260,12 @@ class ChartConverter {
         for (diff in difficulties) {
             if (!Std.isOfType(Reflect.field(raw.notes,diff),Array)) throw 'Invalid difficulty notes: '+diff;
             var notes:Array<Dynamic> = [];
-            for (n in list(Reflect.field(raw.notes,diff))) notes.push(note(n.t,lane(n.d,7),n.l,n.k));
+            for (n in list(Reflect.field(raw.notes,diff))) {
+                var kind:Dynamic = n.k == 'normal' ? '' : n.k == 'mom' ? 'Alt Animation' : n.k;
+                notes.push(note(n.t,lane(n.d,7),n.l,kind));
+            }
             var speed:Dynamic = Std.isOfType(raw.scrollSpeed,Int) || Std.isOfType(raw.scrollSpeed,Float) ? raw.scrollSpeed : Reflect.field(raw.scrollSpeed,diff);
+            if (speed == null) speed = Reflect.field(raw.scrollSpeed, 'default');
             var stage = str(meta.playData.stage,'stage');
             stage = switch(stage) { case 'mainStage':'stage'; case 'spookyMansion':'spooky'; case 'phillyTrain':'philly';
                 case 'limoRide':'limo'; case 'mallXmas':'mall'; case 'tankmanBattlefield':'tank'; default:stage; };
@@ -260,7 +276,14 @@ class ChartConverter {
             var mapped=VSliceEvents.convert(list(raw.events),info.speed);
             if(diff==difficulties[0])for(e in (cast mapped.unsupported:Array<Dynamic>))r.unsupported.push(e);
             var song=build(notes,changes.copy(),cameras.copy(),mapped.events,info);
-            if(meta.offsets!=null)song.offset=num(meta.offsets.instrumental,'Instrumental offset',0);
+            if (meta.offsets != null) {
+                var offset:Dynamic = meta.offsets.instrumental;
+                var instrumental = str(chars.instrumental,'').trim();
+                var alternatives = meta.offsets.altInstrumentals;
+                if (instrumental != '' && alternatives != null && Reflect.hasField(alternatives, instrumental))
+                    offset = Reflect.field(alternatives, instrumental);
+                song.offset = num(offset,'Instrumental offset',0);
+            }
             r.charts.set(diff,song);
         }
         if (meta.offsets != null) warn(r,'Instrumental offset is mapped to chart.offset; per-character vocal offsets need an audio alignment check.');

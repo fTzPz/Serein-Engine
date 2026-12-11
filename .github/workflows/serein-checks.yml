@@ -1,11 +1,13 @@
 name: Serein source checks
 on:
   push:
-    branches: ['build/serein-native', develop]
+    branches: ['build/serein-native', 'feat/vslice-packs', develop]
     paths:
       - '.github/workflows/serein-checks.yml'
       - 'Project.xml'
       - 'source/**'
+      - 'shared/**'
+      - 'tests/**'
       - 'tools/**'
       - 'third_party/native/**'
       - 'provenance/native-files.json'
@@ -54,3 +56,9 @@ jobs:
             echo "::endgroup::"
           done
           exit "$failures"
+      - name: Exercise V-Slice, Psych and Codename conversion with the pinned parser
+        run: |
+          source tools/env_windows_cross.sh "$RUNNER_TEMP/checks"
+          python3 tools/setup_deps.py moonchart
+          haxe -cp shared -cp tests/converter -lib moonchart --run ConverterTests
+          haxe -cp shared -cp tests/converter --run ConverterTests

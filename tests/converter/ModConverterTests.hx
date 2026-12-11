@@ -56,6 +56,11 @@ class ModConverterTests {
             check(output('songs/demo/Voices-Opponent.ogg')=='opponent-bytes','Opponent vocal mapping');
             check(output('songs/demo-erect/Voices-Player.ogg')=='variant-bytes','Variation vocals remain separate');
             check(output('songs/demo-erect/Inst.ogg')=='instrumental-bytes','Instrumental fallback for a variation');
+            check(output('songs/demo-erect/Voices-Opponent.ogg')=='opponent-bytes','Shared vocal stem fills missing remix role');
+            check(r.tracks.length==2,'Report identifies both playable versions');
+            #if moonchart
+            check(r.chartParser=='Moonchart FNFVSlice','Pinned Moonchart is active');
+            #end
             var character:Dynamic=Json.parse(output('characters/hero.json'));
             check(character.position[0]==121.5&&character.position[1]==388,'Sparrow character placement from atlas dimensions');
             check(character.animations[1].offsets[0]==4&&character.animations[1].offsets[1]==8,'Animation offsets');
@@ -104,6 +109,18 @@ class ModConverterTests {
             check(serein.converter.VSliceEventPayload.parse(normal.events[1][1][0][1],'scroll').absolute==true&&normal.events[1][1][0][1]==hard.events[1][1][0][1],'Absolute scroll is retained for each difficulty');
             check(normal.events[3][1][0][0]=='V-Slice Focus Camera'&&serein.converter.VSliceEventPayload.parse(normal.events[3][1][0][1],'focus').x==12,'Absolute camera payload preserved');
             check(normal.offset==73&&hard.offset==73,'Audio offset applied to every difficulty');
+            var mix:Dynamic=Json.parse(Json.stringify(meta));
+            mix.playData.characters.instrumental = 'alt';
+            mix.offsets.altInstrumentals = {alt:-18};
+            var input:Dynamic = {notes:{easy:[{t:0,d:2,k:'normal'}],hard:[{t:0,d:7,k:'mom'}]},
+                scrollSpeed:{hard:2.5},events:[]};
+            Reflect.setField(input.scrollSpeed,'default',1.25);
+            var variants=ChartConverter.convert(input,mix).charts;
+            check(variants.get('easy').offset==-18 && variants.get('hard').offset==-18,'Selected instrumental overrides base offset');
+            check(variants.get('easy').speed==1.25 && variants.get('hard').speed==2.5,'Default speed respects authored difficulty overrides');
+            check(variants.get('easy').notes[0].sectionNotes[0][3]=='','Default notes use the built-in type');
+            check(variants.get('hard').notes[0].sectionNotes[0][3]=='Alt Animation','Alternate notes select the supported animation');
+            check(input.notes.hard[0].k=='mom','Source note kind is unchanged');
             testInstallationZip(base,chart,meta);
             testFnfc(base, chart, meta);
         } catch(e:Dynamic){Sys.println(haxe.CallStack.toString(haxe.CallStack.exceptionStack()));remove(base);throw e;}
