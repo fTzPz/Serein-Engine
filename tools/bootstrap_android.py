@@ -106,11 +106,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=ROOT / '.toolchain')
     parser.add_argument('--verify', action='store_true', help='Report installed components without downloading')
+    parser.add_argument('--build-only', action='store_true', help='Skip platform-tools, which are only needed for device testing')
     parser.add_argument('--workers', type=int, default=3)
     args = parser.parse_args()
     args.root = args.root.resolve()
+    components = [name for name in LOCK['downloads'] if not (args.build_only and name == 'platform-tools')]
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        futures = [pool.submit(install, name, args.root, args.verify) for name in LOCK['downloads']]
+        futures = [pool.submit(install, name, args.root, args.verify) for name in components]
         for future in futures:
             print(future.result(), flush=True)
     print('Next: source tools/env_android.sh ' + str(args.root))

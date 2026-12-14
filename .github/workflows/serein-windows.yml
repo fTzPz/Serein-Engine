@@ -1,0 +1,85 @@
+name: Serein Windows x64
+on:
+  push:
+    branches: [work/serein-foundation-20261214]
+    paths:
+      - '.github/workflows/serein-windows.yml'
+      - 'tools/*windows*'
+      - 'tools/codename_resource_manifest.py'
+      - 'tools/stage_*'
+      - 'tools/prepare_cross.py'
+      - 'tools/record_build_inputs.py'
+      - 'tools/dependency-patches/**'
+      - 'art/**'
+      - 'example_mods/**'
+      - 'licenses/**'
+      - 'assets/**'
+      - 'tools/dependency-lock.json'
+      - 'tools/setup_deps.py'
+      - 'Project.xml'
+      - 'source/**'
+      - 'shared/**'
+      - 'vendor/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: serein-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HXCPP_COMPILE_THREADS: '2'
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Serein sources and install verification tools
+        run: |
+          mkdir -p validation
+          git rev-parse HEAD | tee validation/revision.txt
+          python3 tools/serein_ci_preflight.py --target windows
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install -r tools/requirements-windows.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Install pinned Haxe, Neko and MinGW
+        run: python3 tools/setup_windows_cross.py --toolchain "$RUNNER_TEMP/sdk"
+      - name: Restore pinned dependencies and run startup tests
+        run: |
+          set -o pipefail
+          source tools/env_windows_cross.sh "$RUNNER_TEMP/sdk"
+          python3 tools/setup_deps.py | tee validation/windows-deps.txt
+          python3 tools/test_startup.py
+      - name: Compile EXE, verify native modules and package the runtime
+        run: |
+          ulimit -s 65536
+          bash tools/build_windows_cross.sh "$RUNNER_TEMP/sdk"
+          cat dist/*.zip.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          cat validation/windows-package-zip.json
+      - name: Upload Windows with DLLs, plugins and assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          archive: false
+          path: dist/SereinEngine-Windows-build*.zip
+          if-no-files-found: error
+          retention-days: 5
+      - name: Show compiler diagnostics
+        if: failure()
+        run: |
+          for f in validation/*.log; do
+            if [[ -s "$f" ]]; then echo "---- $f"; tail -n 50 "$f"; fi
+          done
+      - name: Save build reports and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-logs-${{ github.run_attempt }}
+          path: validation/
+          retention-days: 5
