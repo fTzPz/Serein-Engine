@@ -8,6 +8,15 @@ class Bar extends FlxSpriteGroup
 	public var rightBar:FlxSprite;
 	public var bg:FlxSprite;
 	public var valueFunction:Void->Float = null;
+	// Legacy FlxBar API: a script can drive the visual bar independently
+	// from the actual gameplay health value.
+	public var parent:Dynamic = null;
+	public var parentVariable:String = null;
+	public var numDivisions(default, set):Int = 100;
+	var parentTracksPosition:Bool = false;
+	var parentOffsetX:Int = 0;
+	var parentOffsetY:Int = 0;
+	var useLegacyDivisions:Bool = false;
 	public var percent(default, set):Float = 0;
 	public var bounds:Dynamic = {min: 0, max: 1};
 	public var leftToRight(default, set):Bool = true;
@@ -54,6 +63,16 @@ class Bar extends FlxSpriteGroup
 			return;
 		}
 
+		if(parent != null && parentVariable != null)
+		{
+			refreshParent();
+			// The bound property may already be interpolated by the script.
+			// Do not introduce a second smoothing layer.
+			smoothPercent = percent;
+			updateBar();
+			super.update(elapsed);
+			return;
+		}
 		if(valueFunction != null)
 		{
 			var value:Null<Float> = FlxMath.remapToRange(FlxMath.bound(valueFunction(), bounds.min, bounds.max), bounds.min, bounds.max, 0, 100);
@@ -63,7 +82,7 @@ class Bar extends FlxSpriteGroup
 
 		// Interpolación suave si está habilitada
 		if(ClientPrefs.data.smoothHealthBar) {
-			smoothPercent = FlxMath.lerp(smoothPercent, percent, 0.1);
+			smoothPercent = FlxMath.lerp(smoothPercent, percent, 1 - Math.pow(0.9, Math.max(0, elapsed) * 60));
 			updateBarSmooth();
 		}
 
@@ -78,8 +97,8 @@ class Bar extends FlxSpriteGroup
     rightBar.setPosition(bg.x, bg.y);
 
     var leftSize:Float = 0;
-    if(leftToRight) leftSize = FlxMath.lerp(0, barWidth, smoothPercent / 100);
-    else leftSize = FlxMath.lerp(0, barWidth, 1 - smoothPercent / 100);
+    if(leftToRight) leftSize = FlxMath.lerp(0, barWidth, renderPercent(smoothPercent) / 100);
+    else leftSize = FlxMath.lerp(0, barWidth, 1 - renderPercent(smoothPercent) / 100);
 
     leftBar.clipRect.width = leftSize;
     leftBar.clipRect.height = barHeight;
@@ -97,6 +116,51 @@ class Bar extends FlxSpriteGroup
     rightBar.clipRect = rightBar.clipRect;
     }
 	
+	public function setParent(parentRef:Dynamic, variable:String, track:Bool = false, offsetX:Int = 0, offsetY:Int = 0):Void
+	{
+		parent = parentRef;
+		parentVariable = variable;
+		parentTracksPosition = track;
+		parentOffsetX = offsetX;
+		parentOffsetY = offsetY;
+		refreshParent();
+		smoothPercent = percent;
+		updateBar();
+	}
+
+	function refreshParent():Void
+	{
+		if(parent == null || parentVariable == null || parentVariable == '') return;
+		var raw:Dynamic = Reflect.getProperty(parent, parentVariable);
+		if(Std.isOfType(raw, Float) || Std.isOfType(raw, Int))
+		{
+			var value:Float = raw;
+			if(Math.isFinite(value) && bounds.max > bounds.min)
+				percent = FlxMath.remapToRange(FlxMath.bound(value, bounds.min, bounds.max), bounds.min, bounds.max, 0, 100);
+		}
+		if(parentTracksPosition)
+		{
+			var px:Dynamic = Reflect.getProperty(parent, 'x');
+			var py:Dynamic = Reflect.getProperty(parent, 'y');
+			if((Std.isOfType(px, Float) || Std.isOfType(px, Int)) && (Std.isOfType(py, Float) || Std.isOfType(py, Int)))
+				setPosition((px:Float) + parentOffsetX, (py:Float) + parentOffsetY);
+		}
+	}
+
+	function set_numDivisions(value:Int):Int
+	{
+		numDivisions = value > 0 ? value : 100;
+		useLegacyDivisions = true;
+		if(leftBar != null && rightBar != null) updateBar();
+		return numDivisions;
+	}
+
+	function renderPercent(value:Float):Float
+	{
+		var bounded = FlxMath.bound(value, 0, 100);
+		return useLegacyDivisions ? Math.floor(bounded / 100 * numDivisions + 0.0000001) * 100 / numDivisions : bounded;
+	}
+
 	public function setBounds(min:Float, max:Float)
 	{
 		bounds.min = min;
@@ -129,8 +193,8 @@ class Bar extends FlxSpriteGroup
 		rightBar.setPosition(bg.x, bg.y);
 
 		var leftSize:Float = 0;
-		if(leftToRight) leftSize = FlxMath.lerp(0, barWidth, percent / 100);
-		else leftSize = FlxMath.lerp(0, barWidth, 1 - percent / 100);
+		if(leftToRight) leftSize = FlxMath.lerp(0, barWidth, renderPercent(percent) / 100);
+		else leftSize = FlxMath.lerp(0, barWidth, 1 - renderPercent(percent) / 100);
 
 		leftBar.clipRect.width = leftSize;
 		leftBar.clipRect.height = barHeight;

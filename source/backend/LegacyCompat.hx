@@ -40,6 +40,9 @@ class LegacyCompat
 		#if linux tea.SScript.defines.set('linux','1'); #end
 		#if mac tea.SScript.defines.set('mac','1'); #end
 		#if desktop tea.SScript.defines.set('desktop','1'); #end
+		#if android tea.SScript.defines.set('android','1'); #end
+		#if mobile tea.SScript.defines.set('mobile','1'); #end
+		#if cpp tea.SScript.defines.set('cpp','1'); #end
 		#if LUA_ALLOWED tea.SScript.defines.set('LUA_ALLOWED','1'); #end
 		#if VIDEOS_ALLOWED tea.SScript.defines.set('VIDEOS_ALLOWED','1'); #end
 		#if debug tea.SScript.defines.set('debug','1'); #end

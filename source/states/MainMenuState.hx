@@ -19,6 +19,9 @@ class MainMenuState extends MusicBeatState
     var icons:Map<String, FlxSprite> = [];
     var cursor:FlxPoint = new FlxPoint();
     var changing:Bool = false;
+    var menuWipe:Array<FlxSprite> = [];
+    var wipeTime:Float = 0;
+    var wipeActive:Bool = false;
 
     override public function create():Void
     {
@@ -138,6 +141,48 @@ class MainMenuState extends MusicBeatState
         changing = true;
         FlxG.sound.play(Paths.sound('confirmMenu'), 0.5);
         FlxG.mouse.visible = false;
+        if ((menu.selected == 'story_mode' || menu.selected == 'freeplay')
+            && !ClientPrefs.data.lowQuality && !ClientPrefs.data.vanillaTransition)
+        {
+            beginMenuWipe();
+            return;
+        }
+        finishChoice();
+    }
+
+    // Sprite-only effect: no desktop GLSL dependency, including on Android.
+    function beginMenuWipe():Void
+    {
+        wipeTime = 0;
+        wipeActive = true;
+        var bandHeight = Std.int(Math.ceil(FlxG.height / 6));
+        for (i in 0...6)
+        {
+            var strip = solid(0, i * bandHeight, FlxG.width, bandHeight + 1,
+                i % 2 == 0 ? 0xFF163158 : 0xFF0E1D3B);
+            strip.x = (i % 2 == 0 ? -1 : 1) * FlxG.width;
+            menuWipe.push(strip);
+        }
+    }
+
+    function updateMenuWipe(elapsed:Float):Void
+    {
+        wipeTime += Math.max(0, elapsed);
+        for (i in 0...menuWipe.length)
+        {
+            var progress = FlxMath.bound((wipeTime - i * 0.025) / 0.26, 0, 1);
+            var remaining = Math.pow(1 - progress, 3);
+            menuWipe[i].x = (i % 2 == 0 ? -1 : 1) * FlxG.width * remaining;
+        }
+        if (wipeTime >= 0.385)
+        {
+            wipeActive = false;
+            finishChoice();
+        }
+    }
+
+    function finishChoice():Void
+    {
         switch (menu.selected)
         {
             case 'story_mode': MusicBeatState.switchState(new StoryMenuState());
@@ -172,6 +217,12 @@ class MainMenuState extends MusicBeatState
 
     override public function update(elapsed:Float):Void
     {
+        if (wipeActive)
+        {
+            updateMenuWipe(elapsed);
+            super.update(elapsed);
+            return;
+        }
         if (!changing && subState == null)
         {
             if (controls.BACK)

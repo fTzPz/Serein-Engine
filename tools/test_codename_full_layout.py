@@ -24,6 +24,10 @@ FILES = {
     'direct_engine/assets/songs/Base/charts/normal.json': '{}',
     'direct_engine/mods/Direct Leaf/images/check.txt': 'direct',
     'direct_engine/plugins/unused.txt': '',
+    'install/mods/Full Engine/assets/images/base.txt': 'base',
+    'install/mods/Full Engine/mods/Native Child/songs/Song/charts/normal.json': '{}',
+    'install/mods/Script Only/data/global.hx': '',
+    'install/mods/Psych Only/data/song/song.json': '{}',
 }
 HARNESS = r'''import backend.codename.CodenameModAssets as A;
 import backend.codename.CodenameData as D;
@@ -34,6 +38,11 @@ class LayoutTests {
  static var count=0;
  static function check(ok:Bool,message:String):Void {if(!ok) throw message;count++;}
  static function main():Void {
+  var installed=L.installedPacks("install");
+  check(installed.contains("mods/Full Engine/mods/Native Child"),"discover child mod even if base has no native chart");
+  check(!installed.contains("mods/Full Engine"),"base assets alone do not become a playable pack");
+  check(installed.contains("mods/Script Only"),"standalone Codename global script recognized");
+  check(!installed.contains("mods/Psych Only"),"ordinary Psych chart is not misclassified");
   var root="codename_mods/Engine Folder/mods/Leaf";
   var packs=L.packs("codename_mods");
   check(packs.contains("Engine Folder"),"whole engine has a base entry");

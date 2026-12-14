@@ -27,7 +27,7 @@ class CodenameModLayout
   for(folder in ['data/characters','data/stages'])
    for(file in CodenameModAssets.entries(assets+'/'+folder))
     if(Path.extension(file).toLowerCase()=='xml' && !directory(assets+'/'+folder+'/'+file)) return true;
-  if(directory(assets+'/data/global') || directory(assets+'/data/states')) return true;
+  if(directory(assets+'/data/global') || directory(assets+'/data/states') || FileSystem.exists(assets+'/data/global.hx')) return true;
   for(name in ['mod.json','pack.json']) try {
    var path=root+'/'+name;
    if(FileSystem.exists(path)) {
@@ -45,8 +45,9 @@ class CodenameModLayout
   if(isCodenamePack(base+'/assets')) result.push('assets');
   for(name in CodenameModAssets.entries(base+'/mods')) {
    var root=base+'/mods/'+name;
-   if(!isCodenamePack(root)) continue;
-   result.push('mods/'+name);
+   // A complete engine distribution can have only shared base assets and
+   // no base charts. Its native child mods must still be discoverable.
+   if(isCodenamePack(root)) result.push('mods/'+name);
    if(directory(root+'/assets') && directory(root+'/mods'))
     for(child in CodenameModAssets.entries(root+'/mods'))
      if(isCodenamePack(root+'/mods/'+child)) result.push('mods/'+name+'/mods/'+child);
