@@ -1,6 +1,7 @@
 /.haxelib/
 /export/
 /dist/
+/validation/
 /installed/
 /Serein_Toolchain/installed/
 __pycache__/

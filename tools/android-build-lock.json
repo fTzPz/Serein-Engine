@@ -83,10 +83,10 @@
       "hash_source": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21_9.tar.gz.sha256.txt"
     },
     "platform-tools": {
-      "url": "https://dl.google.com/android/repository/platform-tools_r37.0.2-linux.zip",
+      "url": "https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip",
       "hash": "sha1",
-      "checksum": "736a08af10515674e40d8b754fe87390d698da2b",
-      "size": 9541228,
+      "checksum": "e1579b288a7ae4e9bc28dedec6a154d78b3c04ed",
+      "size": 9571024,
       "destination": "android-sdk/platform-tools",
       "required_file": "adb",
       "format": "zip",
