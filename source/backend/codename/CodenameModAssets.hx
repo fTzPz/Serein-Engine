@@ -104,25 +104,26 @@ class CodenameModAssets
  public static function script(key:String,?libraries:Array<String>):String
  {
   key=assetKey(key);
+  var requested=key;
   var ext=Path.extension(key).toLowerCase();
+  var explicit=extensions.contains(ext);
   var order=extensions;
   if(extensions.contains(ext)) {
    key=Path.withoutExtension(key);
    order=[ext].concat(extensions.filter(value->value!=ext));
   }
-  var directory=Path.directory(key),stem=Path.withoutDirectory(key);
-  // Library priority wins even when the requested extension differs. Keep the
-  // physical filename so uppercase extensions also work on case-sensitive hosts.
+  // Library priority wins even when the requested extension differs.
+  // Use the same exact/unique-case resolver as ordinary asset lookup.
   for(root in (libraries==null ? roots : libraries))
   {
-   var folder=folderIn(root,directory);
-   if(folder==null) continue;
-   var names=entries(folder);
-   for(extension in order) for(name in names)
-    if(Path.withoutExtension(name).toLowerCase()==stem.toLowerCase() && Path.extension(name).toLowerCase()==extension) {
-     var file=folder+'/'+name;
-     if(!FileSystem.isDirectory(file)) return file;
-    }
+   if(explicit) {
+    var exact=within(root,requested);
+    if(exact!=null && !FileSystem.isDirectory(exact)) return exact;
+   }
+   for(extension in order) {
+    var path=within(root,key+'.'+extension);
+    if(path!=null && !FileSystem.isDirectory(path)) return path;
+   }
   }
   return null;
  }

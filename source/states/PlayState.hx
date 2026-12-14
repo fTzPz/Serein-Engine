@@ -6921,7 +6921,7 @@ class PlayState extends MusicBeatState
 	#if LUA_ALLOWED
 	public function startLuasNamed(luaFile:String)
 	{
-		if(backend.codename.CodenameCompat.active) return false;
+		if(backend.codename.CodenameCompat.active || !backend.ScriptRuntimeProfile.allowLua()) return false;
 		#if MODS_ALLOWED
 		var luaToLoad:String = Paths.modFolders(luaFile);
 		if(!AssetLoader.exists(luaToLoad, TEXT))
@@ -6934,10 +6934,10 @@ class PlayState extends MusicBeatState
 		#end
 		{
 			for (script in luaArray)
-				if(script.scriptName == luaToLoad) return false;
+				if(script != null && !script.closed && script.scriptName == luaToLoad) return false;
 
-			if (backend.ScriptRuntimeProfile.allowLua()) new FunkinLua(luaToLoad);
-			return true;
+			var loaded = new FunkinLua(luaToLoad);
+			return loaded.loadSucceeded;
 		}
 		return false;
 	}

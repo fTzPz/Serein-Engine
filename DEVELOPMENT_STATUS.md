@@ -26,3 +26,5 @@ Next: validate the new script discovery in actual Psych mods and run the origina
 - Updated production-code regression harnesses: test_compat.py, test_codename_full_layout.py, test_foundation_visual_math.py. These are added assertions, not a claim of passing Haxe execution or rendered gameplay.
 
 Native builds remain blocked; full real-mod compatibility remains partial and unverified. No release or merge. This commit skips automatic CI to avoid the known failed build environment.
+
+Additional loader fixes: the production FunkinLua constructor now calls its existing tested-in-isolation initialization helper, closes rejected Lua states, removes rejected entries from the host list, and exposes the actual initialization result. Named Lua loading respects the runtime profile and returns that result instead of unconditional success. Codename named scripts use exact or uniquely folded filenames as well as directories. The Lua harness now also checks the actual constructor wiring. Native/Haxe tests still require a usable toolchain.

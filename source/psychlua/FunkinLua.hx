@@ -43,6 +43,7 @@ class FunkinLua {
 	public var scriptName:String = '';
 	public var modFolder:String = null;
 	public var closed:Bool = false;
+	public var loadSucceeded(default, null):Bool = false;
 	public var context:LuaHostContext = null;
 	public var autoCallOnCreate:Bool = true;
 	
@@ -1779,33 +1780,16 @@ class FunkinLua {
 				Lua_helper.add_callback(lua, name, func);
 		}
 
-		try{
-			var isString:Bool = !FileSystem.exists(scriptName);
-			var result:Dynamic = null;
-			lastCalledScript = this;
-			if(!isString)
-				result = LuaL.dofile(lua, scriptName);
-			else
-				result = LuaL.dostring(lua, scriptName);
-
-			var resultStr:String = Lua.tostring(lua, result);
-			if(resultStr != null && result != 0) {
-				trace(resultStr);
-				#if (desktop || mobile)
-				CoolUtil.showPopUp(resultStr, 'Error on lua script!');
-				#else
-				luaTrace('$scriptName\n$resultStr', true, false, FlxColor.RED);
-				#end
-				scriptsByState.remove(this);
-				lua = null;
-				return;
-			}
-			if(isString) scriptName = 'unknown';
-		} catch(e:Dynamic) {
-			trace(e);
-			scriptsByState.remove(this);
+		lastCalledScript = this;
+		if (!loadScriptSource())
+		{
+			// The constructor registered this script before running its source.
+			// Do not leave a failed VM in the host's sibling script list.
+			if(context.scriptList != null) context.scriptList.remove(this);
+			else if(game != null && context.kind == LuaHostKind.PLAYSTATE) game.luaArray.remove(this);
 			return;
 		}
+		loadSucceeded = true;
 		trace('Lua file loaded succesfully:' + scriptName);
 
 		if(autoCallOnCreate) call('onCreate', []);

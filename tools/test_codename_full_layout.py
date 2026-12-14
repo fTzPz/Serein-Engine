@@ -34,6 +34,8 @@ FILES = {
     'case_low/songs/Mixed Song/scripts/DoThing.HXC': '',
     'case_low/images/Ambig.txt': 'a',
     'case_low/images/AMBIG.TXT': 'b',
+    'case_low/data/global/Effect.HX': '',
+    'case_low/data/global/EFFECT.Hx': '',
 }
 HARNESS = r'''import backend.codename.CodenameModAssets as A;
 import backend.codename.CodenameData as D;
@@ -57,8 +59,15 @@ class LayoutTests {
   check(A.script("SONGS/MIXED SONG/SCRIPTS/dothing",mixed)=="case_low/songs/Mixed Song/scripts/DoThing.HXC","script lookup resolves directory case");
   A.mount("case_low");
   check(A.scripts("SONGS/MIXED SONG/SCRIPTS").length==1,"script discovery resolves directory case");
-  check(A.find("images/ambig.txt")==null,"ambiguous folded filenames are rejected");
-  check(A.find("images/Ambig.txt")!=null,"exact spelling wins");
+  // Filesystems that fold case cannot contain two distinct names.
+  if(sys.FileSystem.readDirectory("case_low/images").length==2) {
+   check(A.find("images/ambig.txt")==null,"ambiguous folded filenames are rejected");
+   check(A.find("images/Ambig.txt")!=null,"exact spelling wins");
+  }
+  if(sys.FileSystem.readDirectory("case_low/data/global").length==2) {
+   check(A.script("data/global/effect")==null,"ambiguous folded script names are rejected");
+   check(A.script("data/global/Effect.HX")!=null,"explicit exact script spelling wins");
+  }
   A.clear();
   var root="codename_mods/Engine Folder/mods/Leaf";
   var packs=L.packs("codename_mods");

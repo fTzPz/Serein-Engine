@@ -86,6 +86,15 @@ class LuaInitializationTests {
 
 if __name__ == '__main__':
     text = (ROOT/'source/psychlua/FunkinLua.hx').read_text()
+    # Guard the real constructor wiring as well as the extracted loader.
+    constructor = method(text, 'public function new(scriptName:', 'function loadScriptSource():Bool')
+    assert 'if (!loadScriptSource())' in constructor, 'production constructor bypasses tested initializer'
+    assert 'context.scriptList.remove(this)' in constructor, 'failed script stays in host list'
+    assert 'loadSucceeded = true;' in constructor
+    playstate = (ROOT/'source/states/PlayState.hx').read_text()
+    named = method(playstate, 'public function startLuasNamed(', 'public function startHScriptsNamed(')
+    assert 'return loaded.loadSucceeded;' in named, 'named script falsely reports success'
+    assert '!backend.ScriptRuntimeProfile.allowLua()' in named
     def extract(name):
         start=text.index(name);brace=text.index('{',start);end=brace+1;level=1
         while level:
