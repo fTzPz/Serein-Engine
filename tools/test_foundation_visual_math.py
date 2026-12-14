@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run the production menu/HUD display math without native graphics."""
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 
@@ -46,5 +47,8 @@ class FoundationVisualTests {
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="serein-foundation-") as temp:
         path=Path(temp)
+        package = path/"backend/ui"
+        package.mkdir(parents=True)
+        shutil.copy2(ROOT/"source/backend/ui/FoundationVisualMath.hx", package/"FoundationVisualMath.hx")
         (path/"FoundationVisualTests.hx").write_text(HARNESS, encoding="utf-8")
-        subprocess.run(["haxe","-cp",str(ROOT/"source"),"-cp",str(path),"-main","FoundationVisualTests","--interp"],check=True)
+        subprocess.run(["haxe","-cp",str(path),"-main","FoundationVisualTests","--interp"],check=True)
