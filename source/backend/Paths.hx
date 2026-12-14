@@ -908,14 +908,29 @@ class Paths
 	}
 
 
-    static public function modFolders(key:String):String {
-        if(backend.codename.CodenameCompat.active) return backend.codename.CodenameCompat.assetPath(key);
-        if(Mods.currentModDirectory!=null && Mods.currentModDirectory.length>0) {
-            var p=AssetFile.find(mods(Mods.currentModDirectory),key);if(p!=null)return p;
-        }
-        for(mod in Mods.getGlobalMods()) {var p=AssetFile.find(mods(mod),key);if(p!=null)return p;}
-        var p=AssetFile.find(mods(),key);return p!=null ? p : mods(key);
-    }
+	static public function modFolders(key:String, ?alternateKey:String):String
+	{
+		if (backend.codename.CodenameCompat.active) return backend.codename.CodenameCompat.assetPath(key);
+
+		function find(root:String):String
+		{
+			var path = AssetFile.find(root, key);
+			return path == null && alternateKey != null ? AssetFile.find(root, alternateKey) : path;
+		}
+
+		if (Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0)
+		{
+			var path = find(mods(Mods.currentModDirectory));
+			if (path != null) return path;
+		}
+		for (mod in Mods.getGlobalMods())
+		{
+			var path = find(mods(mod));
+			if (path != null) return path;
+		}
+		var path = find(mods());
+		return path != null ? path : mods(key);
+	}
 
 	#if linux
 	static function findFile(key:String):String

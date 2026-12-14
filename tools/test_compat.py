@@ -14,12 +14,17 @@ class Conductor {}
  'backend/codename/CodenameCompat.hx':'''package backend.codename;
 class CodenameCompat {
  public static var active:Bool=false;
+ public static var packFolder:String;
+ public static var songFolder:String;
  public static function reloadChart():backend.Song.SwagSong return null;
+ public static function openChart(pack:String, song:String, difficulty:String):backend.Song.SwagSong return null;
 }
 ''',
  'import.hx':'''import states.PlayState;
 import backend.Paths;
 import backend.StageData;
+import backend.WeekData;
+import backend.Language;
 import sys.FileSystem;
 import sys.io.File;
 using StringTools;
@@ -33,6 +38,17 @@ class Paths {
  'backend/StageData.hx':'''package backend;
 class StageData { public static function loadDirectory(song:Dynamic):Void {} }
 ''',
+ 'backend/WeekData.hx':'''package backend;
+class WeekData {
+ public var songs:Array<Dynamic>;
+ public var difficulties:String;
+ public var folder:String;
+ public static function getCurrentWeek():WeekData return null;
+}
+''',
+ 'backend/Language.hx':'''package backend;
+class Language { public static function getPhrase(key:String, fallback:String):String return fallback; }
+''',
  'backend/ClientPrefs.hx':'''package backend;
 class TestSave {
  public var legacyModCompatibility:Bool=true;
@@ -44,7 +60,10 @@ class TestSave {
 class ClientPrefs { public static var data = new TestSave(); }
 ''',
  'states/PlayState.hx':'''package states;
-class PlayState { public static var SONG:backend.Song.SwagSong; }
+class PlayState {
+ public static var SONG:backend.Song.SwagSong;
+ public static var storyDifficulty:Int=1;
+}
 ''',
  'states/MainMenuState.hx':'''package states;
 @:keep class MainMenuState { public function new() {} }
@@ -110,6 +129,7 @@ if __name__=='__main__':
         dest=Path(temp)
         for name,text in STUBS.items():
             path=dest/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(text)
-        for name in ['Song.hx','LegacyCompat.hx','PSliceSongPaths.hx','ChartNoteLane.hx']:
+        for name in ['Song.hx', 'LegacyCompat.hx', 'Difficulty.hx', 'PSliceSongPaths.hx',
+                     'ChartNoteLane.hx', 'SongTiming.hx', 'ChartCameraFocus.hx']:
             shutil.copy2(ROOT/'source/backend'/name,dest/'backend'/name)
         subprocess.run(['haxe','-cp',str(dest),'-main','LegacyTests','--interp'],check=True)

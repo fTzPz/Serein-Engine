@@ -7,14 +7,15 @@ typedef PSliceChartPath = {var folder:String; var chart:String;}
 /** P-Slice keeps Erect charts in a separate song folder. */
 class PSliceSongPaths
 {
- public static function resolve(folder:String, chart:String, exists:String->Bool):PSliceChartPath
+ public static function resolve(folder:String, chart:String, exists:String->Bool, allowRemixFolders:Bool = true):PSliceChartPath
  {
   var direct = {folder:folder, chart:chart};
   if(exists(folder + '/' + chart)) return direct;
   // Psych accepts both the suffix-free Normal chart and an explicit -normal.
   // Menu availability must resolve the same file that Song.getChart will load.
-  var normal = chart == folder ? folder + '-normal' : (chart == folder + '-normal' ? folder : null);
+  var normal = normalAlias(folder, chart);
   if(normal != null && exists(folder + '/' + normal)) return {folder:folder, chart:normal};
+  if(!allowRemixFolders) return direct;
   for(difficulty in ['erect', 'nightmare'])
    if(chart == folder + '-' + difficulty)
    {
@@ -23,6 +24,13 @@ class PSliceSongPaths
     if(exists(remix + '/' + remixChart)) return {folder:remix, chart:remixChart};
    }
   return direct;
+ }
+
+ public static function normalAlias(folder:String, chart:String):Null<String>
+ {
+  if(chart == folder) return folder + '-normal';
+  if(chart == folder + '-normal') return folder;
+  return null;
  }
 
  public static function available(songs:Array<String>, difficulties:Array<String>, exists:String->Bool):Array<String>

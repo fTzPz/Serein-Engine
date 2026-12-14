@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from test_mod_file_paths import methods
 
 ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
@@ -24,14 +25,22 @@ class Paths {
   return ~/[.,'"%?!]/g.replace(~/[~&;:<>#\\s]/g.replace(path, '-'), '').trim().toLowerCase();
  }
  public static function json(key:String):String {
-  if(Mods.currentModDirectory!='') return 'example_mods/'+Mods.currentModDirectory+'/data/'+key+'.json';
+  var modPath=modFolders('data/'+key+'.json');
+  if(sys.FileSystem.exists(modPath)) return modPath;
   for(prefix in ['assets/shared/data/','assets/base_game/shared/data/']) {
    var candidate=prefix+key+'.json';if(sys.FileSystem.exists(candidate)) return candidate;
   }
   return 'assets/shared/data/'+key+'.json';
  }
+ public static function mods(key:String=''):String return Mods.fixtureRoot+'/'+key;
+''' + methods((ROOT/'source/backend/Paths.hx').read_text(), ['modFolders']) + '\n}',
+    'backend/Mods.hx': '''package backend;
+class Mods {
+ public static var currentModDirectory:String="";
+ public static var fixtureRoot:String;
+ public static var globalMods:Array<String> = [];
+ public static function getGlobalMods():Array<String> return globalMods;
 }''',
-    'backend/Mods.hx': 'package backend; class Mods { public static var currentModDirectory:String=""; }',
     'backend/Language.hx': 'package backend; class Language { public static function getPhrase(key:String, fallback:String):String return fallback; }',
     'backend/StageData.hx': 'package backend; class StageData { public static function loadDirectory(song:Dynamic):Void {} }',
     'backend/WeekData.hx': '''package backend;
@@ -55,6 +64,7 @@ class CodenameCompat {
  public static var songFolder='Test Song';
  public static var selectedChart:String;
  public static function reloadChart():backend.Song.SwagSong return sentinel;
+ public static function assetPath(key:String):String return null;
  public static function openChart(pack:String, song:String, difficulty:String):backend.Song.SwagSong {
   selectedChart=pack+'/'+song+'/'+difficulty;
   return sentinel;
@@ -82,6 +92,10 @@ using StringTools;
 class PSliceTests {
  static var checks=0;static var charts=0;
  static function check(ok:Bool,message:String):Void {if(!ok) throw message;checks++;}
+ static function writeChart(path:String, title:String):Void {
+  FileSystem.createDirectory(Path.directory(path));
+  File.saveContent(path,haxe.Json.stringify({song:title,format:'psych_v1'}));
+ }
  static function inspect(song:String,diff:String):Void {
   var folder=Paths.formatToSongPath(song),suffix=Paths.formatToSongPath(diff)=='normal'?'':'-'+Paths.formatToSongPath(diff);
   var chart=Song.loadFromJson(folder+suffix,folder);charts++;
@@ -98,6 +112,7 @@ class PSliceTests {
    || FileSystem.exists('assets/shared/stages/'+chart.stage+'.json'),'authored stage definition: '+chart.stage);
  }
  static function main():Void {
+  Mods.fixtureRoot=Path.join([Sys.args()[0],'mods']);
   var exists=function(key:String):Bool return key=='bopeebo-erect/bopeebo-erect-erect'||key=='bopeebo-erect/bopeebo-erect-nightmare';
   var path=PSliceSongPaths.resolve('bopeebo','bopeebo-erect',exists);
   check(path.folder=='bopeebo-erect' && path.chart=='bopeebo-erect-erect','native Erect folder');
@@ -162,7 +177,23 @@ class PSliceTests {
   // A selected Psych mod with a missing chart cannot borrow the built-in remix.
   var failed=false;try Song.getChart('bopeebo-erect','bopeebo') catch(e:Dynamic) failed=true;
   check(failed || Song.getChart('bopeebo-erect','bopeebo')==null,'mod chart remains in its own namespace');
+  Mods.currentModDirectory='Legacy';
+  Mods.globalMods=['Global'];
+  var active=Mods.fixtureRoot+'/Legacy/data/senpai/';
+  var global=Mods.fixtureRoot+'/Global/data/senpai/';
+  writeChart(active+'senpai-normal.json','Active explicit Normal');
+  check(Song.getChart('senpai','senpai').song=='Active explicit Normal','A mod chart with -normal overrides the bundled suffix-free chart');
+  writeChart(global+'senpai.json','Global suffix-free Normal');
+  check(Song.getChart('senpai','senpai').song=='Active explicit Normal','The active mod alias wins over a global mod direct match');
+  writeChart(active+'senpai.json','Active suffix-free Normal');
+  check(Song.getChart('senpai','senpai').song=='Active suffix-free Normal','The requested name wins within one mod');
+  FileSystem.deleteFile(active+'senpai-normal.json');
+  writeChart(global+'senpai-normal.json','Global explicit Normal');
+  check(Song.getChart('senpai-normal','senpai').song=='Active suffix-free Normal','The active mod suffix-free chart wins for an explicit Normal request');
+  writeChart(active+'events-normal.json','Wrong events file');
+  check(Song.getChart('events','senpai')==null,'Normal alias lookup is excluded from external events');
   Mods.currentModDirectory='';
+  Mods.globalMods=[];
   var stepManiaFolder=Sys.args()[0];
   PlayState.customAudioPath=stepManiaFolder;
   Song.loadedSongName='stepmania-fixture';
@@ -202,6 +233,6 @@ if __name__ == '__main__':
             path = dest/name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content)
-        for name in ['Song', 'Difficulty', 'PSliceSongPaths', 'ChartNoteLane', 'SongTiming', 'ChartCameraFocus']:
+        for name in ['Song', 'Difficulty', 'PSliceSongPaths', 'ChartNoteLane', 'SongTiming', 'ChartCameraFocus', 'AssetFile']:
             shutil.copy2(ROOT/'source/backend'/f'{name}.hx', dest/'backend'/f'{name}.hx')
         subprocess.run(['haxe', '-cp', str(dest), '-D', 'MODS_ALLOWED', '--run', 'PSliceTests', str(dest)], cwd=ROOT, check=True)

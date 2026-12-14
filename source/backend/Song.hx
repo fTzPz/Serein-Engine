@@ -239,60 +239,27 @@ class Song
 		var formattedFolder:String = Paths.formatToSongPath(folder);
 		var formattedSong:String = Paths.formatToSongPath(jsonInput);
 		var usePSlice:Bool = true;
+		var modChartPath:String = null;
 		#if MODS_ALLOWED
 		usePSlice = Mods.currentModDirectory == null || Mods.currentModDirectory.length == 0;
-		#end
-		if(usePSlice && jsonInput != 'events')
+		if (formattedSong != 'events')
 		{
-			var resolved = PSliceSongPaths.resolve(formattedFolder, formattedSong, chartExists);
+			var normalAlias = PSliceSongPaths.normalAlias(formattedFolder, formattedSong);
+			if (normalAlias != null)
+			{
+				// Check both names within each mod before looking in lower-priority roots.
+				var path = Paths.modFolders('data/$formattedFolder/$formattedSong.json', 'data/$formattedFolder/$normalAlias.json');
+				if (AssetLoader.exists(path, TEXT)) modChartPath = path;
+			}
+		}
+		#end
+		if (modChartPath == null && formattedSong != 'events')
+		{
+			var resolved = PSliceSongPaths.resolve(formattedFolder, formattedSong, chartExists, usePSlice);
 			formattedFolder = resolved.folder;
 			formattedSong = resolved.chart;
 		}
-		_lastPath = Paths.json('$formattedFolder/$formattedSong');
-
-		#if MODS_ALLOWED
-		// Compatibility with Psych 0.7.3: If the chart doesn't exist,
-        // try loading it with the suffix “-normal” for older mods
-		var pathExists:Bool = AssetLoader.exists(_lastPath, TEXT);
-		if(!pathExists)
-		{
-			// Check if jsonInput already has a difficulty suffix
-			var hasDifficultySuffix:Bool = false;
-			for(diff in Difficulty.list)
-			{
-				var diffSuffix:String = '-' + Paths.formatToSongPath(diff);
-				if(formattedSong.endsWith(diffSuffix))
-				{
-					hasDifficultySuffix = true;
-					break;
-				}
-			}
-			
-			// If there is no suffix, try “-normal” (compatibility 0.7.3)
-			var normalDiff:String = Paths.formatToSongPath(Difficulty.getDefault()); // "normal"
-			if(!hasDifficultySuffix)
-			{
-				var altPath:String = Paths.json('$formattedFolder/$formattedSong-$normalDiff');
-				if(AssetLoader.exists(altPath, TEXT))
-				{
-					_lastPath = altPath;
-					pathExists = true;
-					trace('Psych 0.7.3 Compatibility: Using "$formattedSong-$normalDiff" chart');
-				}
-			}
-			else if(formattedSong.endsWith('-$normalDiff'))
-			{
-				var baseSong:String = formattedSong.substr(0, formattedSong.length - normalDiff.length - 1);
-				var altPath:String = Paths.json('$formattedFolder/$baseSong');
-				if(AssetLoader.exists(altPath, TEXT))
-				{
-					_lastPath = altPath;
-					pathExists = true;
-					trace('Normal chart compatibility: Using "$baseSong" chart');
-				}
-			}
-		}
-		#end
+		_lastPath = modChartPath != null ? modChartPath : Paths.json('$formattedFolder/$formattedSong');
 		var rawData:String = chartCache.get(_lastPath);
 		if(rawData == null)
 		{

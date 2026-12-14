@@ -10,7 +10,9 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def methods(source, names=None):
     result=[]
-    for name in (names or ['getPath','getFolderPath','getSharedPath','getTextFromFile','fileExists','modFolders','mods','normalizeModKey','addUniqueModsRoot','getModsRootDirectories','getModsSearchRoots','getPrimaryModsRoot','safeModPathExists']):
+    for name in (names or ['getPath','getFolderPath','getSharedPath','getTextFromFile','fileExists',
+                          'modFolders','mods','normalizeModKey','addUniqueModsRoot','getModsRootDirectories',
+                          'getModsSearchRoots','getCampaignsRoot','hasCampaign','getPrimaryModsRoot','safeModPathExists']):
         found=re.search(r'^[ \t]*(?:(?:inline|static|public)\s+)*function\s+'+name+r'\(',source,re.M)
         if not found: raise RuntimeError(name)
         start=found.start(); brace=source.find('{',found.end()); semi=source.find(';',found.end())
@@ -70,5 +72,5 @@ def main():
   'openfl/utils/Assets.hx':'''package openfl.utils;class Assets {public static function exists(path:String,?type:AssetType):Bool return sys.FileSystem.exists(path);}''',
   'PathTests.hx':CODE}
   for n,s in files.items():p=root/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(s)
-  subprocess.run(['haxe','-cp',str(root),'--define','MODS_ALLOWED','--run','PathTests'],cwd=root,check=True)
+  subprocess.run(['haxe','-cp',str(root),'-cp',str(ROOT/'shared'),'--define','MODS_ALLOWED','--run','PathTests'],cwd=root,check=True)
 if __name__=='__main__':main()
