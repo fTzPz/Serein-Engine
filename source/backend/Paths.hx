@@ -908,14 +908,21 @@ class Paths
 	}
 
 
-	static public function modFolders(key:String, ?alternateKey:String):String
+	static public function modFolders(key:String, ?alternateKey:String, ?moreKeys:Array<String>):String
 	{
 		if (backend.codename.CodenameCompat.active) return backend.codename.CodenameCompat.assetPath(key);
 
 		function find(root:String):String
 		{
 			var path = AssetFile.find(root, key);
-			return path == null && alternateKey != null ? AssetFile.find(root, alternateKey) : path;
+			if (path == null && alternateKey != null) path = AssetFile.find(root, alternateKey);
+			if (path == null && moreKeys != null)
+				for (candidate in moreKeys)
+				{
+					path = AssetFile.find(root, candidate);
+					if (path != null) break;
+				}
+			return path;
 		}
 
 		if (Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0)

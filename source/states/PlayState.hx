@@ -887,7 +887,7 @@ class PlayState extends MusicBeatState
 				#end
 
 				#if HSCRIPT_ALLOWED
-				if(file.toLowerCase().endsWith('.hx'))
+				if(backend.PsychScriptFiles.supported(file))
 					initHScript(folder + file);
 				#end
 			}
@@ -1160,7 +1160,7 @@ class PlayState extends MusicBeatState
 					#end
 
 					#if HSCRIPT_ALLOWED
-					if(file.toLowerCase().endsWith('.hx'))
+					if(backend.PsychScriptFiles.supported(file))
 					{
 						trace('Loading SM HScript: $file');
 						initHScript(smFolder + '/' + file);
@@ -1189,7 +1189,7 @@ class PlayState extends MusicBeatState
 					#end
 
 					#if HSCRIPT_ALLOWED
-					if(file.toLowerCase().endsWith('.hx'))
+					if(backend.PsychScriptFiles.supported(file))
 						initHScript(folder + file);
 					#end
 				}
@@ -6946,23 +6946,33 @@ class PlayState extends MusicBeatState
 	#if HSCRIPT_ALLOWED
 	public function startHScriptsNamed(scriptFile:String)
 	{
-		if(backend.codename.CodenameCompat.active) return false;
+		if(backend.codename.CodenameCompat.active || !backend.ScriptRuntimeProfile.allowHaxe()) return false;
+		var alternatives = backend.PsychScriptFiles.alternatives(scriptFile);
+		var scriptToLoad:String = null;
 		#if MODS_ALLOWED
-		var scriptToLoad:String = Paths.modFolders(scriptFile);
-		if(!AssetLoader.exists(scriptToLoad, TEXT))
-			scriptToLoad = Paths.getSharedPath(scriptFile);
-		#else
-		var scriptToLoad:String = Paths.getSharedPath(scriptFile);
+		// Prefer a candidate in the active mod to a lower-priority .hx.
+		scriptToLoad = Paths.modFolders(scriptFile, null, alternatives);
 		#end
-
-		if(AssetLoader.exists(scriptToLoad, TEXT))
+		if (!AssetLoader.exists(scriptToLoad, TEXT))
 		{
-			if (Iris.instances.exists(scriptToLoad)) return false;
-			for (script in hscriptArray) if (script != null && script.filePath == scriptToLoad) return false;
-
-			initHScript(scriptToLoad);
-			return true;
+			scriptToLoad = null;
+			for (candidate in [scriptFile].concat(alternatives))
+			{
+				var shared = Paths.getSharedPath(candidate);
+				if (AssetLoader.exists(shared, TEXT))
+				{
+					scriptToLoad = shared;
+					break;
+				}
+			}
 		}
+		if (scriptToLoad == null || !AssetLoader.exists(scriptToLoad, TEXT)) return false;
+		if (Iris.instances.exists(scriptToLoad)) return false;
+		for (script in hscriptArray) if (script != null && script.filePath == scriptToLoad) return false;
+
+		initHScript(scriptToLoad);
+		// A parse failure or disabled optional runtime is not a successful load.
+		for (script in hscriptArray) if (script != null && script.filePath == scriptToLoad) return true;
 		return false;
 	}
 
@@ -6972,6 +6982,8 @@ class PlayState extends MusicBeatState
 		#if HSCRIPT_ALLOWED
 		if(backend.codename.CodenameCompat.active && backend.codename.CodenameModAssets.owns(file)) {backend.codename.CodenameScripting.importGameplay(file);return;}
 		#end
+		if (file == null || !backend.LegacyCompat.shouldLoadScript(file)) return;
+		for (script in hscriptArray) if (script != null && script.filePath == file) return;
 		var newScript:HScript = null;
 		try
 		{
@@ -6979,7 +6991,7 @@ class PlayState extends MusicBeatState
 			if (newScript != null)
 			{
 				if (newScript.exists('onCreate')) newScript.call('onCreate');
-				trace('HScript (Psych 1.0.x) file loaded successfully: $file');
+				trace('Script loaded (' + psychlua.SereinScriptRuntime.engineFor(file) + '): ' + file);
 				hscriptArray.push(newScript);
 			}
 		}
@@ -6992,6 +7004,7 @@ class PlayState extends MusicBeatState
 		}
 		catch(e:Dynamic)
 		{
+			trace('Script load failed (' + psychlua.SereinScriptRuntime.engineFor(file) + '): ' + file + ': ' + Std.string(e));
 			if(newScript != null)
 				newScript.destroy();
 		}
