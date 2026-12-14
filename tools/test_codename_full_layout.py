@@ -28,6 +28,12 @@ FILES = {
     'install/mods/Full Engine/mods/Native Child/songs/Song/charts/normal.json': '{}',
     'install/mods/Script Only/data/global.hx': '',
     'install/mods/Psych Only/data/song/song.json': '{}',
+    'install/mods/Mixed Case/SONGS/Example/CHARTS/Normal.JSON': '{}',
+    'case_high/SONGS/MIXED SONG/CHARTS/Hard.JSON': 'high',
+    'case_low/songs/Mixed Song/charts/normal.json': 'low',
+    'case_low/songs/Mixed Song/scripts/DoThing.HXC': '',
+    'case_low/images/Ambig.txt': 'a',
+    'case_low/images/AMBIG.TXT': 'b',
 }
 HARNESS = r'''import backend.codename.CodenameModAssets as A;
 import backend.codename.CodenameData as D;
@@ -43,6 +49,17 @@ class LayoutTests {
   check(!installed.contains("mods/Full Engine"),"base assets alone do not become a playable pack");
   check(installed.contains("mods/Script Only"),"standalone Codename global script recognized");
   check(!installed.contains("mods/Psych Only"),"ordinary Psych chart is not misclassified");
+  check(installed.contains("mods/Mixed Case"),"case-insensitive native chart discovery");
+  var mixed=["case_high","case_low"];
+  check(A.folders("songs",mixed).length==1,"overlay folders merge across case");
+  check(A.files("songs/MIXED SONG/charts","json",mixed).length==2,"list charts across differently cased directory trees");
+  check(A.find("songs/mixed song/charts/hard.json",mixed)=="case_high/SONGS/MIXED SONG/CHARTS/Hard.JSON","exact physical high-layer chart");
+  check(A.script("SONGS/MIXED SONG/SCRIPTS/dothing",mixed)=="case_low/songs/Mixed Song/scripts/DoThing.HXC","script lookup resolves directory case");
+  A.mount("case_low");
+  check(A.scripts("SONGS/MIXED SONG/SCRIPTS").length==1,"script discovery resolves directory case");
+  check(A.find("images/ambig.txt")==null,"ambiguous folded filenames are rejected");
+  check(A.find("images/Ambig.txt")!=null,"exact spelling wins");
+  A.clear();
   var root="codename_mods/Engine Folder/mods/Leaf";
   var packs=L.packs("codename_mods");
   check(packs.contains("Engine Folder"),"whole engine has a base entry");

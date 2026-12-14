@@ -17,3 +17,12 @@ Regression harness: `python3 tools/test_psych_script_files.py`. Also rerun `tool
 Do not rerun paid builds or modify billing settings. This source checkpoint uses skip-ci to avoid automatically repeating both currently failed native workflows. When an authorized free build environment is available, run the workflows at the new HEAD or execute the documented pinned-toolchain build steps. Main/develop remain untouched. No release published.
 
 Next: validate the new script discovery in actual Psych mods and run the original full acceptance matrix, including Week 6, Erect/Nightmare, PC-to-Android shaders and touch input.
+
+## Follow-up compatibility and menu checkpoint
+
+- Psych legacy chart conversion normalizes historical Boolean note types, including absolute GF lanes; invalid section beat counts use the legacy step count.
+- Codename uses exact/unique case-folded folder resolution for direct lookup, chart listing, script discovery and pack detection. No cached directory listing can hide an imported asset. Ambiguous case-folded direct lookup is rejected.
+- Blue menu transitions are now handled in the existing transition substate instead of two successive outgoing effects. Story uses vertical panels; other menu routes use horizontal bands, with a matching destination reveal, old script hooks, low-quality/vanilla fallback, and no new shader dependency.
+- Updated production-code regression harnesses: test_compat.py, test_codename_full_layout.py, test_foundation_visual_math.py. These are added assertions, not a claim of passing Haxe execution or rendered gameplay.
+
+Native builds remain blocked; full real-mod compatibility remains partial and unverified. No release or merge. This commit skips automatic CI to avoid the known failed build environment.

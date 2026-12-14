@@ -36,6 +36,10 @@ class MusicBeatState extends BaseMusicBeatState
 	public static inline var Function_Continue:Int = 0;
 	public static inline var Function_Stop:Int = 1;
 
+	// Stored on the actual destination, not a global pending flag. A mod
+	// redirect or cancelled transition cannot leak a reveal into another state.
+	var menuRevealStyle:String;
+
 	public static inline function stateScriptOverridesEnabled():Bool
 		return ClientPrefs.data.useScriptableCustomStates;
 
@@ -85,6 +89,8 @@ class MusicBeatState extends BaseMusicBeatState
 
 	override function create() {
 		var skip:Bool = FlxTransitionableState.skipNextTransOut;
+		var reveal = menuRevealStyle;
+		menuRevealStyle = null;
 		#if MODS_ALLOWED Mods.updatedOnState = false; #end
 
 		if(!_psychCameraInitialized) initPsychCamera();
@@ -108,7 +114,7 @@ class MusicBeatState extends BaseMusicBeatState
 			
 			// Only use default transition if scripts didn't stop it
 			if(!LuaUtils.isStop(globalResult)) {
-				openSubState(new CustomFadeTransition(0.7, true));
+				openSubState(new CustomFadeTransition(0.7, true, reveal));
 			}
 		}
 		FlxTransitionableState.skipNextTransOut = false;
@@ -250,12 +256,24 @@ class MusicBeatState extends BaseMusicBeatState
 			return;
 		}
 		
-		FlxG.state.openSubState(new CustomFadeTransition(0.7, false));
+		var menuStyle:String = null;
+		if (!isReset && !ClientPrefs.data.lowQuality && !ClientPrefs.data.vanillaTransition
+			&& !backend.codename.CodenameCompat.active
+			&& (Std.isOfType(FlxG.state, states.MainMenuState) || Std.isOfType(nextState, states.MainMenuState)))
+		{
+			menuStyle = (Std.isOfType(FlxG.state, states.StoryMenuState) || Std.isOfType(nextState, states.StoryMenuState)) ? 'story' : 'blue';
+			// A matched reveal requires a MusicBeatState destination.
+			if (!Std.isOfType(nextState, MusicBeatState)) menuStyle = null;
+		}
+		FlxG.state.openSubState(new CustomFadeTransition(0.7, false, menuStyle));
 		if(nextState == FlxG.state) {
 			var resetFn = _makeCurrentStateReset();
 			CustomFadeTransition.finishCallback = function() FlxG.switchState(resetFn);
 		} else {
-			CustomFadeTransition.finishCallback = function() FlxG.switchState(nextState);
+			CustomFadeTransition.finishCallback = function() {
+				if(menuStyle != null) (cast nextState:MusicBeatState).menuRevealStyle = menuStyle;
+				FlxG.switchState(nextState);
+			};
 		}
 	}
 

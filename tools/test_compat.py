@@ -97,6 +97,14 @@ class LegacyTests {
   check(old.notes[0].sectionNotes[1][3]=='Hey!','Numeric note type');
   check(old.notes[1].sectionNotes[0][3]=='','Unknown numeric note type safely defaults');
   check(old.notes[1].sectionNotes.length==1,'Embedded events removed from note list');
+  var historical:Dynamic=haxe.Json.parse('{"notes":[{"mustHitSection":false,"sectionBeats":0,"lengthInSteps":8,"sectionNotes":[[1,0,0,true],[2,4,0,false],[3,8,0,2],[4,9,0,true],[5,10,0,{}]]}]}');
+  Song.convert(historical);
+  var hn=historical.notes[0].sectionNotes;
+  check(historical.notes[0].sectionBeats==2,'invalid beat count falls back to historical step count');
+  check(hn[0][3]=='Alt Animation' && hn[1][3]=='','old Boolean note types');
+  check(hn[2][1]==8 && hn[2][3]=='Hey!','GF lane stays absolute and numeric type converts');
+  check(hn[3][1]==9 && hn[3][3]=='Alt Animation','GF lane Boolean type converts');
+  check(hn[4][3]=='','malformed note type falls back without a dynamic comparison');
   check(old.events.length==1 && old.events[0][0]==1001.5,'Legacy embedded event time');
   check(old.events[0][1][0][0]=='Hey!','Legacy event name');
   var modern:Dynamic=haxe.Json.parse('{"song":"x","format":"psych_v1","bpm":100,"speed":1,"needsVoices":true,"player1":"bf","player2":"dad","gfVersion":"gf","events":[],"notes":[{"sectionBeats":4,"mustHitSection":false,"sectionNotes":[[1.25,0,0,""]]}]}');

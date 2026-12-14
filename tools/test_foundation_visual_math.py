@@ -39,6 +39,12 @@ class FoundationVisualTests {
             check(near(M.wipeOffset(i,1,1280),0), "band covers screen");
         }
         check(!M.wipeComplete(0.38) && M.wipeComplete(0.4), "wait for final band");
+        for (i in 0...M.BAND_COUNT) {
+            var extent = i%2==0 ? 1280 : 720;
+            check(near(M.menuBandOffset(i,M.wipeDuration(),extent,false),0),"cover fully opaque");
+            check(near(M.menuBandOffset(i,0,extent,true),0),"reveal starts exactly at cover");
+            check(near(M.menuBandOffset(i,M.wipeDuration(),extent,true),M.wipeOffset(i,0,extent)),"reveal fully offscreen");
+        }
         Sys.println("PASS: "+count+" foundation display math checks");
     }
 }

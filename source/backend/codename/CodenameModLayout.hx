@@ -19,15 +19,19 @@ class CodenameModLayout
  {
   if(!directory(root)) return false;
   var assets=assetRoot(root);
-  if(FileSystem.exists(assets+'/data/config/modpack.ini')) return true;
-  for(song in CodenameModAssets.entries(assets+'/songs'))
-   for(file in CodenameModAssets.entries(assets+'/songs/'+song+'/charts'))
-    if(Path.extension(file).toLowerCase()=='json' && !directory(assets+'/songs/'+song+'/charts/'+file)
-     && !['events','meta'].contains(Path.withoutExtension(file).toLowerCase())) return true;
+  var own=[assets];
+  var config=CodenameModAssets.find('data/config/modpack.ini',own);
+  if(config!=null && !directory(config)) return true;
+  for(song in CodenameModAssets.folders('songs',own))
+   for(file in CodenameModAssets.files('songs/'+song+'/charts','json',own))
+    if(!['events','meta'].contains(Path.withoutExtension(Path.withoutDirectory(file)).toLowerCase())) return true;
   for(folder in ['data/characters','data/stages'])
-   for(file in CodenameModAssets.entries(assets+'/'+folder))
-    if(Path.extension(file).toLowerCase()=='xml' && !directory(assets+'/'+folder+'/'+file)) return true;
-  if(directory(assets+'/data/global') || directory(assets+'/data/states') || FileSystem.exists(assets+'/data/global.hx')) return true;
+   if(CodenameModAssets.files(folder,'xml',own).length>0) return true;
+  for(folder in ['data/global','data/states']) {
+   var path=CodenameModAssets.find(folder,own);
+   if(path!=null && directory(path)) return true;
+  }
+  if(CodenameModAssets.script('data/global',own)!=null) return true;
   for(name in ['mod.json','pack.json']) try {
    var path=root+'/'+name;
    if(FileSystem.exists(path)) {

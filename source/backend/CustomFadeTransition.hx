@@ -6,6 +6,7 @@ import flixel.tweens.FlxTween;
 import flixel.tweens.FlxEase;
 import flixel.util.FlxGradient;
 import objects.SereinLoadingView;
+import backend.ui.FoundationVisualMath;
 
 /** Serein's blue fade/slide transition. The optional vanilla wipe keeps its
  * original setting; both paths share one callback and one owned camera. */
@@ -24,6 +25,9 @@ class CustomFadeTransition extends MusicBeatSubstate
     var tween:FlxTween;
     var gradient:FlxSprite;
     var cover:FlxSprite;
+    var menuStyle:String;
+    var menuBands:Array<FlxSprite> = [];
+    var menuElapsed:Float = 0;
 
     public static function initCustomTransitionScript():Void {}
 
@@ -43,11 +47,12 @@ class CustomFadeTransition extends MusicBeatSubstate
         }
     }
 
-    public function new(duration:Float = 0.5, isTransIn:Bool)
+    public function new(duration:Float = 0.5, isTransIn:Bool, ?menuStyle:String)
     {
         if (currentTransition != null) cancelCurrentTransition();
         this.duration = Math.max(0.01, duration);
         this.isTransIn = isTransIn;
+        this.menuStyle = menuStyle;
         super();
         currentTransition = this;
         isTransitioning = true;
@@ -61,7 +66,28 @@ class CustomFadeTransition extends MusicBeatSubstate
         ownedCamera.bgColor = 0;
         FlxG.cameras.add(ownedCamera, false);
         cameras = [ownedCamera];
-        if (ClientPrefs.data.vanillaTransition)
+        if (menuStyle != null && !ClientPrefs.data.lowQuality && !ClientPrefs.data.vanillaTransition)
+        {
+            // Story uses vertical panels, the other menus horizontal bands.
+            // These are scaled solid sprites, so no custom shader or large
+            // intermediate render target is necessary.
+            var vertical = menuStyle == 'story';
+            var cross = vertical ? FlxG.width : FlxG.height;
+            var band = Std.int(Math.ceil(cross / FoundationVisualMath.BAND_COUNT));
+            for (i in 0...FoundationVisualMath.BAND_COUNT)
+            {
+                var sprite = new FlxSprite().makeGraphic(1, 1, i % 2 == 0 ? 0xFF163158 : 0xFF0E1D3B);
+                sprite.setGraphicSize(vertical ? band + 1 : FlxG.width, vertical ? FlxG.height : band + 1);
+                sprite.updateHitbox();
+                sprite.scrollFactor.set();
+                sprite.antialiasing = false;
+                menuBands.push(sprite);
+                add(sprite);
+            }
+            positionMenuBands();
+            objects.GlobalLoadingOverlay.hide(true);
+        }
+        else if (ClientPrefs.data.vanillaTransition)
         {
             gradient = FlxGradient.createGradientFlxSprite(FlxG.width, FlxG.height,
                 isTransIn ? [0x00000000, 0xFF000000] : [0xFF000000, 0x00000000]);
@@ -83,10 +109,31 @@ class CustomFadeTransition extends MusicBeatSubstate
         }
     }
 
+    function positionMenuBands():Void
+    {
+        var vertical = menuStyle == 'story';
+        var cross = vertical ? FlxG.width : FlxG.height;
+        var band = Math.ceil(cross / FoundationVisualMath.BAND_COUNT);
+        var extent = vertical ? FlxG.height : FlxG.width;
+        for (i in 0...menuBands.length)
+        {
+            var offset = FoundationVisualMath.menuBandOffset(i, menuElapsed, extent, isTransIn);
+            menuBands[i].setPosition(vertical ? i * band : offset, vertical ? offset : i * band);
+        }
+    }
+
     override function update(elapsed:Float):Void
     {
         super.update(elapsed);
-        if (closed || cancelled || gradient == null) return;
+        if (closed || cancelled) return;
+        if (menuBands.length > 0)
+        {
+            menuElapsed += Math.max(0, elapsed);
+            positionMenuBands();
+            if (FoundationVisualMath.wipeComplete(menuElapsed)) complete();
+            return;
+        }
+        if (gradient == null) return;
         var target = gradient.height + 50;
         gradient.y += (FlxG.height + target) * elapsed / duration;
         cover.y = isTransIn ? gradient.y + gradient.height : gradient.y - cover.height;

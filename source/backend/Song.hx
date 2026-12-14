@@ -150,7 +150,7 @@ class Song
 		for (section in sectionsData)
 		{
 			var beats:Null<Float> = cast section.sectionBeats;
-			if (beats == null || Math.isNaN(beats))
+			if (beats == null || !Math.isFinite(beats) || beats <= 0)
 			{
 				var legacySteps:Null<Float> = Reflect.field(section, 'lengthInSteps');
 				section.sectionBeats = legacySteps != null && Math.isFinite(legacySteps) && legacySteps > 0 ? legacySteps / 4 : 4;
@@ -159,12 +159,22 @@ class Song
 
 			for (note in section.sectionNotes)
 			{
-				if(note[1]>=8) continue; // Independent GF columns are absolute, even in legacy charts.
-				var gottaHitNote:Bool = (note[1] < 4) ? section.mustHitSection : !section.mustHitSection;
-				note[1] = (note[1] % 4) + (gottaHitNote ? 0 : 4);
+				// Independent GF columns are already absolute, but their note types
+				// still need the same legacy conversion as the other columns.
+				if(note[1] < 8)
+				{
+					var gottaHitNote:Bool = (note[1] < 4) ? section.mustHitSection : !section.mustHitSection;
+					note[1] = (note[1] % 4) + (gottaHitNote ? 0 : 4);
+				}
 
-				if(!Std.isOfType(note[3], String))
-					note[3] = note[3] != null && note[3] >= 0 && note[3] < Note.defaultNoteTypes.length ? Note.defaultNoteTypes[Std.int(note[3])] : ''; //compatibility with Week 7 and 0.1-0.3 psych charts
+				var kind:Dynamic = note[3];
+				if(Std.isOfType(kind, Bool))
+					note[3] = kind == true ? 'Alt Animation' : '';
+				else if(!Std.isOfType(kind, String))
+				{
+					var index = Std.isOfType(kind, Int) || Std.isOfType(kind, Float) ? Std.int(kind) : -1;
+					note[3] = index >= 0 && index < Note.defaultNoteTypes.length ? Note.defaultNoteTypes[index] : '';
+				}
 			}
 		}
 	}

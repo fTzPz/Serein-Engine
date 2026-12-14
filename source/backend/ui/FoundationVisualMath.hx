@@ -34,6 +34,14 @@ class FoundationVisualMath
         return (index % 2 == 0 ? -1 : 1) * width * Math.pow(1 - progress, 3);
     }
 
+    public static inline function wipeDuration():Float
+        return (BAND_COUNT - 1) * BAND_DELAY + BAND_DURATION;
+
     public static function wipeComplete(elapsed:Float):Bool
-        return elapsed >= (BAND_COUNT - 1) * BAND_DELAY + BAND_DURATION;
+        return elapsed >= wipeDuration();
+
+    // A covering wipe ends fully opaque. Its matching reveal starts at
+    // exactly that frame and plays the geometry in reverse.
+    public static function menuBandOffset(index:Int, elapsed:Float, size:Float, reveal:Bool):Float
+        return wipeOffset(index, reveal ? Math.max(0, wipeDuration() - elapsed) : elapsed, size);
 }

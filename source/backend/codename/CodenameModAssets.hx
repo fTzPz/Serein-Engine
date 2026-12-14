@@ -11,9 +11,8 @@ class CodenameModAssets
  public static final extensions = ['hx','hscript','hxc','hxs','hsc','hsx','pack'];
  public static var roots(default,null):Array<String> = [];
 
- static var directoryNames:Map<String,Array<String>>=[];
  public static function mount(root:String):Void {
-  directoryNames.clear();roots=layers(root);
+  roots=layers(root);
  }
 
  /** Resolve a mod without changing the running mod or executing its globals. */
@@ -50,7 +49,7 @@ class CodenameModAssets
   return key.startsWith('assets/') ? CodenameData.safePath(key.substr(7)) : key;
  }
 
- public static function clear():Void {roots=[];directoryNames.clear();}
+ public static function clear():Void {roots=[];}
 
  public static function entries(path:String):Array<String>
  {
@@ -65,27 +64,39 @@ class CodenameModAssets
   return order==0 ? Reflect.compare(a,b) : order;
  }
 
+ // Exact paths win; a folded match must be unique. Resolve each directory
+ // component, not only the filename. Avoid stale folder listings after import.
+ static function within(root:String,key:String):String
+ {
+  if(key=='') return CodenameModLayout.directory(root) ? root : null;
+  var current=root;
+  for(part in key.split('/')) {
+   if(!CodenameModLayout.directory(current)) return null;
+   var exact=current+'/'+part;
+   if(FileSystem.exists(exact)) {current=exact;continue;}
+   var matched:String=null;
+   for(name in entries(current)) if(name.toLowerCase()==part.toLowerCase()) {
+    if(matched!=null) return null;
+    matched=name;
+   }
+   if(matched==null) return null;
+   current+='/'+matched;
+  }
+  return FileSystem.exists(current) ? current : null;
+ }
+
+ static function folderIn(root:String,key:String):String
+ {
+  var path=within(root,key);
+  return path!=null && CodenameModLayout.directory(path) ? path : null;
+ }
+
  public static function find(key:String,?libraries:Array<String>):String
  {
   key=assetKey(key);
-  for(root in (libraries==null ? roots : libraries))
-  {
-   var file=root+'/'+key;
-   if(FileSystem.exists(file)) return file;
-   // Mods produced on Windows can contain mixed-case extensions (Hotfix's
-   // bg_.PNg). Resolve within each overlay before trying a lower-priority one.
-   var current=root;
-   for(part in key.split('/')) {
-    var exact=current+'/'+part;
-    if(FileSystem.exists(exact)) {current=exact;continue;}
-    var names=directoryNames.get(current);
-    if(names==null) {names=entries(current);directoryNames.set(current,names);}
-    var matched:String=null;
-    for(name in names) if(name.toLowerCase()==part.toLowerCase()) {matched=name;break;}
-    if(matched==null) {current=null;break;}
-    current+='/'+matched;
-   }
-   if(current!=null && FileSystem.exists(current)) return current;
+  for(root in (libraries==null ? roots : libraries)) {
+   var path=within(root,key);
+   if(path!=null) return path;
   }
   return null;
  }
@@ -104,7 +115,8 @@ class CodenameModAssets
   // physical filename so uppercase extensions also work on case-sensitive hosts.
   for(root in (libraries==null ? roots : libraries))
   {
-   var folder=directory=='' ? root : root+'/'+directory;
+   var folder=folderIn(root,directory);
+   if(folder==null) continue;
    var names=entries(folder);
    for(extension in order) for(name in names)
     if(Path.withoutExtension(name).toLowerCase()==stem.toLowerCase() && Path.extension(name).toLowerCase()==extension) {
@@ -120,8 +132,12 @@ class CodenameModAssets
  {
   folder=assetKey(folder);
   var names:Map<String,String>=[];
-  for(root in (libraries==null ? roots : libraries)) for(name in entries(root+'/'+folder))
-   if(FileSystem.isDirectory(root+'/'+folder+'/'+name) && !names.exists(name.toLowerCase())) names.set(name.toLowerCase(),name);
+  for(root in (libraries==null ? roots : libraries)) {
+   var physical=folderIn(root,folder);
+   if(physical==null) continue;
+   for(name in entries(physical))
+    if(FileSystem.isDirectory(physical+'/'+name) && !names.exists(name.toLowerCase())) names.set(name.toLowerCase(),name);
+  }
   var keys=[for(name in names.keys()) name];keys.sort(Reflect.compare);
   return [for(key in keys) names.get(key)];
  }
@@ -130,9 +146,13 @@ class CodenameModAssets
  {
   folder=assetKey(folder);extension=extension.toLowerCase();
   var names:Map<String,String>=[];
-  for(root in (libraries==null ? roots : libraries)) for(name in entries(root+'/'+folder))
-   if(Path.extension(name).toLowerCase()==extension && !FileSystem.isDirectory(root+'/'+folder+'/'+name) && !names.exists(name.toLowerCase()))
-    names.set(name.toLowerCase(),root+'/'+folder+'/'+name);
+  for(root in (libraries==null ? roots : libraries)) {
+   var physical=folderIn(root,folder);
+   if(physical==null) continue;
+   for(name in entries(physical))
+    if(Path.extension(name).toLowerCase()==extension && !FileSystem.isDirectory(physical+'/'+name) && !names.exists(name.toLowerCase()))
+     names.set(name.toLowerCase(),physical+'/'+name);
+  }
   var keys=[for(name in names.keys()) name];keys.sort(Reflect.compare);
   return [for(key in keys) names.get(key)];
  }
@@ -142,23 +162,26 @@ class CodenameModAssets
  {
   folder=assetKey(folder);
   var keys:Map<String,String>=[];
-  function visit(root:String,rel:String)
+  function visit(physical:String,rel:String)
   {
-   var names=entries(root+'/'+rel);
+   var names=entries(physical);
    names.sort(function(a,b) {
     var stem=compareNames(Path.withoutExtension(a),Path.withoutExtension(b));
     return stem!=0 ? stem : extensions.indexOf(Path.extension(a).toLowerCase())-extensions.indexOf(Path.extension(b).toLowerCase());
    });
    for(name in names)
    {
-    var key=rel+'/'+name, path=root+'/'+key;
-    if(FileSystem.isDirectory(path)) { if(recursive) visit(root,key); continue; }
+    var key=rel+'/'+name, path=physical+'/'+name;
+    if(FileSystem.isDirectory(path)) { if(recursive) visit(path,key); continue; }
     if(!extensions.contains(Path.extension(name).toLowerCase()) || name.startsWith('LIB_')) continue;
     var stem=Path.withoutExtension(key).toLowerCase();
     if(!keys.exists(stem)) keys.set(stem,path);
    }
   }
-  for(root in roots) visit(root,folder);
+  for(root in roots) {
+   var physical=folderIn(root,folder);
+   if(physical!=null) visit(physical,folder);
+  }
   var names=[for(k in keys.keys()) k];
   names.sort((a,b)->Reflect.compare(a.toLowerCase(),b.toLowerCase()));
   return [for(k in names) keys.get(k)];
