@@ -1,6 +1,7 @@
 package objects;
 
 import flixel.math.FlxRect;
+import backend.ui.FoundationVisualMath;
 
 class Bar extends FlxSpriteGroup
 {
@@ -82,7 +83,7 @@ class Bar extends FlxSpriteGroup
 
 		// Interpolación suave si está habilitada
 		if(ClientPrefs.data.smoothHealthBar) {
-			smoothPercent = FlxMath.lerp(smoothPercent, percent, 1 - Math.pow(0.9, Math.max(0, elapsed) * 60));
+			smoothPercent = FoundationVisualMath.smooth(smoothPercent, percent, elapsed);
 			updateBarSmooth();
 		}
 
@@ -135,8 +136,8 @@ class Bar extends FlxSpriteGroup
 		if(Std.isOfType(raw, Float) || Std.isOfType(raw, Int))
 		{
 			var value:Float = raw;
-			if(Math.isFinite(value) && bounds.max > bounds.min)
-				percent = FlxMath.remapToRange(FlxMath.bound(value, bounds.min, bounds.max), bounds.min, bounds.max, 0, 100);
+			var next = FoundationVisualMath.percent(value, bounds.min, bounds.max);
+			if(next != null) percent = next;
 		}
 		if(parentTracksPosition)
 		{
@@ -158,7 +159,7 @@ class Bar extends FlxSpriteGroup
 	function renderPercent(value:Float):Float
 	{
 		var bounded = FlxMath.bound(value, 0, 100);
-		return useLegacyDivisions ? Math.floor(bounded / 100 * numDivisions + 0.0000001) * 100 / numDivisions : bounded;
+		return useLegacyDivisions ? FoundationVisualMath.dividedPercent(bounded, numDivisions) : bounded;
 	}
 
 	public function setBounds(min:Float, max:Float)

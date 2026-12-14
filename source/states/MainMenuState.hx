@@ -1,6 +1,7 @@
 package states;
 
 import flixel.graphics.frames.FlxAtlasFrames;
+import backend.ui.FoundationVisualMath;
 
 // SEREIN_BLUE_MENU_V1
 class MainMenuState extends MusicBeatState
@@ -155,8 +156,8 @@ class MainMenuState extends MusicBeatState
     {
         wipeTime = 0;
         wipeActive = true;
-        var bandHeight = Std.int(Math.ceil(FlxG.height / 6));
-        for (i in 0...6)
+        var bandHeight = Std.int(Math.ceil(FlxG.height / FoundationVisualMath.BAND_COUNT));
+        for (i in 0...FoundationVisualMath.BAND_COUNT)
         {
             var strip = solid(0, i * bandHeight, FlxG.width, bandHeight + 1,
                 i % 2 == 0 ? 0xFF163158 : 0xFF0E1D3B);
@@ -170,11 +171,9 @@ class MainMenuState extends MusicBeatState
         wipeTime += Math.max(0, elapsed);
         for (i in 0...menuWipe.length)
         {
-            var progress = FlxMath.bound((wipeTime - i * 0.025) / 0.26, 0, 1);
-            var remaining = Math.pow(1 - progress, 3);
-            menuWipe[i].x = (i % 2 == 0 ? -1 : 1) * FlxG.width * remaining;
+            menuWipe[i].x = FoundationVisualMath.wipeOffset(i, wipeTime, FlxG.width);
         }
-        if (wipeTime >= 0.385)
+        if (FoundationVisualMath.wipeComplete(wipeTime))
         {
             wipeActive = false;
             finishChoice();
