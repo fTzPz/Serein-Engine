@@ -16,6 +16,9 @@ CASES={
  'comments':HEADER+'/* vec2 fake=coord; */\nvoid main(){// float ignored=0;\ngl_FragColor=vec4(coord,0.0,1.0);}',
  'integer-vector':HEADER+'uniform ivec2 dims; void main(){vec2 uv=coord/dims;float r=mod(coord.x,dims.x);gl_FragColor=vec4(uv,r,1.0);}',
  'integer-swizzle':HEADER+'uniform ivec2 dims; void main(){vec2 uv=coord/dims.xy;float r=coord.x/dims.y;int index=dims.x-1;gl_FragColor=vec4(uv,r+float(index),1.0);}',
+ 'texture-2d':HEADER+'uniform sampler2D bitmap; void main(){gl_FragColor=texture(bitmap,coord);}',
+ 'texture-cube':HEADER+'uniform samplerCube sky; void main(){gl_FragColor=texture(sky,vec3(coord,1.0));}',
+ 'texture-authored':HEADER+'vec4 texture(float x,vec2 y){return vec4(x,y,1.0);} void main(){gl_FragColor=texture(1.0,coord);}',
  'authored-mod-overload':HEADER+'float mod(float a,int b){return a+float(b);}void main(){gl_FragColor=vec4(mod(0.25,2));}',
 }
 HX=r'''import mobile.backend.MobileShader as M;class MobileShaderTests {static function main():Void {var args=Sys.args(),out=args.shift();for(file in args)sys.io.File.saveContent(out+'/'+haxe.io.Path.withoutDirectory(file),M.program(sys.io.File.getContent(file),true));}}'''
@@ -40,6 +43,9 @@ def main():
   assert 'const float fixedSize=2.0;' in (out/'constant.frag').read_text()
   vector=(out/'integer-vector.frag').read_text();assert 'coord/vec2(dims)' in vector and 'mod(coord.x,float(dims.x))' in vector
   swizzle=(out/'integer-swizzle.frag').read_text();assert 'coord/vec2(dims.xy)' in swizzle and 'coord.x/float(dims.y)' in swizzle and 'int index=dims.x-1;' in swizzle
+  assert 'texture2D(bitmap,coord)' in (out/'texture-2d.frag').read_text()
+  assert 'textureCube(sky,vec3(coord,1.0))' in (out/'texture-cube.frag').read_text()
+  assert 'texture(1.0,coord)' in (out/'texture-authored.frag').read_text()
   assert 'mod(0.25,2)' in (out/'authored-mod-overload.frag').read_text()
   print(f'PASS: {len(CASES)} actual GLES compilation regressions; integer indexes, vector widths, authored overloads and constants preserved')
 if __name__=='__main__':main()

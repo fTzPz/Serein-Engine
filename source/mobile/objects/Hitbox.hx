@@ -65,6 +65,7 @@ class Hitbox extends MobileInputManager implements IMobileControls
                 ClientPrefs.data.hitboxStyle,
                 Std.int(rect.width),Std.int(rect.height),i));
             setup(button);
+            button.repeatTouchPresses = !preview;
             if ((arrows || ClientPrefs.data.hitboxMode == 'Arrows') && ClientPrefs.data.hitboxStyle != 'Arrows') {
                 var marker = new FlxText(0,0,rect.width,['<','v','^','>'][i],Std.int(rect.height*0.4));
                 marker.setFormat(Paths.font('vcr.ttf'),Std.int(rect.height*0.4),FlxColor.WHITE,CENTER);

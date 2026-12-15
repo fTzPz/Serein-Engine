@@ -185,6 +185,9 @@ class Controls
 			#end;
 	}
 
+	/** Controller polling must not replay a touch callback as a second tap. */
+	public function gamepadNoteJustPressed(key:String):Bool return _myGamepadJustPressed(gamepadBinds[key]);
+
 	public var controllerMode:Bool = false;
 	private function _myGamepadJustPressed(keys:Array<FlxGamepadInputID>):Bool
 	{

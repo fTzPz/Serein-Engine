@@ -5889,7 +5889,7 @@ class PlayState extends MusicBeatState
 
 		var buttonCode:Int = (button.IDs[0].toString().startsWith('NOTE')) ? button.IDs[0] : button.IDs[1];
 		callOnScripts('onButtonPressPre', [buttonCode]);
-		if (button.justPressed) keyPressed(buttonCode);
+		if (button.justPressed || button.repeatTouchPresses) keyPressed(buttonCode);
 		callOnScripts('onButtonPress', [buttonCode]);
 	}
 
@@ -5960,7 +5960,11 @@ class PlayState extends MusicBeatState
 		// TO DO: Find a better way to handle controller inputs, this should work for now
 		if(controls.controllerMode && anyPressed)
 			for (i in 0...inputPressStates.length)
-				if(inputPressStates[i] && strumsBlocked[i] != true)
+				if(inputPressStates[i] && strumsBlocked[i] != true
+					#if mobile
+					&& controls.gamepadNoteJustPressed(keysArray[i])
+					#end
+				)
 					keyPressed(i);
 
 		// Opponent Mode: Check the correct character's stunned state

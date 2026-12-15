@@ -134,5 +134,35 @@ class GlslCompat
   for(p in starts){var r=replacements.get(p);source=source.substr(0,p)+r.text+source.substr(r.end);}
   return source;
  }
- public static function prepare(source:String):String return source==null ? null : scalars(globals(source));
+ /** Translate only unambiguous calls on known, non-array uniform samplers.
+  * Leave modern GLSL, user overloads, macros and unknown types untouched. */
+ public static function legacyTextureCalls(source:String):String {
+  if(source==null) return null;
+  var clean=masked(source);
+  var version=~/^[ \t]*#version[ \t]+(\d+)/m;
+  if(version.match(clean) && Std.parseInt(version.matched(1))>=140) return source;
+  if(~/^[ \t]*#define[ \t]+texture\b/m.match(clean)
+    || ~/\b(?:void|float|int|bool|[biu]?vec[234]|mat[234])\s+texture\s*\(/.match(clean)) return source;
+  var samplerTypes:Map<String,String>=[];
+  ~/\buniform\s+(?:(?:lowp|mediump|highp)\s+)?(sampler2D|samplerCube)\s+(\w+)\s*;/g.map(clean,r->{
+   samplerTypes.set(r.matched(2),r.matched(1)=='sampler2D'?'texture2D':'textureCube');
+   return r.matched(0);
+  });
+  var replacements:Array<{start:Int,text:String}>=[];
+  ~/\btexture\s*\(\s*(\w+)\s*,/g.map(clean,r->{
+   var pos=r.matchedPos().pos,name=r.matched(1);
+   // Never rewrite preprocessor lines; leave locally shadowed samplers to GLSL.
+   var lineStart=clean.lastIndexOf('\n',pos)+1;
+   var local=new EReg('\\b(?:sampler\\w+|float|int|bool|[biu]?vec[234]|mat[234])\\s+'+name+'\\s*(?:[,)=;\\[])','g');
+   var declarations=0;
+   local.map(clean,m->{declarations++;return m.matched(0);});
+   if(samplerTypes.exists(name) && declarations==1 && !clean.substr(lineStart,pos-lineStart).trim().startsWith('#'))
+    replacements.push({start:pos,text:samplerTypes.get(name)});
+   return r.matched(0);
+  });
+  replacements.sort((a,b)->b.start-a.start);
+  for(r in replacements) source=source.substr(0,r.start)+r.text+source.substr(r.start+7);
+  return source;
+ }
+ public static function prepare(source:String):String return source==null ? null : scalars(globals(legacyTextureCalls(source)));
 }

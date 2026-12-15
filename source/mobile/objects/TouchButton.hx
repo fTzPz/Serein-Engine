@@ -1,6 +1,7 @@
 package mobile.objects;
 
 import flixel.input.FlxInput;
+import mobile.input.LaneTouchTracker;
 import flixel.input.FlxPointer;
 import flixel.input.IFlxInput;
 import flixel.util.FlxDestroyUtil.IFlxDestroyable;
@@ -96,6 +97,9 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 
 	/** Keep rhythm controls pressed until the last finger leaves their bounds. */
 	public var holdWhileTouched:Bool = false;
+	/** Rhythm lanes only: another finger can tap while the lane remains held. */
+	public var repeatTouchPresses:Bool = false;
+	var laneTouches = new LaneTouchTracker();
 	var cancelledTouchIds:Array<Int> = [];
 
 	/**
@@ -311,6 +315,8 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	{
 		var held = false;
 		var releasedInside = false;
+		var current:Array<Int> = [];
+		var fresh:Array<Int> = [];
 		for (touch in FlxG.touches.list)
 		{
 			var id = touch.touchPointID;
@@ -326,14 +332,29 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 				if (inputAllowed != null && !inputAllowed(touch.getScreenPosition(camera, _point))) continue;
 				if (!overlapsPoint(touch.getWorldPosition(camera, _point), true, camera)) continue;
 				held = held || touch.pressed;
+				if(repeatTouchPresses && touch.pressed) {
+					current.push(id);
+					if(touch.justPressed) fresh.push(id);
+				}
 				releasedInside = releasedInside || touch.justReleased;
 				break;
 			}
 		}
 
+		var entries = repeatTouchPresses ? laneTouches.update(current, fresh) : 0;
 		if (held && !input.pressed)
+		{
 			onDownHandler();
-		else if (!held && input.pressed)
+			if(repeatTouchPresses && entries > 0) entries--;
+		}
+		// Additional pointer entries are taps, not artificial release/press
+		// cycles. Keep the aggregate hold active until the last finger leaves.
+		if(repeatTouchPresses && held && input.pressed)
+			for(i in 0...entries) {
+				if(!exists || !active || !visible || !input.pressed) break;
+				onDown.fire();
+			}
+		if (!held && input.pressed)
 		{
 			if (releasedInside) onUpHandler();
 			else onOutHandler();
@@ -343,6 +364,7 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	/** Clear a held gesture when a modal screen takes ownership of input. */
 	public function cancelPress():Void
 	{
+		laneTouches.clear();
 		if (holdWhileTouched)
 		{
 			cancelledTouchIds.resize(0);
