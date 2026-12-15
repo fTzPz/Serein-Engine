@@ -51,6 +51,17 @@ class ShadowTests {
  static function main():Void {
   var old:Dynamic={image:"characters/BOYFRIEND",scale:1};var off=Data.read(old);
   check(!off.enabled,"existing characters do not gain shadows automatically");
+  check(off.reflection==false && Data.opacity(off)==0.35,"legacy silhouette defaults remain unchanged");
+  var colored=Data.read({shadow:true,shadow_reflection:true,shadow_alpha:0.65});
+  check(colored.reflection==true,"reflection mode is opt-in");
+  close(Data.opacity(colored),0.65,"custom opacity reads");
+  var saved:Dynamic={};Data.write(saved,colored);
+  var reopened=Data.read(haxe.Json.parse(haxe.Json.stringify(saved)));
+  check(reopened.reflection==true,"reflection mode survives save/reload");
+  close(Data.opacity(reopened),0.65,"opacity survives save/reload");
+  check(Data.opacity(Data.read({shadow_alpha:2}))==1 && Data.opacity(Data.read({shadow_alpha:-1}))==0,"opacity is bounded");
+  close(Data.opacity(Data.read({shadow_alpha:"NaN"})),0.35,"invalid opacity falls back");
+  check(!Data.read({shadow_reflection:true}).enabled,"color flag does not enable effects on existing characters");
   check(off.offset[0]==5 && off.offset[1]==240 && off.scale[1]==0.4 && off.skew[0]==50,"new editor controls match photo values");
   off.scale[0]=3;check(Data.defaults().scale[0]==1,"defaults never share mutable arrays");
   var raw:Dynamic={shadow:true,shadow_flip_x:true,shadow_flip_y:true,shadow_offset:[5,240],shadow_scale:[1,0.4],shadow_skew:[50,0]};
@@ -84,6 +95,13 @@ class ShadowTests {
   shadow.draw();check(camera.count==1 && sameTexture(camera.lastFrame,owner.frame),"real Flixel draw sends current texture region to the camera");
   check(camera.lastMatrix.c!=0 && camera.lastMatrix.d<0,"draw matrix contains skew and vertical reflection");
   check(camera.lastTint.redMultiplier==0 && camera.lastTint.greenMultiplier==0 && camera.lastTint.blueMultiplier==0,"silhouette draw zeros RGB channels");
+  settings.reflection=true;settings.opacity=0.65;
+  owner.color=0xFF80C0FF;shadow.syncFrom(owner,settings);shadow.draw();
+  check(shadow.color==owner.color && shadow.frame==owner.frame,"color reflection uses the current tinted frame");
+  close(shadow.alpha,0.52,"reflection opacity follows source opacity");
+  check(camera.lastTint.redMultiplier>0 && camera.lastTint.greenMultiplier>0 && camera.lastTint.blueMultiplier>0,"reflection keeps nonzero RGB");
+  settings.reflection=false;settings.opacity=0.35;owner.color=0xFFFFFFFF;
+  shadow.syncFrom(owner,settings);check(shadow.color==0xFF000000,"switching back restores silhouette");
   owner.animation.frameIndex=1;shadow.syncFrom(owner,settings);shadow.draw();
   check(shadow.frame==owner.frame && sameTexture(camera.lastFrame,owner.frames.frames[1]),"frame stepping changes shadow immediately");
   owner.x=250;owner.flipX=false;shadow.syncFrom(owner,settings);
@@ -131,6 +149,13 @@ class ShadowTests {
   check(atlas.anim.metadata.skipFilters==oldFilters,"Animate shadow restores filter state");
   draws=camera.count;atlas.draw();check(camera.count>draws,"normal Animate character still draws after its shadow");
   check(camera.lastTint.redMultiplier!=0 && camera.lastTint.alphaMultiplier>0.28,"normal atlas tint and opacity survive shadow projection");
+  settings.reflection=true;settings.opacity=0.65;
+  draws=camera.count;atlas.drawShadow(settings);
+  check(camera.count>draws,"same live Animate instance draws a color reflection");
+  check(camera.lastTint.redMultiplier>0 && camera.lastTint.greenMultiplier>0 && camera.lastTint.blueMultiplier>0,"Animate reflection keeps RGB");
+  close(camera.lastTint.alphaMultiplier,0.52,"Animate reflection uses configured opacity");
+  check(atlas.x==oldX && atlas.y==oldY && atlas.anim.curFrame==frame,"reflection preserves original animation time");
+  settings.reflection=false;settings.opacity=0.35;
   camera.fail=true;var threw=false;try atlas.drawShadow(settings) catch(e:Dynamic) {threw=e=="fixture render failure";}
   camera.fail=false;check(threw,"Animate draw error is propagated");
   check(atlas.x==oldX && atlas.y==oldY && atlas.anim.curFrame==frame && atlas.anim.metadata.skipFilters==oldFilters,"Animate render error also restores character state");

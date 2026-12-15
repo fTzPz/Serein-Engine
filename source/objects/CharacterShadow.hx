@@ -29,7 +29,10 @@ class CharacterShadow extends FlxSkewedSprite
   flipX = owner.flipX != settings.flipX;
   flipY = owner.flipY != settings.flipY;
   angle = owner.angle;
-  alpha = owner.alpha * CharacterShadowData.ALPHA;
+  // Full color reuses the actual texture frame and its ordinary sprite tint.
+  // Never reuse the owner's transform object by reference.
+  color = settings.reflection == true ? owner.color : 0xFF000000;
+  alpha = owner.alpha * CharacterShadowData.opacity(settings);
   visible = owner.visible && settings.enabled;
   cameras = owner.cameras;
   scrollFactor.copyFrom(owner.scrollFactor);

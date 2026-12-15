@@ -34,7 +34,17 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 		shader = null;
 		anim.metadata.skipFilters = true;
 		_flashRect.setEmpty();
-		var tint = new ColorTransform(0, 0, 0, alpha * CharacterShadowData.ALPHA);
+		var opacity = CharacterShadowData.opacity(settings);
+		var tint = new ColorTransform(0, 0, 0, alpha * opacity);
+		if(settings.reflection == true)
+		{
+			// Use a separate transform: the regular atlas draw must retain its tint.
+			var base = colorTransform;
+			tint = base == null ? new ColorTransform(1, 1, 1, alpha * opacity)
+				: new ColorTransform(base.redMultiplier, base.greenMultiplier, base.blueMultiplier,
+					base.alphaMultiplier * opacity, base.redOffset, base.greenOffset, base.blueOffset,
+					base.alphaOffset * opacity);
+		}
 		var error:Dynamic = null;
 		var failed = false;
 		try parseElement(anim.curInstance, projection, tint, null, cameras, scrollFactor) catch(e:Dynamic) {error = e; failed = true;}

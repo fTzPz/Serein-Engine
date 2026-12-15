@@ -7,6 +7,8 @@ typedef CharacterShadowSettings = {
  var offset:Array<Float>;
  var scale:Array<Float>;
  var skew:Array<Float>;
+ @:optional var reflection:Bool;
+ @:optional var opacity:Float;
 }
 
 /** Optional character JSON fields; old characters keep their original rendering. */
@@ -16,7 +18,7 @@ class CharacterShadowData
 
  public static function defaults():CharacterShadowSettings
  {
-  return {enabled:false, flipX:true, flipY:true, offset:[5,240], scale:[1,0.4], skew:[50,0]};
+  return {enabled:false, flipX:true, flipY:true, offset:[5,240], scale:[1,0.4], skew:[50,0], reflection:false, opacity:ALPHA};
  }
 
  public static function read(json:Dynamic):CharacterShadowSettings
@@ -24,6 +26,8 @@ class CharacterShadowData
   var settings = defaults();
   if (json == null) return settings;
   settings.enabled = json.shadow == true;
+  settings.reflection = json.shadow_reflection == true;
+  settings.opacity = scalar(json.shadow_alpha, ALPHA, 0, 1);
   if (json.shadow_flip_x != null) settings.flipX = json.shadow_flip_x == true;
   if (json.shadow_flip_y != null) settings.flipY = json.shadow_flip_y == true;
   settings.offset = pair(json.shadow_offset, settings.offset, -9000, 9000);
@@ -31,6 +35,18 @@ class CharacterShadowData
   // tan(90 degrees) is singular, so the editor and file loader use the same range.
   settings.skew = pair(json.shadow_skew, settings.skew, -89, 89);
   return settings;
+ }
+
+ // Also validate script-driven opacity at draw time; older settings may omit it.
+ public static function opacity(settings:CharacterShadowSettings):Float
+  return scalar(settings.opacity, ALPHA, 0, 1);
+
+ static function scalar(value:Dynamic, fallback:Float, min:Float, max:Float):Float
+ {
+  if(value == null) return fallback;
+  var n = Std.parseFloat(Std.string(value));
+  if(!Math.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
  }
 
  static function pair(value:Dynamic, fallback:Array<Float>, min:Float, max:Float):Array<Float>
@@ -46,6 +62,8 @@ class CharacterShadowData
  public static function write(json:Dynamic, settings:CharacterShadowSettings):Void
  {
   json.shadow = settings.enabled;
+  json.shadow_reflection = settings.reflection == true;
+  json.shadow_alpha = opacity(settings);
   json.shadow_flip_x = settings.flipX;
   json.shadow_flip_y = settings.flipY;
   json.shadow_offset = settings.offset.copy();

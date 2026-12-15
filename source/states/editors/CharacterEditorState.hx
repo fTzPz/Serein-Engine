@@ -354,6 +354,9 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 	var shadowEnabled:PsychUICheckBox;
 	var shadowFlipX:PsychUICheckBox;
 	var shadowFlipY:PsychUICheckBox;
+	var shadowReflection:PsychUICheckBox;
+	var shadowOpacity:PsychUINumericStepper;
+	var reloadingShadow:Bool = false;
 	var shadowValues:Array<Array<PsychUINumericStepper>> = [];
 
 	function addShadowUI():Void {
@@ -361,9 +364,21 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		shadowEnabled = new PsychUICheckBox(15, 20, 'Enable shadow', 115);
 		shadowFlipX = new PsychUICheckBox(150, 20, 'Flip X', 68);
 		shadowFlipY = new PsychUICheckBox(235, 20, 'Flip Y', 68);
-		shadowEnabled.onClick = () -> character.shadowSettings.enabled = shadowEnabled.checked;
-		shadowFlipX.onClick = () -> character.shadowSettings.flipX = shadowFlipX.checked;
-		shadowFlipY.onClick = () -> character.shadowSettings.flipY = shadowFlipY.checked;
+		shadowEnabled.onClick = function() {
+			if(reloadingShadow) return;
+			character.shadowSettings.enabled = shadowEnabled.checked;
+			unsavedProgress = true;
+		};
+		shadowFlipX.onClick = function() {
+			if(reloadingShadow) return;
+			character.shadowSettings.flipX = shadowFlipX.checked;
+			unsavedProgress = true;
+		};
+		shadowFlipY.onClick = function() {
+			if(reloadingShadow) return;
+			character.shadowSettings.flipY = shadowFlipY.checked;
+			unsavedProgress = true;
+		};
 		for (box in [shadowEnabled, shadowFlipX, shadowFlipY]) menu.add(box);
 
 		var rows = [
@@ -378,6 +393,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			for (axis in 0...2) {
 				var control = new PsychUINumericStepper(15 + axis * 115, y + 20, row.step, 0, row.min, row.max, 2);
 				control.onValueChange = function() {
+					if(reloadingShadow) return;
 					var settings = character.shadowSettings;
 					var values = [settings.offset, settings.scale, settings.skew][rowIndex];
 					values[axis] = control.value;
@@ -388,18 +404,38 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			}
 			shadowValues.push(controls);
 		}
-		menu.add(new PsychUIButton(15, 240, 'Save Character', saveCharacter));
+		shadowReflection = new PsychUICheckBox(15, 230, 'Keep sprite colors', 150);
+		shadowReflection.onClick = function() {
+			if(reloadingShadow) return;
+			character.shadowSettings.reflection = shadowReflection.checked;
+			unsavedProgress = true;
+		};
+		menu.add(shadowReflection);
+		menu.add(new FlxText(15, 258, 145, 'Opacity (0 - 1)'));
+		shadowOpacity = new PsychUINumericStepper(15, 278, 0.05, 0.35, 0, 1, 2);
+		shadowOpacity.onValueChange = function() {
+			if(reloadingShadow) return;
+			character.shadowSettings.opacity = shadowOpacity.value;
+			unsavedProgress = true;
+		};
+		menu.add(shadowOpacity);
+		menu.add(new PsychUIButton(15, 320, 'Save Character', saveCharacter));
+		UI_characterbox.getTab('Shadow').text.text = 'Shadows';
 		reloadShadowOptions();
 	}
 
 	function reloadShadowOptions():Void {
-		if (shadowEnabled == null) return;
+		if (shadowEnabled == null || shadowReflection == null || shadowOpacity == null) return;
+		reloadingShadow = true;
 		var settings = character.shadowSettings;
 		shadowEnabled.checked = settings.enabled;
 		shadowFlipX.checked = settings.flipX;
 		shadowFlipY.checked = settings.flipY;
+		shadowReflection.checked = settings.reflection == true;
+		shadowOpacity.value = backend.CharacterShadowData.opacity(settings);
 		for (row => values in [settings.offset, settings.scale, settings.skew])
 			for (axis in 0...2) shadowValues[row][axis].value = values[axis];
+		reloadingShadow = false;
 	}
 
 	var ghostAlpha:Float = 0.6;

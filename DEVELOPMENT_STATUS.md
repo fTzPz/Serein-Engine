@@ -28,3 +28,8 @@ Next: validate the new script discovery in actual Psych mods and run the origina
 Native builds remain blocked; full real-mod compatibility remains partial and unverified. No release or merge. This commit skips automatic CI to avoid the known failed build environment.
 
 Additional loader fixes: the production FunkinLua constructor now calls its existing tested-in-isolation initialization helper, closes rejected Lua states, removes rejected entries from the host list, and exposes the actual initialization result. Named Lua loading respects the runtime profile and returns that result instead of unconditional success. Codename named scripts use exact or uniquely folded filenames as well as directories. The Lua harness now also checks the actual constructor wiring. Native/Haxe tests still require a usable toolchain.
+
+## Character projection checkpoint (2026-12-15)
+
+- Stage 10: initial opt-in color reflections and configurable opacity implemented for regular sprite frames and Animate atlas projections, using the existing shadow renderer. Character Editor controls and JSON round-trip support added; old character defaults remain unchanged. No original assets changed.
+- Added regression assertions to tools/test_character_shadow.py and documented the new fields in docs/CHARACTER_REFLECTIONS.md. Native rendering, editor UI and scripting still require verification. Physical mirrors/water, masks, true 3D shadows and new chart event/tween API are not implemented. Status: IMPLEMENTED (partial), not PASSED.
