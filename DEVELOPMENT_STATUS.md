@@ -41,3 +41,7 @@ Additional loader fixes: the production FunkinLua constructor now calls its exis
 - Rhythm hitbox lanes track individual sampled pointer IDs, allowing additional finger taps without releasing a held lane. Other buttons and preview retain legacy behavior. Modal cancellation clears the tracker. Mobile controller polling uses controller-only press edges instead of replaying touchscreen press edges. Added headless Haxe pointer tracker cases (including 100 repeated taps). This is still frame-sampled input; native sub-frame queue, mixed-input releases and physical multitouch validation remain outstanding.
 - GLES adapter recognizes unambiguous texture() calls on plain sampler2D/samplerCube uniforms and rewrites them to legacy texture2D/textureCube calls. Modern explicit versions and authored texture overloads/macros are preserved. Added shader compiler fixtures. This does not implement a general desktop GLSL translator.
 - Current environment lacks Haxe, Android SDK, glslang and Windows cross compiler. Haxe download failed with DNS resolution failure. Native builds and new production Haxe tests not executed. No paid CI or main/develop modification.
+
+## Engine Lab prototype
+
+Added an independent in-game timing draft workbench, reference-vs-draft comparison and JSON import/export. Drafts are deliberately not gameplay configuration. Added production model test harness; native compilation and UI verification pending.
