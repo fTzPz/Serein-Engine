@@ -30,6 +30,10 @@ class TimingLabTests {
   failed=false;
   try Lab.read('{"schema":1,"name":"x","early":[1,2,3,"4"],"late":[1,2,3,4]}') catch(e:Dynamic) failed=true;
   check(failed,"reject nonnumeric windows");
+  failed=false;
+  p.early=[30.5,60.,100.,140.];
+  try Lab.write(p) catch(e:Dynamic) failed=true;
+  check(failed,"reject fractional windows instead of silently rounding imported drafts");
   check(Lab.baseline().early[0]==45,"draft cannot mutate baseline");
   Sys.println("PASS: timing profile draft model");
  }

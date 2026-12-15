@@ -7,3 +7,5 @@ The reference is a timing-window illustration, not a complete PBOT1 implementati
 Next acceptance: run tools/test_timing_profile_lab.py, compile Windows and Android, verify input and file round-trip in the actual editor. Only after these tests add runtime opt-in, profile precedence, song preview, score/health comparison and compatibility profiles.
 
 No native tests or builds were executed for this checkpoint.
+
+The first UI uses whole milliseconds (1-500). Imports with fractional windows are rejected instead of silently rounding. The reference profile is immutable because each call returns fresh arrays.

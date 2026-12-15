@@ -26,8 +26,8 @@ class TimingProfileLab
             var previous:Float = 0;
             for(window in windows)
             {
-                if(!Math.isFinite(window) || window <= previous || window > 500)
-                    throw 'Timing windows must increase strictly and stay within 1-500 ms.';
+                if(!Math.isFinite(window) || window < 1 || window > 500 || window != Math.floor(window) || window <= previous)
+                    throw 'Use whole-millisecond windows in strictly increasing order (1-500 ms).';
                 previous = window;
             }
         }
