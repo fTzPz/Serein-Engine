@@ -646,6 +646,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 
 	#if SEREIN_3D
 	var scene3DInput:PsychUIInputText;
+	var perspectiveFloorCheckbox:PsychUICheckBox;
 	var scene3DPreview:backend.serein3d.Scene3DRuntime;
 	var scene3DDraft:Dynamic;
 	var scene3DDraftName:String;
@@ -667,6 +668,13 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		menu.add(scene3DInput);
 		menu.add(new PsychUIButton(12, 68, 'Preview', preview3DScene));
 		menu.add(new PsychUIButton(110, 68, 'Stop Preview', stop3DPreview, 110));
+		perspectiveFloorCheckbox = new PsychUICheckBox(12, 90, 'Optional 2.5D floor', 210);
+		perspectiveFloorCheckbox.checked = stageJson.perspectiveFloor == true;
+		perspectiveFloorCheckbox.onClick = function() {
+			stageJson.perspectiveFloor = perspectiveFloorCheckbox.checked;
+			unsavedProgress = true;
+		};
+		menu.add(perspectiveFloorCheckbox);
 		menu.add(new PsychUIButton(12, 108, 'Toggle 2D fallback for selected layer', function() {
 			var index = stageSprites.length - spriteListRadioGroup.checked - 1;
 			var layer = spriteListRadioGroup.checked < 0 ? null : stageSprites[index];
@@ -1357,6 +1365,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		#if SEREIN_3D
 		stop3DPreview();
 		if (scene3DInput != null) scene3DInput.text = stageJson.scene3D ?? '';
+		if (perspectiveFloorCheckbox != null) perspectiveFloorCheckbox.checked = stageJson.perspectiveFloor == true;
 		#end
 		//input texts
 		uiInputText.text = (stageJson.stageUI != null ? stageJson.stageUI : '');

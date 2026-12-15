@@ -23,6 +23,7 @@ typedef StageFile = {
 	@:optional var preload:Dynamic;
 	@:optional var objects:Array<Dynamic>;
 	@:optional var scene3D:String;
+	@:optional var perspectiveFloor:Bool;
 	@:optional var stageCues:Dynamic;
 	@:optional var _editorMeta:Dynamic;
 }

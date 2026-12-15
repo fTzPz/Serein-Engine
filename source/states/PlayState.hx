@@ -1204,7 +1204,7 @@ class PlayState extends MusicBeatState
 
 		#end
 
-		if (ClientPrefs.data.serein3DMode)
+		if (backend.SereinPerspective3D.shouldCreate(ClientPrefs.data.serein3DMode, Reflect.field(stageData, 'perspectiveFloor')))
 		{
 			var floor = backend.SereinPerspective3D.createFloor(FlxG.width, FlxG.height);
 			floor.cameras = [camGame];

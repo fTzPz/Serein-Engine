@@ -101,7 +101,7 @@ class SereinOptionsState extends MusicBeatState
                 item('Anti-Aliasing', 'antialiasing', 'toggle', 'Smooth character and UI edges.'),
                 item('Shaders', 'shaders', 'toggle', 'Enable supported visual shader effects.'),
                 #if SEREIN_3D
-                item('2.5D Perspective', 'serein3DMode', 'toggle', 'Show a perspective floor below the characters. Independent of 3D models; applies to the next song.'),
+                item('2.5D Perspective', 'serein3DMode', 'toggle', 'Allow the optional perspective floor only in stages that request it. Does not change ordinary songs or control 3D models.'),
                 item('3D Rendering', 'scene3dEnabled', 'toggle', 'Enable 3D scenes in supported songs. Applies when opening or restarting the scene/song.'),
                 choices('3D Model', 'scene3dModel', modelChoices(), 'Choose a model for scenes that allow selection. Reopen the scene or song to apply.'),
                 action('Open 3D Preview', '3DPreview', 'Inspect the selected model and test its animations in the 3D viewer.'),

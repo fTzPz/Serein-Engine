@@ -13,6 +13,10 @@ import openfl.display.Shape;
  */
 class SereinPerspective3D
 {
+    // Never decorate an ordinary stage just because a global preference is set.
+    public static function shouldCreate(enabled:Bool, authored:Dynamic):Bool
+        return enabled && Std.isOfType(authored, Bool) && authored == true;
+
     public static function createFloor(width:Int, height:Int):FlxSprite
     {
         if (width <= 0 || height <= 0 || width > 8192 || height > 8192)

@@ -45,7 +45,7 @@ import states.TitleState;
 	public var hitboxInvisible:Bool = false;
 	public var hitboxImageFit:String = 'Fit';
 	public var hitboxImageTint:Bool = false;
-	public var serein3DMode:Bool = false; // Independent 2.5D floor; Away3D uses scene3dEnabled.
+	public var serein3DMode:Bool = false; // Allow stage-authored 2.5D floor; Away3D uses scene3dEnabled.
 	public var popUpRating:Bool = true;
 	public var versionTextOnGameplay:Bool = false;
 	public var gameOverVibration:Bool = false;

@@ -33,3 +33,5 @@ Additional loader fixes: the production FunkinLua constructor now calls its exis
 
 - Stage 10: initial opt-in color reflections and configurable opacity implemented for regular sprite frames and Animate atlas projections, using the existing shadow renderer. Character Editor controls and JSON round-trip support added; old character defaults remain unchanged. No original assets changed.
 - Added regression assertions to tools/test_character_shadow.py and documented the new fields in docs/CHARACTER_REFLECTIONS.md. Native rendering, editor UI and scripting still require verification. Physical mirrors/water, masks, true 3D shadows and new chart event/tween API are not implemented. Status: IMPLEMENTED (partial), not PASSED.
+
+- Original-content safeguard: the old CPU-drawn perspective floor now requires both player permission and explicit Boolean `perspectiveFloor: true` in the stage JSON. Stage Editor exposes and saves this flag. Existing stages without it remain unchanged even when the global setting is enabled. This is separate from the authored Away3D scene runtime; no new mesh features are claimed. Added tools/test_perspective_opt_in.py; Haxe execution pending.
