@@ -46,6 +46,8 @@ class ModConverter {
             songs:0,chartOnlySongs:0,charts:0,notes:0,characters:0,stages:0,weeks:0,storyWeeks:0,incompleteStoryWeeks:0,intros:0,endings:0,assets:0,compressedTextures:0,manualScripts:0,unmappedEvents:0,files:reportFiles,warnings:warnings,errors:errors,scripts:scripts,
             picoMixes:0,bfMixes:0,erectMixes:0,
             gameplayTestedPC:false,gameplayTestedAndroid:false};
+        report.chartParser = #if moonchart 'Moonchart FNFVSlice' #else 'Haxe JSON' #end;
+        report.tracks = [];
         function full(p:String):String return mapped==null?Path.join([root,p]):Path.join([selected,mapped.get(prefix+p)]);
         function readText(p:String):String {
             var path=full(p);
@@ -94,7 +96,7 @@ class ModConverter {
         var characterIcon=~/^images\/gameplay\/characters\/[^\/]+\/(icon-[A-Za-z0-9_-]+\.png)$/;
         for(p in paths) {
             var ext=Path.extension(p).toLowerCase(),top=p.split('/')[0].toLowerCase();
-            if(['hxc','hx','hxs','hscript','lua'].contains(ext)) {
+            if(['hxc','hx','hxs','hscript','sscript','sscript24','hscript270','lua'].contains(ext)) {
                 preserve(p,'manual');report.manualScripts++;
                 scripts.push({file:p,output:'_serein/manual/'+p,issues:ModContent.audit(File.getContent(full(p)))});
                 disposition(p,'manual','Source preserved; no unverified executable script was activated.',['_serein/manual/'+p]);
@@ -181,7 +183,7 @@ class ModConverter {
                 var path=find(songPath+name+suffix+'.ogg');
                 if(path==null&&fallback)path=find(songPath+name+'.ogg');return path;
             }
-            function installationVoice(character:String):String {
+            function variantVoice(character:String):String {
                 var suffixes = variation == '' ? [''] : ['-' + variation, ''];
                 for (suffix in suffixes) {
                     var name = character;
@@ -202,7 +204,6 @@ class ModConverter {
             var instrumental=ModContent.text(chars.instrumental).trim();
             var inst = if (fnfc != null) audio('Inst')
                 else if (instrumental != '') find(songPath + 'Inst-' + instrumental + '.ogg')
-                else if (installation != null) find(songPath + 'Inst.ogg')
                 else audio('Inst', true);
             if(inst==null) {
                 errors.push({file:'songs/'+id,message:'No matching OGG instrumental for '+target});
@@ -210,6 +211,9 @@ class ModConverter {
             }
             copy(inst,'Inst');
             var any=false;
+            var silent = chars.playerVocals != null && chars.opponentVocals != null
+                && ModContent.list(chars.playerVocals).length == 0 && ModContent.list(chars.opponentVocals).length == 0;
+            var mixedVariant = variation == '' || silent ? null : audio('Voices');
             for(role in ['player','opponent']) {
                 var declared=Reflect.field(chars,role+'Vocals');
                 var fallback=role=='player'?'bf':'dad';
@@ -217,11 +221,22 @@ class ModConverter {
                 var names=declared==null?[character]:ModContent.list(declared);
                 var found:String=null;
                 for(name in names)if(name!=null){found=audio('Voices-'+name);if(found!=null)break;}
-                if (installation != null && found == null && (declared == null || names.length > 0))
-                    found = installationVoice(character);
+                // Prefer exact names across all candidates before trying shared stems.
+                if (found == null && variation != '' && mixedVariant == null)
+                    for (name in names) if (name != null) {
+                        found = find(songPath + 'Voices-' + name + '.ogg');
+                        if (found != null) break;
+                    }
+                if (installation != null && found == null && declared == null && mixedVariant == null)
+                    found = variantVoice(character);
+                if (names.length > 1)
+                    warnings.push({file:songPath,message:'Multiple '+role+' vocal stems declared. Only one stem can be played per role.'});
                 if(found!=null){copy(found,role=='player'?'Voices-Player':'Voices-Opponent');any=true;}
             }
-            if(!any){var shared=audio('Voices');copy(shared,'Voices');any=shared!=null;}
+            if (!any && !silent) {
+                var shared=audio('Voices',true);copy(shared,'Voices');any=shared!=null;
+            }
+            report.tracks.push({id:target, variation:variation, instrumental:inst, vocals:any});
             return {instrumental:true,vocals:any};
         }
         function copyCutscene(id:String,suffix:String,target:String,ending:Bool):Void {
@@ -270,6 +285,7 @@ class ModConverter {
         }
         if(report.charts==0)throw 'No song charts could be converted. Check matching chart/metadata files.';
         var weekIds:Array<String>=[];
+        var achievements:Array<Dynamic>=[];
         function week(id:String,name:String,ids:Array<String>,story:Bool,visible:Bool):Bool {
             var rows:Array<Dynamic>=[],diffs:Array<String>=[];
             var alternates = new Map<String, Map<String, String>>();
@@ -313,7 +329,13 @@ class ModConverter {
             }
             if (Reflect.fields(variants).length > 0) data.storySongVariants = variants;
             json('weeks/'+id+'.json',data);weekIds.push(id);report.weeks++;
-            if (story && visible) report.storyWeeks++;
+            if (story && visible) {
+                report.storyWeeks++;
+                // PlayState's existing no-miss check uses the exact week ID.
+                if (weekNamespace != null && diffs.contains('hard'))
+                    achievements.push({save:id+'_nomiss',name:name+' • Full Combo',
+                        description:'Finish '+name+' on Hard without a miss or difficulty change.'});
+            }
             return true;
         }
         var weekPrefix=installation==null?'':installation.mobile?'mobile-':'preview4-';
@@ -363,6 +385,8 @@ class ModConverter {
             var freeplayPrefix=installation==null && weekNamespace==null?'serein-imported-':weekPrefix+'freeplay-';
             week(freeplayPrefix+id,title,[id],false,true);
         }
+        report.achievements = achievements.length;
+        if (achievements.length > 0) json('data/achievements.json', achievements);
         put('weeks/weekList.txt',null,weekIds.join('\n')+'\n');
         var name=installation!=null?sourceFormat+' import':fnfc==null?Path.withoutDirectory(root):fnfc.name,description='Converted V-Slice mod. Review conversion-report.json before play.';
         var pack=find('_polymod_meta.json');

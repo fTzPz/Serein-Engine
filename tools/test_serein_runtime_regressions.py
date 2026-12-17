@@ -13,7 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PRODUCTION = [
-    'backend/Song.hx', 'backend/WeekData.hx', 'backend/PSliceSongPaths.hx',
+    'backend/Song.hx', 'backend/WeekData.hx', 'backend/Highscore.hx', 'backend/PSliceSongPaths.hx',
     'backend/CoordinatePair.hx', 'backend/StageVisibility.hx', 'backend/MenuSelection.hx',
     'backend/RuntimeShaderSource.hx', 'shaders/ErrorHandledShader.hx',
     'backend/codename/CodenameShaderSource.hx',
@@ -41,10 +41,17 @@ using StringTools;
 ''',
     'backend/Paths.hx': r'''package backend;
 class Paths {
+ public static var campaigns:Array<String>=[];
+ public static function getInstalledCampaigns():Array<String> return campaigns;
  public static var currentLevel:String='week';
  public static function formatToSongPath(p:String):String
   return ~/[.,'"%?!]/g.replace(~/[~&;:<>#\s]/g.replace(p,'-'),'').trim().toLowerCase();
  public static function mods(p:String=''):String return 'mods/'+p;
+ public static function modFolders(primary:String,?alias:String):String {
+  var root=mods(Mods.currentModDirectory+'/');
+  if (FileSystem.exists(root+primary)) return root+primary;
+  return alias!=null && FileSystem.exists(root+alias) ? root+alias : root+primary;
+ }
  public static function getSharedPath(p:String=''):String return 'assets/shared/'+p;
  public static function getFolderPath(p:String,folder:String):String return 'assets/'+folder+'/'+p;
  public static function json(p:String):String return getSharedPath('data/'+p+'.json');
@@ -96,7 +103,7 @@ class MusicBeatState {
  public function addTouchPad(d:String,a:String):Void touchPad={buttonA:{justPressed:false},buttonB:{justPressed:false}};
  public function addTouchPadCamera():Void {}
 }''',
-    'flixel/FlxG.hx': 'package flixel;class FlxG {public static var width=1280;public static var height=720;}',
+    'flixel/FlxG.hx': 'package flixel;class FlxG {public static var save={data:({}:Dynamic),flush:function():Void {}};public static var width=1280;public static var height=720;}',
     'flixel/FlxSprite.hx': '''package flixel;
 class FlxSprite {
  public var color:Int;public var antialiasing:Bool;public var alpha:Float=1;
@@ -173,6 +180,7 @@ class FlxRuntimeShader extends flixel.system.FlxAssets.FlxShader {
 
 HARNESS = r'''import backend.Song;
 import backend.WeekData;
+import backend.Highscore;
 import backend.PSliceSongPaths;
 import backend.CoordinatePair;
 import backend.StageVisibility;
@@ -280,6 +288,34 @@ class SereinRuntimeRegressions {
   check(WeekData.weeksList.length==2 && WeekData.weeksLoaded.exists('story-only') && WeekData.weeksLoaded.exists('both'),'story reload ignores stale freeplay global');
   WeekData.reloadWeekFiles(null);check(WeekData.weeksList.length==4,'editor null mode includes hidden and both mode weeks');
   checkStoryDifficultySwitch();
+  var campaignId='serein-import-123456abcdef';
+  var ownWeek=campaignId+'-story-pack';
+  var bundled:Dynamic=WeekData.createWeekFile();bundled.hideStoryMode=false;bundled.hideFreeplay=false;
+  write('assets/shared/weeks/weekList.txt','original');
+  write('assets/shared/weeks/original.json',haxe.Json.stringify(bundled));
+  write('mods/'+campaignId+'/weeks/weekList.txt',ownWeek);
+  write('mods/'+campaignId+'/weeks/'+ownWeek+'.json',haxe.Json.stringify(bundled));
+  Paths.campaigns=[campaignId];
+  for (story in [true,false]) {
+   WeekData.reloadWeekFiles(story);
+   check(WeekData.weeksLoaded.exists('original') && WeekData.weeksLoaded.exists(ownWeek),'Campaign does not hide built-in weeks');
+   check(WeekData.weeksLoaded.get(ownWeek).folder==campaignId && WeekData.weeksLoaded.exists('both'),'Retain both imported and Psych mod week ownership');
+  }
+  Paths.campaigns=[];
+  Mods.currentModDirectory='';
+  Highscore.saveScore('same',50,1,0.5);
+  Mods.currentModDirectory=campaignId;
+  Highscore.saveScore('same',650,1,0.95,false,'Wife3');
+  Highscore.saveScore('same',250,1,0.7,true);
+  check(Highscore.formatSong('same',1)=='same','Campaign key never leaks into chart paths');
+  check(Highscore.getScore('same',1,true)==250 && Highscore.getScore('same',1)==650,'Opponent scores remain independent');
+  check(Highscore.getScore('same',2)==0,'A different difficulty has separate progress');
+  Highscore.songScores=new Map();Highscore.songRating=new Map();Highscore.songAccuracySystem=new Map();Highscore.load();
+  check(Highscore.getScore('same',1)==650 && Highscore.getRating('same',1)==0.95 && Highscore.getAccuracySystem('same',1)=='Wife3','Campaign scores reload from the save adapter');
+  Mods.currentModDirectory='serein-import-eeeeeeeeeeee';
+  check(Highscore.getScore('same',1)==0,'Other campaigns do not inherit an identically named song');
+  Mods.currentModDirectory='selected';
+  check(Highscore.getScore('same',1)==50,'Preserve historical Psych score keys');
 
   check(MenuSelection.difficulty(['Hard','Normal','Erect'],'Erect','Hard','Normal')==2,'per-song saved difficulty takes priority');
   check(MenuSelection.difficulty(['Erect','Normal'],null,'missing','Normal')==1,'default uses current difficulty list index');
@@ -387,7 +423,7 @@ def main():
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / 'source' / name, path)
-            command = [args.haxe, '-cp', str(source), '-D', 'MODS_ALLOWED']
+            command = [args.haxe, '-cp', str(source), '-cp', str(ROOT/'shared'), '-D', 'MODS_ALLOWED']
             if platform == 'android':
                 command.extend(['-D', 'android'])
             subprocess.run(command + ['--run', 'SereinRuntimeRegressions'], cwd=fixture, check=True)

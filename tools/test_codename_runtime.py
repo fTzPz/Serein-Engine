@@ -8,6 +8,7 @@ import tempfile
 ROOT=Path(__file__).resolve().parents[1]
 FILES={
 'import.hx':'''import states.PlayState;import backend.ClientPrefs;import backend.Conductor;import flixel.FlxG;using StringTools;''',
+'backend/SongAudio.hx':'package backend;class SongAudio {public static function load(path:String):Dynamic return path;}',
 'backend/Controls.hx':'''package backend;class Controls {public static var splitPlayerInputs=false;public static var GAMEPLAY_KEY_NAMES=['note_left','note_down','note_up','note_right'];}''',
 'backend/codename/CodenameControls.hx':'''package backend.codename;class CodenameControls {public static var held=false;public static var pushed=false;public function new(p:Int) {} public function getPressed(s:String):Bool return held && s=="note_left";public function getJustPressed(s:String):Bool return pushed && s=="note_left";}''',
 'backend/ClientPrefs.hx':'''package backend;class ClientPrefs {public static var data:Dynamic={downScroll:false};}''',
@@ -16,16 +17,23 @@ FILES={
 'flixel/group/FlxGroup.hx':'''package flixel.group;
 class FlxTypedGroup<T> {
  public var members:Array<T>=[];public var length(get,never):Int;function get_length():Int return members.length;
- public function new() {} public function add(v:T):T {members.push(v);return v;}
+ public function new() {} public function remove(v:T):Void members.remove(v);public function add(v:T):T {members.push(v);return v;}
 }''',
 'flixel/sound/FlxSound.hx':'''package flixel.sound;
 class FlxSound {public var playing=false;public var time:Float=0;public var length:Float=5000;public var pitch:Float=1;public var destroyed=false;
  public function new() {} public function loadEmbedded(s:Dynamic):FlxSound return this;
- public function play():Void playing=true;public function pause():Void playing=false;public function destroy():Void {playing=false;destroyed=true;}
+ public var looped=false;public var volume:Float=1;public function stop():Void playing=false;public function play(force:Bool=false,at:Float=0):Void {time=at;playing=true;}public function pause():Void playing=false;public function destroy():Void {playing=false;destroyed=true;}
 }''',
 'flash/media/Sound.hx':'''package flash.media;class Sound {public static function fromFile(p:String):Dynamic return p;}''',
 'objects/Character.hx':'''package objects;
+class Point {
+ public var x:Float;public var y:Float;
+ public function new(v:Float=0) {x=y=v;}
+ public function set(a:Float,b:Float):Void {x=a;y=b;}
+}
 class Character {
+ public var alpha:Float=1;public var angle:Float=0;public var flipX=false;
+ public var scale=new Point(1);public var cameraOffset=new Point();public var scrollFactor=new Point(1);
  public var x:Float;public var y:Float;public var positionArray:Array<Float>=[10,20];public var visible=true;public var curCharacter:String;
  public var singDuration=4.0;public var stunned=false;public var specialAnim=false;public var heyTimer:Float=0;public var holdTimer:Float=0;public var danceEveryNumBeats=1;public var anim="idle";public var dances=0;
  public function new(x:Float,y:Float,id:String,isPlayer:Bool=false) {this.x=x;this.y=y;curCharacter=id;}
@@ -46,6 +54,7 @@ class StrumNote {
 import objects.Character;import objects.StrumNote;import flixel.group.FlxGroup.FlxTypedGroup;
 class SpriteGroup {public var x:Float;public var y:Float;public var members:Array<Character>=[];public function new(x:Float,y:Float) {this.x=x;this.y=y;}public function add(c:Character):Character {members.push(c);return c;}}
 class PlayState {
+ public var songAudio:Dynamic={mode:"split",directory:"",vocalPaths:function() return ["voices-Player"]};
  public var cpuControlled=false;public var paused=false;public var inCutscene=false;public var generatedMusic=true;public var endingSong=false;public var notes=new FlxTypedGroup<objects.Note>();public function goodNoteHit(n:objects.Note):Void {n.wasGoodHit=true;} public static function sortHitNotes(a:objects.Note,b:objects.Note):Int return a.strumTime<b.strumTime ? -1 : 1;public static var SONG:Dynamic={speed:2};public static var opponentMode=false;public static var coopMode=false;public var playbackRate:Float=1;public var defaultCamZoom:Float=1;
  public var boyfriend=new Character(0,0,"bf",true);public var dad=new Character(0,0,"dad");public var gf=new Character(0,0,"gf");
  public var boyfriendGroup=new SpriteGroup(800,100);public var dadGroup=new SpriteGroup(100,100);public var gfGroup=new SpriteGroup(400,130);
@@ -64,7 +73,10 @@ class RuntimeTests {
  static var count=0;static function check(b:Bool,m:String):Void {if(!b) throw m;count++;}
  static function main():Void {
   var g=new PlayState();C.chart={strumLines:[{type:0,characters:["dad"],notes:[]},{type:1,characters:["bf"],notes:[],vocalsSuffix:"Player"},{type:2,characters:["extra","duet"],notes:[],position:"third",strumPos:[256,80],strumScale:0.5,strumSpacing:2,scrollSpeed:3,vocalsSuffix:"Third"},{type:0,characters:["fourth"],notes:[],visible:false}]};
-  R.setup(g,{codenamePositions:{third:[1200,300]}});
+  var stage=backend.codename.CodenameData.stage('<stage><character name="third" x="1200" y="300"/><character name="duet" x="33" y="65" alpha="0" scale="1.5" camxoffset="81"/></stage>',C.chart);
+  R.setup(g,stage);
+  var du=R.lines[2].characters[1];
+  check(du.x==43 && du.y==85 && du.alpha==0 && du.scale.y==1.5 && du.cameraOffset.x==81,"named actor placement overrides line and preserves explicit zero alpha");
   check(R.lines.length==4,"all native lines exist");check(R.lines[2].characters.length==2,"duet characters retained");
   check(R.lines[0].characters[0]==g.dad && R.lines[1].characters[0]==g.boyfriend,"primary character aliases retained");
   check(R.lines[2].characters[0]==g.gf && R.lines[3].characters[0]!=g.dad,"first additional actor has GF alias; next opponent stays distinct");
@@ -126,6 +138,7 @@ if __name__=='__main__':
         dest=Path(temp)
         for name,text in FILES.items():
             p=dest/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text)
+        shutil.copy2(ROOT/'source/backend/SongAudioPlayback.hx',dest/'backend/SongAudioPlayback.hx')
         shutil.copy2(ROOT/'source/backend/ChartStrumlines.hx',dest/'backend/ChartStrumlines.hx')
         for name in ['CodenameRuntime.hx','CodenameData.hx']:
             shutil.copy2(ROOT/'source/backend/codename'/name,dest/'backend/codename'/name)

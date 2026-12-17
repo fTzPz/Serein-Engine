@@ -41,6 +41,7 @@ def main():
  public static var currentTrackedSounds:Map<String,openfl.media.Sound>=[];
  public static var localTrackedAssets:Array<String>=[];
  public static function getModsRootDirectories():Array<String> return [testRoot+'/'];
+ public static function getModsSearchRoots(?key:String):Array<String> return getModsRootDirectories();
  public static function getPrimaryModsRoot():String return testRoot+'/';
 }'''
             if name == 'backend/AssetLoader.hx':

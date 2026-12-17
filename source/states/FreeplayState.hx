@@ -1,5 +1,8 @@
 package states;
 import backend.PSliceSongPaths;
+import backend.NativeSong;
+import serein.play.VSliceLibrary;
+import serein.play.VSliceLibrary.NativeMix;
 
 import backend.StageData;
 import backend.AssetLoader;
@@ -58,6 +61,58 @@ class FreeplayState extends MusicBeatState
 	public static var curSelected:Int = 0;
 	public var lerpSelected:Float = 0;
 	public var curDifficulty:Int = -1;
+	var mixButton:FlxText;
+	static var lastMix:Map<String,String> = [];
+
+	function discoverNativeSongs():Void {
+		#if (MODS_ALLOWED && sys)
+		var library = new VSliceLibrary();
+		for (owner in Mods.parseList().enabled) {
+			var root = Paths.getModDirectory(owner);
+			library.scan(root,owner);
+		}
+		for (entry in library.songs) {
+			var row = new SongMetadata(entry.id,0,'bf',0xFF4387DF);
+			row.mixes = entry.mixes;
+			row.folder = entry.mixes[0].owner;
+			var remembered = lastMix.get(row.folder + '/' + row.songName);
+			for (i in 0...row.mixes.length) if (row.mixes[i].variation == remembered) row.mixIndex = i;
+			songs.push(row);
+		}
+		for (issue in library.issues) trace('[V-Slice] ' + issue);
+		#end
+	}
+
+	function updateMixButton():Void {
+		if (mixButton == null) return;
+		var row = songs[curSelected];
+		var m = row.mix();
+		mixButton.visible = m != null && !inDifficultySelect && !player.playingMusic;
+		if (!mixButton.visible) return;
+		var label = m.player.toUpperCase();
+		if (m.variation != '') label += ' / ' + m.variation.toUpperCase();
+		var hint = #if mobile '<  ' #else '[Q/E]  ' #end;
+		var caption = (row.mixes.length > 1 ? hint : '') + label + (#if mobile row.mixes.length > 1 ? '  >' : '' #else '' #end);
+		if (mixButton.text != caption) mixButton.text = caption;
+	}
+
+	function handleMixButton():Bool {
+		updateMixButton();
+		if (!mixButton.visible || songs[curSelected].mixes.length < 2) return false;
+		var step = FlxG.keys.justPressed.Q ? -1 : FlxG.keys.justPressed.E ? 1 : 0;
+		if (FlxG.mouse.justPressed && FlxG.mouse.overlaps(mixButton)) step = 1;
+		#if mobile
+		for (touch in FlxG.touches.list) if (touch.justPressed && touch.overlaps(mixButton)) step = 1;
+		#end
+		if (step == 0) return false;
+		var row = songs[curSelected];
+		row.mixIndex = FlxMath.wrap(row.mixIndex + step,0,row.mixes.length - 1);
+		row.lastDifficulty = null;
+		lastMix.set(row.folder + '/' + row.songName,row.mix().variation);
+		stopInstPreview();
+		changeSelection(0);
+		return true;
+	}
 	private static var lastDifficultyName:String = Difficulty.getDefault();
 
 	// scoreText eliminado - ahora se muestra debajo de cada dificultad
@@ -489,6 +544,7 @@ class FreeplayState extends MusicBeatState
 		instance = this;
 		persistentUpdate = true;
 		PlayState.isStoryMode = false;
+		NativeSong.clear();
 		WeekData.reloadWeekFiles(false);
 
 		#if DISCORD_ALLOWED
@@ -527,6 +583,7 @@ class FreeplayState extends MusicBeatState
 				addSong(song[0], i, song[1], FlxColor.fromRGB(colors[0], colors[1], colors[2]));
 			}
 		}
+		discoverNativeSongs();
 		Mods.loadTopMod();
 
 		// Cargar archivos StepMania (.sm)
@@ -680,6 +737,13 @@ class FreeplayState extends MusicBeatState
 		add(difficultySelector.cards);
 		add(difficultySelector.items);
 		add(difficultySelector.scoreTexts);
+		mixButton = new FlxText((FlxG.width-408)/2, 70, 408, "", 24);
+		mixButton.setFormat(Paths.font("vcr.ttf"),24,FlxColor.WHITE,CENTER);
+		mixButton.textField.background = true;
+		mixButton.textField.backgroundColor = 0x164A8C;
+		mixButton.scrollFactor.set();
+		mixButton.visible = false;
+		add(mixButton);
 
 		#if funkin.vis
 		_needsAnalyzerInit = true;
@@ -867,7 +931,9 @@ class FreeplayState extends MusicBeatState
 
 		try
 		{
-			if (selectedSong != null && selectedSong.isStepMania)
+			if (selectedSong != null && selectedSong.mix() != null)
+				resolvedBpm = selectedSong.mix().metadata.timeChanges[0].bpm;
+			else if (selectedSong != null && selectedSong.isStepMania)
 			{
 				#if sys
 				var smDiffName:String = (selectedSong.smDifficulties != null && selectedSong.smDifficulties.length > 0)
@@ -934,6 +1000,7 @@ class FreeplayState extends MusicBeatState
 			return;
 		}
 
+		if (!searchFocused && handleMixButton()) return;
 		if (handleSongInfoLinkMouse())
 		{
 			updateTexts(elapsed);
@@ -1194,8 +1261,8 @@ class FreeplayState extends MusicBeatState
 			
 			// Update scores with new mode
 			#if !switch
-			intendedScore = Highscore.getScore(songs[curSelected].songName, curDifficulty, viewingOpponentScores);
-			intendedRating = Highscore.getRating(songs[curSelected].songName, curDifficulty, viewingOpponentScores);
+			intendedScore = Highscore.getScore(songs[curSelected].recordName(), curDifficulty, viewingOpponentScores);
+			intendedRating = Highscore.getRating(songs[curSelected].recordName(), curDifficulty, viewingOpponentScores);
 			#end
 			
 			// Update UI
@@ -1280,7 +1347,7 @@ class FreeplayState extends MusicBeatState
 				{
 					loadSelectedChart(curDifficulty);
 					stopInstPreview(false);
-					selectedAudio = backend.SongAudio.resolve(PlayState.SONG.song, {
+					selectedAudio = NativeSong.active(PlayState.SONG) ? NativeSong.audio() : backend.SongAudio.resolve(PlayState.SONG.song, {
 						mode:backend.SongAudio.modeOf(PlayState.SONG),
 						player:getVocalFromCharacter(PlayState.SONG.player1),
 						opponent:getVocalFromCharacter(PlayState.SONG.player2),
@@ -1302,7 +1369,7 @@ class FreeplayState extends MusicBeatState
 						if (!selectedAudio.ready) throw selectedAudio.warnings.join('\n');
 						var resource = backend.SongAudio.load(selectedAudio.instrumental, 'inst');
 						if (resource == null || resource.length <= 0) throw 'The instrumental could not be decoded.';
-						FlxG.sound.playMusic(resource, 0.8);
+						FlxG.sound.playMusic(resource, 0.8 * ClientPrefs.data.instrumentalVolume);
 					}
 				}
 				catch(e:Dynamic)
@@ -1383,7 +1450,7 @@ class FreeplayState extends MusicBeatState
 		{
 		persistentUpdate = false;
 		removeTouchPad();
-		openSubState(backend.ScriptableSubstate.tryCreate('ResetScoreSubState', new ResetScoreSubState(songs[curSelected].songName, curDifficulty, songs[curSelected].songCharacter)));
+		openSubState(backend.ScriptableSubstate.tryCreate('ResetScoreSubState', new ResetScoreSubState(songs[curSelected].songName, curDifficulty, songs[curSelected].songCharacter, -1, songs[curSelected].recordName(), viewingOpponentScores)));
 		FlxG.sound.play(Paths.sound('scrollMenu'));
 	}
 
@@ -1401,6 +1468,11 @@ class FreeplayState extends MusicBeatState
 	function loadSelectedChart(difficulty:Int):Void
 	{
 		var selected = songs[curSelected];
+		if (selected.mix() != null) {
+			Mods.currentModDirectory = selected.folder;
+			NativeSong.load(selected.mix(),difficulty);
+			return;
+		}
 		var songKey = Paths.formatToSongPath(selected.songName);
 		if(selected.isStepMania)
 		{
@@ -1447,14 +1519,15 @@ class FreeplayState extends MusicBeatState
 		return null;
 	}
 
-	public static function vocalTracks():Array<FlxSound> return [vocals, opponentVocals, girlfriendVocals];
+	static var extraVocals:Array<FlxSound> = [];
+	public static function vocalTracks():Array<FlxSound> return [vocals, opponentVocals, girlfriendVocals].concat(extraVocals);
 
 	function loadFreeplayVocals(selection:backend.SongAudioResolver.SongAudioSelection):Void
 	{
 		destroyFreeplayVocals();
 		if (selection == null || !PlayState.SONG.needsVoices) return;
 		var paths = selection.mode == 'mixed' ? [selection.mixed, null, null]
-			: [selection.player, selection.opponent, selection.girlfriend];
+			: selection.vocalPaths();
 		var tracks:Array<FlxSound> = [null, null, null];
 		for (i in 0...paths.length)
 		{
@@ -1464,9 +1537,10 @@ class FreeplayState extends MusicBeatState
 			track.persist = true;
 			track.autoDestroy = false;
 			track.looped = false;
-			track.volume = 0.8;
+			var role = i < 3 ? i : (i - 3 < selection.extraPlayer.length ? 0 : 1);
+			track.volume = 0.8 * [ClientPrefs.data.playerVoiceVolume,ClientPrefs.data.opponentVoiceVolume,ClientPrefs.data.backingVoiceVolume][role];
 			FlxG.sound.list.add(track);
-			tracks[i] = track;
+			if (i < 3) tracks[i] = track; else extraVocals.push(track);
 		}
 		vocals = tracks[0]; opponentVocals = tracks[1]; girlfriendVocals = tracks[2];
 	}
@@ -1480,6 +1554,7 @@ class FreeplayState extends MusicBeatState
 			track.destroy();
 		}
 		vocals = opponentVocals = girlfriendVocals = null;
+		extraVocals.resize(0);
 	}
 
 	function changeDiff(change:Int = 0)
@@ -1489,8 +1564,8 @@ class FreeplayState extends MusicBeatState
 
 		curDifficulty = FlxMath.wrap(curDifficulty + change, 0, Difficulty.list.length-1);
 		#if !switch
-		intendedScore = Highscore.getScore(songs[curSelected].songName, curDifficulty, viewingOpponentScores);
-		intendedRating = Highscore.getRating(songs[curSelected].songName, curDifficulty, viewingOpponentScores);
+		intendedScore = Highscore.getScore(songs[curSelected].recordName(), curDifficulty, viewingOpponentScores);
+		intendedRating = Highscore.getRating(songs[curSelected].recordName(), curDifficulty, viewingOpponentScores);
 		#end
 
 		lastDifficultyName = Difficulty.getString(curDifficulty, false);
@@ -1543,8 +1618,8 @@ class FreeplayState extends MusicBeatState
 		FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
 		
 		#if !switch
-		intendedScore = Highscore.getScore(songs[curSelected].songName, difficultySelector.curSelected, viewingOpponentScores);
-		intendedRating = Highscore.getRating(songs[curSelected].songName, difficultySelector.curSelected, viewingOpponentScores);
+		intendedScore = Highscore.getScore(songs[curSelected].recordName(), difficultySelector.curSelected, viewingOpponentScores);
+		intendedRating = Highscore.getRating(songs[curSelected].recordName(), difficultySelector.curSelected, viewingOpponentScores);
 		#end
 		
 		// Actualizar textos de score cuando cambia la selección
@@ -1587,6 +1662,7 @@ class FreeplayState extends MusicBeatState
 		}
 		
 		PlayState.storyWeek = songs[curSelected].week;
+		updateMixButton();
 		
 		// Solo cargar dificultades desde semana si NO es StepMania
 		loadBaseDifficultiesForSelection();
@@ -1625,6 +1701,10 @@ class FreeplayState extends MusicBeatState
 			return;
 		}
 
+		if (songs[curSelected].mix() != null) {
+			Difficulty.list = songs[curSelected].mix().difficulties.copy();
+			return;
+		}
 		if (songs[curSelected].isStepMania)
 		{
 			if (songs[curSelected].smDifficulties != null && songs[curSelected].smDifficulties.length > 0)
@@ -1732,6 +1812,10 @@ class FreeplayState extends MusicBeatState
 	public function detectAndLoadAllDifficulties():Void
 	{
 		// Para canciones de StepMania, cargar las dificultades guardadas del .sm
+		if (songs[curSelected].mix() != null) {
+			Difficulty.list = songs[curSelected].mix().difficulties.copy();
+			return;
+		}
 		if (songs[curSelected].isStepMania)
 		{
 			// Usar las dificultades guardadas del archivo .sm
@@ -1926,7 +2010,7 @@ class FreeplayState extends MusicBeatState
 
 	inline function getSongInfoCardCacheKey(song:SongMetadata):String
 	{
-		return song == null ? '' : getSongInfoCardCacheKeyByName(song.songName);
+		return song == null ? '' : getSongInfoCardCacheKeyByName(song.recordName());
 	}
 
 	inline function getSongInfoCardCacheKeyByName(songName:String):String
@@ -2023,7 +2107,7 @@ class FreeplayState extends MusicBeatState
 			return;
 
 		songInfoCardData = data;
-		var cacheKey:String = getSongInfoCardCacheKeyByName(data.songName);
+		var cacheKey:String = getSongInfoCardCacheKey(songs[curSelected]);
 		if (!songInfoCardCache.exists(cacheKey))
 		{
 			songInfoCardCacheOrder.push(cacheKey);
@@ -2053,8 +2137,8 @@ class FreeplayState extends MusicBeatState
 			for (i in 0...diffList.length)
 			{
 				var diffName:String = diffList[i];
-				var score:Int = Highscore.getScore(data.songName, i, viewingOpponentScores);
-				var accuracySystem:String = Highscore.getAccuracySystem(data.songName, i, viewingOpponentScores);
+				var score:Int = Highscore.getScore(songs[curSelected].recordName(), i, viewingOpponentScores);
+				var accuracySystem:String = Highscore.getAccuracySystem(songs[curSelected].recordName(), i, viewingOpponentScores);
 				if (accuracySystem == null || accuracySystem.length == 0)
 					accuracySystem = ClientPrefs.data.accuracySystem;
 				scoreLines.push('${diffName}: ${score} [$accuracySystem]');
@@ -2552,6 +2636,20 @@ class FreeplayState extends MusicBeatState
 	{
 		var totalNotes:Int = 0;
 		var longestDuration:Float = 0;
+		var selected = song.mix();
+		if (selected != null) {
+			var chart:Dynamic = serein.converter.ChartConverter.parse(sys.io.File.getContent(selected.chartPath));
+			for (name in diffNames) {
+				var notes:Array<Dynamic> = Reflect.field(chart.notes,name);
+				if (notes == null) continue;
+				totalNotes += notes.length;
+				for (note in notes) longestDuration = Math.max(longestDuration, note.t + (note.l == null ? 0 : note.l));
+			}
+			return {songName:selected.metadata.songName == null ? song.songName : selected.metadata.songName,
+				folder:song.folder, coverKey:'albumRoll/'+song.songName,cardKey:'albumRoll/cards/'+song.songName,
+				cardMode:'background',author:selected.metadata.artist,links:null,licenses:['no-licenses'],licenseText:null,
+				bpm:capturedBpm,durationMs:longestDuration,noteCount:totalNotes,difficultyNames:diffNames};
+		}
 		var songKey:String = Paths.formatToSongPath(song.songName);
 		var meta:FreeplaySongMeta = loadSongMeta(song);
 		var metaDurationMs:Float = meta != null && meta.durationSeconds != null && meta.durationSeconds > 0 ? meta.durationSeconds * 1000 : 0;
@@ -2961,7 +3059,7 @@ class FreeplayState extends MusicBeatState
             // Resolve the file path on the main thread (safe, read-only) to avoid
             // touching shared Paths data from inside the worker thread.
             var filePath:String = null;
-            try filePath = backend.SongAudio.resolve(songs[requestedIndex].songName).instrumental
+            try filePath = songs[requestedIndex].mix() != null ? songs[requestedIndex].mix().instrumental : backend.SongAudio.resolve(songs[requestedIndex].songName).instrumental
             catch (error:Dynamic) { trace('[FreePlay] Audio resolution failed: ' + Std.string(error)); }
             if (filePath == null) return;
             var capturedBpm:Float = currentBPM;
@@ -2999,7 +3097,7 @@ class FreeplayState extends MusicBeatState
             #else
             // Fallback for single-threaded targets (web, etc.): load synchronously.
             try {
-                FlxG.sound.playMusic(Paths.inst(songName), 0, true);
+                FlxG.sound.playMusic(songs[requestedIndex].mix() == null ? Paths.inst(songName) : backend.SongAudio.load(songs[requestedIndex].mix().instrumental), 0, true);
                 applySongPreviewStart(songs[requestedIndex]);
                 FlxG.sound.music.fadeIn(1.0, 0, 0.7);
                 instSound = FlxG.sound.music;
@@ -3471,6 +3569,10 @@ class FreeplayState extends MusicBeatState
 
 class SongMetadata
 {
+	public var mixes:Array<NativeMix> = [];
+	public var mixIndex:Int = 0;
+	public inline function mix():NativeMix return mixes[mixIndex];
+	public inline function recordName():String return mix() == null ? songName : VSliceLibrary.key(mix());
 	public var songName:String = "";
 	public var week:Int = 0;
 	public var songCharacter:String = "";
@@ -3559,7 +3661,7 @@ class DifficultySelector
 		// Solo cargar dificultades desde semana si NO es StepMania
 		if (FreeplayState.instance != null && FreeplayState.instance.songs[FreeplayState.curSelected] != null)
 		{
-			if (!FreeplayState.instance.songs[FreeplayState.curSelected].isStepMania)
+			if (!FreeplayState.instance.songs[FreeplayState.curSelected].isStepMania && FreeplayState.instance.songs[FreeplayState.curSelected].mix() == null)
 			{
 				Difficulty.loadFromWeek(null,FreeplayState.instance.songs[FreeplayState.curSelected].songName);
 			}
@@ -3604,7 +3706,7 @@ class DifficultySelector
 			if (scoreText == null) continue;
 			
 			var diffIndex:Int = scoreText.ID;
-			var songName:String = FreeplayState.instance.songs[FreeplayState.curSelected].songName;
+			var songName:String = FreeplayState.instance.songs[FreeplayState.curSelected].recordName();
 			
 			#if !switch
 			var score:Int = Highscore.getScore(songName, diffIndex, FreeplayState.viewingOpponentScores);

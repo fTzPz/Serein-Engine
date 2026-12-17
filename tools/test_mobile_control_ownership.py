@@ -116,6 +116,10 @@ class HitboxButton {
  var status=0;
  var holdWhileTouched=true;
  var cancelledTouchIds:Array<Int>=[];
+ var repeatTouchPresses=false;
+ var laneTouches=new mobile.input.LaneTouchTracker();
+ var exists=true;var active=true;var visible=true;
+ var onDown={fire:function() {}};
  var cameras=[0];
  var _point=0.;
  var start:Float;
@@ -169,4 +173,7 @@ with tempfile.TemporaryDirectory(prefix='serein-mobile-owner-') as temporary:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
     subprocess.run(['haxe','-cp',str(root),'--run','OwnershipTests'],check=True)
+    tracker=root/'holds/mobile/input/LaneTouchTracker.hx'
+    tracker.parent.mkdir(parents=True,exist_ok=True)
+    tracker.write_text((ROOT/'source/mobile/input/LaneTouchTracker.hx').read_text())
     subprocess.run(['haxe','-cp',str(root/'holds'),'--run','HoldTests'],check=True)

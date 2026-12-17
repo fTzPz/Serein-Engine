@@ -133,6 +133,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 	{
 		animationsArray = [];
 		animOffsets = [];
+		authoredDanceEvery = 0;
 		missingCharacter = false;
 		missingText = FlxDestroyUtil.destroy(missingText);
 		curCharacter = character;
@@ -148,7 +149,8 @@ class Character extends backend.codename.CodenameSkewedSprite
 		{
 		var characterPath:String = 'characters/$character.json';
 
-		var path:String = Paths.getPath(characterPath, TEXT);
+		var nativePath = backend.NativeSong.localJSON('characters',character);
+		var path:String = nativePath != null ? nativePath : Paths.getPath(characterPath, TEXT);
 		if (!AssetLoader.exists(path, TEXT))
 		{
 			path = Paths.getSharedPath('characters/' + DEFAULT_CHARACTER + '.json'); //If a character couldn't be found, change him to BF just to prevent a crash
@@ -173,11 +175,13 @@ class Character extends backend.codename.CodenameSkewedSprite
 		skipDance = false;
 		hasMissAnimations = hasAnimation('singLEFTmiss') || hasAnimation('singDOWNmiss') || hasAnimation('singUPmiss') || hasAnimation('singRIGHTmiss');
 		recalculateDanceIdle();
+		if (authoredDanceEvery > 0) danceEveryNumBeats = authoredDanceEvery;
 		dance();
 	}
 
 	public function loadCharacterFile(json:Dynamic)
 	{
+		authoredDanceEvery = serein.timing.DanceBeat.interval(json.sereinDanceEvery != null ? json.sereinDanceEvery : json.danceEvery);
 		shadowSettings = CharacterShadowData.read(json);
 
 		var isVSlice:Bool = (json.assetPath != null) || (json.animations != null && json.animations.length > 0 && json.animations[0].prefix != null);
@@ -675,6 +679,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 		return FlxSort.byValues(FlxSort.ASCENDING, Obj1[0], Obj2[0]);
 	}
 
+	var authoredDanceEvery:Int = 0;
 	public var danceEveryNumBeats:Int = 2;
 	private var settingCharacterUp:Bool = true;
 	public function recalculateDanceIdle() {

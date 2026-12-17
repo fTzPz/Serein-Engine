@@ -17,11 +17,15 @@ class ResetScoreSubState extends MusicBeatSubstate
 	public var song:String;
 	public var difficulty:Int;
 	public var week:Int;
+	var scoreId:String;
+	var opponent:Bool;
 
 	// Week -1 = Freeplay
-	public function new(song:String, difficulty:Int, character:String, week:Int = -1)
+	public function new(song:String, difficulty:Int, character:String, week:Int = -1, ?scoreId:String, opponent:Bool = false)
 	{
 		this.song = song;
+		this.scoreId = scoreId == null ? song : scoreId;
+		this.opponent = opponent;
 		this.difficulty = difficulty;
 		this.week = week;
 
@@ -102,7 +106,7 @@ class ResetScoreSubState extends MusicBeatSubstate
 		} else if(controls.ACCEPT) {
 			if(onYes) {
 				if(week == -1) {
-					Highscore.resetSong(song, difficulty);
+					Highscore.resetSong(scoreId, difficulty, opponent);
 				} else {
 					Highscore.resetWeek(WeekData.weeksList[week], difficulty);
 				}

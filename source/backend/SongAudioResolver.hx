@@ -31,11 +31,13 @@ class SongAudioSelection
 	public var directory:String = null;
 	public var namespace:String = null;
 	public var warnings:Array<String> = [];
+	public var extraPlayer:Array<String> = [];
+	public var extraOpponent:Array<String> = [];
 	public var ready(get, never):Bool;
 	function get_ready():Bool return instrumental != null;
 	public function new() {}
 	public function vocalPaths():Array<String>
-		return mode == 'mixed' ? [mixed] : [player, opponent, girlfriend];
+		return mode == 'mixed' ? [mixed] : [player, opponent, girlfriend].concat(extraPlayer).concat(extraOpponent);
 }
 
 /** Filename matching is independent of loading/decoding. The first namespace

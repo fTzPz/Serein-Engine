@@ -345,22 +345,34 @@ class CodenameData
     continue;
    }
    var role = switch(node.nodeName) {case 'boyfriend', 'bf', 'player': 'boyfriend'; case 'dad', 'opponent': 'opponent'; case 'girlfriend', 'gf': 'girlfriend'; default: '';};
-   if (role == '' && (node.nodeName == 'character' || node.nodeName == 'char') && chart != null)
-    for (line in list(chart.strumLines)) if (line.position == attr(node, 'name', '')) role = number(line.type) == 1 ? 'boyfriend' : number(line.type) == 0 ? 'opponent' : 'girlfriend';
+   if (node.nodeName == 'character' || node.nodeName == 'char') {
+    var name=attr(node,'name','character');
+    var scale=attrNum(node,'scale',1), scroll=attrNum(node,'scroll',1);
+    var pose:Dynamic={x:attrNum(node,'x'),y:attrNum(node,'y'),
+     camxoffset:attrNum(node,'camxoffset'),camyoffset:attrNum(node,'camyoffset'),
+     scaleX:attrNum(node,'scalex',scale),scaleY:attrNum(node,'scaley',scale),
+     scrollX:attrNum(node,'scrollx',scroll),scrollY:attrNum(node,'scrolly',scroll),
+     spacingX:attrNum(node,'spacingx'),spacingY:attrNum(node,'spacingy'),
+     alpha:attrNum(node,'alpha',1),angle:attrNum(node,'angle'),
+     flip:node.exists('flip') ? attrBool(node,'flip') : node.exists('flipX') ? attrBool(node,'flipX') : node.exists('flipx') ? attrBool(node,'flipx') : null};
+    poses.set(name,pose);
+    Reflect.setField(nativePositions,name,[pose.x,pose.y]);
+    if (chart != null) for (line in list(chart.strumLines)) if (line.position == name) {
+     role = number(line.type) == 1 ? 'boyfriend' : number(line.type) == 0 ? 'opponent' : 'girlfriend';
+     break;
+    }
+    if (role == '') continue;
+   }
    if (role != '')
    {
     var previous:Array<Dynamic> = Reflect.field(positions, role);
     Reflect.setField(positions, role, [attrNum(node, 'x', previous[0]), attrNum(node, 'y', previous[1])]);
     Reflect.setField(nativePositions,role=='opponent' ? 'dad' : role,Reflect.field(positions,role));
     Reflect.setField(cameras,role,[attrNum(node,'camxoffset'),attrNum(node,'camyoffset')]);
-    poses.set(role=='opponent' ? 'dad' : role,{x:attrNum(node,'x',previous[0]),y:attrNum(node,'y',previous[1]),camxoffset:attrNum(node,'camxoffset'),camyoffset:attrNum(node,'camyoffset')});
+    if(node.nodeName!='character' && node.nodeName!='char') poses.set(role=='opponent' ? 'dad' : role,{x:attrNum(node,'x',previous[0]),y:attrNum(node,'y',previous[1]),camxoffset:attrNum(node,'camxoffset'),camyoffset:attrNum(node,'camyoffset')});
     var type = role == 'opponent' ? 'dadGroup' : role == 'girlfriend' ? 'gfGroup' : 'boyfriendGroup';
     if (!added.contains(type)) { objects.push({type: type}); added.push(type); }
     continue;
-   }
-   if(node.nodeName=='character' || node.nodeName=='char')
-   {
-    Reflect.setField(nativePositions,attr(node,'name','character'),[attrNum(node,'x'),attrNum(node,'y')]);continue;
    }
    if (['sprite','spr','sparrow','solid','box'].contains(node.nodeName))
    {

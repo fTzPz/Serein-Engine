@@ -380,7 +380,9 @@ class PauseSubState extends MusicBeatSubstate
 						var week = PlayState.isStoryMode && !CodenameCompat.active && PlayState.customAudioPath == null ? WeekData.getCurrentWeek() : null;
 						var playlist = week == null ? null : week.remainingStoryPlaylist(PlayState.storyPlaylist,
 							Difficulty.getString(PlayState.storyDifficulty, false), Difficulty.getString(curSelected, false));
-						if(Song.reloadDifficulty(curSelected, playlist == null ? null : playlist[0]) == null)
+						var loaded = backend.NativeSong.active(PlayState.SONG) && !PlayState.isStoryMode
+							? backend.NativeSong.reload(curSelected) : Song.reloadDifficulty(curSelected, playlist == null ? null : playlist[0]);
+						if(loaded == null)
 							throw 'No chart is available for this difficulty.';
 						if(playlist != null) PlayState.storyPlaylist = playlist;
 						PlayState.storyDifficulty = curSelected;

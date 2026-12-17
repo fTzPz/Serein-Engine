@@ -166,7 +166,7 @@ class ResultsState extends MusicBeatState
         var ratingX = FlxG.width - 525; 
         var ratingY = judgY + 25;
         var ratingText = new FlxText(ratingX, ratingY, ratingW, ratingLetter, 70);
-        ratingText.setFormat(Paths.font("NotoSans-Medium.ttf"), 70, FlxColor.YELLOW, "center");
+        ratingText.setFormat(Paths.font("NotoSans-Medium.ttf"), ratingLetter.length > 7 ? 38 : 70, FlxColor.YELLOW, "center");
         add(ratingText);
 
         var fcText = new FlxText(ratingX, ratingY + 90, ratingW, ratingFC, 54); 
@@ -203,13 +203,14 @@ class ResultsState extends MusicBeatState
     {
         super.update(elapsed);
 
+        if (params.score < 0) animatedScore = params.score;
         if (animatedScore < params.score) {
             animatedScore += Math.ceil((params.score - animatedScore) * 0.2 + 1);
             if (animatedScore > params.score) animatedScore = params.score;
-            scoreText.text = StringTools.lpad(Std.string(animatedScore), "0", 8);
+            scoreText.text = animatedScore < 0 ? Std.string(animatedScore) : StringTools.lpad(Std.string(animatedScore), "0", 8);
             return;
         }
-        scoreText.text = StringTools.lpad(Std.string(animatedScore), "0", 8);
+        scoreText.text = animatedScore < 0 ? Std.string(animatedScore) : StringTools.lpad(Std.string(animatedScore), "0", 8);
 
         if (animatedFlawlesss < params.flawlesss) {
             animatedFlawlesss = animateInt(animatedFlawlesss, params.flawlesss);

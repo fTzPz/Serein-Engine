@@ -12,11 +12,12 @@ class Highscore
 	public static var songRatingOpponent:Map<String, Float> = new Map<String, Float>();
 	public static var songAccuracySystemOpponent:Map<String, String> = new Map<String, String>();
 
-	public static function resetSong(song:String, diff:Int = 0):Void
+	public static function resetSong(song:String, diff:Int = 0, opponent:Bool = false):Void
 	{
-		var daSong:String = formatSong(song, diff);
-		setScore(daSong, 0);
-		setRating(daSong, 0);
+		var daSong:String = scoreKey(song, diff);
+		setScore(daSong, 0, opponent);
+		setRating(daSong, 0, opponent);
+		setAccuracySystem(daSong, "Unknown", opponent);
 	}
 
 	public static function resetWeek(week:String, diff:Int = 0):Void
@@ -28,7 +29,7 @@ class Highscore
 	public static function saveScore(song:String, score:Int = 0, ?diff:Int = 0, ?rating:Float = -1, ?isOpponentMode:Bool = false, ?accuracySystem:String = null):Void
 	{
 		if(song == null) return;
-		var daSong:String = formatSong(song, diff);
+		var daSong:String = scoreKey(song, diff);
 
 		// Select the correct map based on the mode
 		var scoreMap:Map<String, Int> = isOpponentMode ? songScoresOpponent : songScores;
@@ -134,7 +135,7 @@ class Highscore
 
 	public static function getAccuracySystem(song:String, diff:Int, isOpponentMode:Bool = false):String
 	{
-		var daSong:String = formatSong(song, diff);
+		var daSong:String = scoreKey(song, diff);
 		var systemMap:Map<String, String> = isOpponentMode ? songAccuracySystemOpponent : songAccuracySystem;
 		
 		if (!systemMap.exists(daSong))
@@ -148,9 +149,21 @@ class Highscore
 		return Paths.formatToSongPath(song) + Difficulty.getFilePath(diff);
 	}
 
+	// Keep chart filenames and historical Psych score keys unchanged.
+	// Imported campaigns can contain the same song at different difficulties.
+	static function scoreKey(song:String, diff:Int):String
+	{
+		var key = formatSong(song, diff);
+		#if MODS_ALLOWED
+		var owner = Mods.currentModDirectory;
+		if (serein.converter.ModArchive.isImportId(owner)) return owner + '::' + key;
+		#end
+		return key;
+	}
+
 	public static function getScore(song:String, diff:Int, isOpponentMode:Bool = false):Int
 	{
-		var daSong:String = formatSong(song, diff);
+		var daSong:String = scoreKey(song, diff);
 		var scoreMap:Map<String, Int> = isOpponentMode ? songScoresOpponent : songScores;
 		
 		if (!scoreMap.exists(daSong))
@@ -161,7 +174,7 @@ class Highscore
 
 	public static function getRating(song:String, diff:Int, isOpponentMode:Bool = false):Float
 	{
-		var daSong:String = formatSong(song, diff);
+		var daSong:String = scoreKey(song, diff);
 		var ratingMap:Map<String, Float> = isOpponentMode ? songRatingOpponent : songRating;
 		
 		if (!ratingMap.exists(daSong))

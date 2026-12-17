@@ -127,7 +127,7 @@ class WeekData {
 		#if MODS_ALLOWED
 		var directories:Array<String> = [Paths.mods(), Paths.getSharedPath()];
 		var owners = ['', ''];
-		var originalLength:Int = directories.length;
+
 
 		for (campaign in Paths.getInstalledCampaigns()) {
 			var directory = Paths.mods(campaign + '/weeks/');
@@ -136,7 +136,7 @@ class WeekData {
 				addWeek(id, directory + id + '.json', campaign, isStoryMode);
 			}
 		}
-		var importedCampaign = weeksList.length > 0 && isStoryMode != null;
+
 
 		for (mod in Mods.parseList().enabled)
 		{
@@ -152,16 +152,12 @@ class WeekData {
 		for (id in builtInOrder) {
 			if (id == null || id.length == 0) continue;
 			for (j in 0...directories.length) {
-				#if MODS_ALLOWED
-				if (importedCampaign && j < originalLength) continue;
-				#end
 				addWeek(id, directories[j] + 'weeks/' + id + '.json', owners[j], isStoryMode);
 			}
 		}
 
 		#if MODS_ALLOWED
 		for (i in 0...directories.length) {
-			if (importedCampaign && directories[i] == Paths.getSharedPath()) continue;
 			var directory:String = resolveWeekPath(directories[i] + 'weeks/');
 			if(Paths.safeModIsDirectory(directory)) {
 				var listOfWeeks:Array<String> = CoolUtil.coolTextFile(directory + 'weekList.txt');

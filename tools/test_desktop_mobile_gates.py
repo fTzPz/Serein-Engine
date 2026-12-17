@@ -161,6 +161,7 @@ __VOLUME_METHOD__
 }''',
     'Probes.hx': '''class Probes {}
 class SongEndProbe {
+ public var endingSong=false;public var videoFailurePending=false;
  public var mobileControls:IMobileControls;public var touchPad:TouchPad;public var stagePreviewMode=false;
  public var editorReturns=0;public function new(){}function openChartEditor():Void editorReturns++;
 __END_METHOD__
@@ -364,7 +365,7 @@ def main():
         dest = Path(directory)
         generate(dest)
         for target, defines in [('desktop', ['desktop']), ('Android', ['mobile', 'android'])]:
-            command = [args.haxe, '-cp', str(dest), '-D', 'MODS_ALLOWED', '-D', 'MODCHARTS_NOTITG_ALLOWED', '-D', 'TRANSLATIONS_ALLOWED']
+            command = [args.haxe, '-cp', str(ROOT/'shared'), '-cp', str(dest), '-D', 'MODS_ALLOWED', '-D', 'MODCHARTS_NOTITG_ALLOWED', '-D', 'TRANSLATIONS_ALLOWED']
             for define in defines:
                 command += ['-D', define]
             print('PROFILE: ' + target, flush=True)

@@ -97,6 +97,8 @@ class StageData {
 		}
 		try
 		{
+			var adapted = NativeSong.stage(stage);
+			if (adapted != null) return cast adapted;
 			var path:String = Paths.getPath('stages/' + stage + '.json', TEXT, null, true);
 			var rawJson:String = AssetLoader.loadText(path);
 			if(rawJson != null && rawJson.length > 0)

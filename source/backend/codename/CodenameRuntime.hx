@@ -34,6 +34,7 @@ class CodenameRuntime
    var group=role==1 ? game.boyfriendGroup : role==0 ? game.dadGroup : game.gfGroup;
    var primary=role==1 ? game.boyfriend : role==0 ? game.dad : game.gf;
    var positions:Dynamic=Reflect.field(stage,'codenamePositions');
+   var poses:Map<String,Dynamic>=native ? Reflect.field(stage,'codenameCharacterPoses') : null;
    var position=data.position==null ? (role==1 ? 'boyfriend' : role==0 ? 'dad' : 'girlfriend') : Std.string(data.position);
    var pos:Array<Dynamic>=positions==null ? null : Reflect.field(positions,position);
    var x=pos==null ? group.x : CodenameData.number(pos[0]);
@@ -49,7 +50,19 @@ class CodenameRuntime
      actor=new Character(0,0,Std.string(chars[j]),role==1);
      group.add(actor); extraActors.push(actor);
     }
-    actor.setPosition(x+actor.positionArray[0]+CodenameData.number(data.actorX)+j*CodenameData.number(data.actorSpacing,native ? 0 : 160),y+actor.positionArray[1]+CodenameData.number(data.actorY));
+    // A named actor can have its own placement even when several share one line.
+    var pose = poses == null ? null : poses.get(Std.string(chars[j]));
+    if (pose == null && poses != null) pose = poses.get(position);
+    if (pose != null && pose.scaleX != null) {
+     actor.setPosition(pose.x + j*pose.spacingX + actor.positionArray[0] + CodenameData.number(data.actorX),
+      pose.y + j*pose.spacingY + actor.positionArray[1] + CodenameData.number(data.actorY));
+     actor.scale.set(actor.scale.x * pose.scaleX,actor.scale.y * pose.scaleY);
+     actor.scrollFactor.set(pose.scrollX,pose.scrollY);
+     actor.alpha *= pose.alpha;
+     actor.angle += pose.angle;
+     actor.cameraOffset.set(actor.cameraOffset.x + pose.camxoffset,actor.cameraOffset.y + pose.camyoffset);
+     if (pose.flip != null) actor.flipX = pose.flip;
+    } else actor.setPosition(x+actor.positionArray[0]+CodenameData.number(data.actorX)+j*CodenameData.number(data.actorSpacing,native ? 0 : 160),y+actor.positionArray[1]+CodenameData.number(data.actorY));
     line.characters.push(actor);
    }
   }

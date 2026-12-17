@@ -117,6 +117,7 @@ class SereinOptionsState extends MusicBeatState
             [
                 item('Note Splashes', 'splashAlpha', 'splashToggle', 'Show hit splashes. Re-enabling restores the previous opacity.'),
                 item('Hide HUD', 'hideHud', 'toggle', 'Hide gameplay HUD elements.'),
+                choices('Gameplay Profile', 'gameplayProfile', serein.play.GameplayRules.choices.copy(), 'Auto uses the native chart or pack declaration. Overrides take effect on song start.'),
                 choices('Time Bar', 'timeBarType', ['Time Left', 'Time Elapsed', 'Song Name', 'Disabled'], 'Choose which time information is shown.'),
                 slider('Health Bar Opacity', 'healthBarAlpha', 'Opacity of the health bar.', 0, 1, 0.1),
                 slider('Note Splash Opacity', 'splashAlpha', 'Opacity of note splash effects; zero disables them.', 0, 1, 0.1),
@@ -147,6 +148,10 @@ class SereinOptionsState extends MusicBeatState
             ],
             [
                 slider('Music Volume', 'musicVolume', 'Volume of menu music and song tracks. Applied immediately.', 0, 1, 0.05),
+                slider('Instrumental', 'instrumentalVolume', 'Song instrumental gain relative to Music Volume.', 0, 1, 0.05),
+                slider('Player Vocals', 'playerVoiceVolume', 'Player or combined vocal track.', 0, 1, 0.05),
+                slider('Opponent Vocals', 'opponentVoiceVolume', 'Separate opponent vocal track.', 0, 1, 0.05),
+                slider('Backing Vocals', 'backingVoiceVolume', 'Separate backing vocal track.', 0, 1, 0.05),
                 slider('Sound Effects', 'sfxVolume', 'Volume of menu sounds and sound effects. Applied immediately.', 0, 1, 0.05),
                 slider('Hitsound Volume', 'hitsoundVolume', 'Volume of the sound played when a note is hit.', 0, 1, 0.05),
                 action('Audio / Input Calibration', 'Adjust Delay and Combo', 'Measure timing and adjust the input offset for your device.'),

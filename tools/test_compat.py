@@ -99,7 +99,7 @@ class LegacyTests {
   check(old.notes[1].sectionNotes.length==1,'Embedded events removed from note list');
   var historical:Dynamic=haxe.Json.parse('{"notes":[{"mustHitSection":false,"sectionBeats":0,"lengthInSteps":8,"sectionNotes":[[1,0,0,true],[2,4,0,false],[3,8,0,2],[4,9,0,true],[5,10,0,{}]]}]}');
   Song.convert(historical);
-  var hn=historical.notes[0].sectionNotes;
+  var hn:Array<Array<Dynamic>>=historical.notes[0].sectionNotes;
   check(historical.notes[0].sectionBeats==2,'invalid beat count falls back to historical step count');
   check(hn[0][3]=='Alt Animation' && hn[1][3]=='','old Boolean note types');
   check(hn[2][1]==8 && hn[2][3]=='Hey!','GF lane stays absolute and numeric type converts');
