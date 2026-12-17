@@ -95,6 +95,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	[
 		['', "Nothing. Yep, that's right."], //Always leave this one empty pls
 		['Dadbattle Spotlight', "Used in Dad Battle,\nValue 1: 0/1 = ON/OFF,\n2 = Target Dad\n3 = Target BF"],
+		['Serein Backstage Light', 'Week 1 Erect stage lighting. Value 1: dad / bf / gf / all / dim / ambient. Value 2: transition time in seconds (0.06-3). Original notes and camera events remain unchanged.'],
 		['Hey!', "Plays the \"Hey!\" animation from Bopeebo,\nValue 1: BF = Only Boyfriend, GF = Only Girlfriend,\nSomething else = Both.\nValue 2: Custom animation duration,\nleave it blank for 0.6s"],
 		['Create Extra Strumline', 'Show a configured native strumline. Value 1: line ID or name (blank = GF). Configure lines in Strumlines first.'],
 		['Remove Extra Strumline', 'Hide a configured native strumline. Notes and characters stay assigned to that line.'],
