@@ -1,26 +1,248 @@
 {
-	"directory": "week1",
-	"defaultZoom": 1,
-	"stageUI": "",
-
-	"boyfriend": [747.5, 80],
-	"girlfriend": [280, 150],
-	"opponent": [-250, 90],
-	"hide_girlfriend": false,
-
-	"camera_boyfriend": [-150, 0],
-	"camera_opponent": [150, 0],
-	"camera_girlfriend": [0, 0],
-	"camera_speed": 1,
-	"preload": {
-		"images/erect/crowd": 2,
-		"images/erect/brightLightSmall": 2,
-		"images/erect/bg": 3,
-		"images/erect/server": 3,
-		"images/erect/lightgreen": 2,
-		"images/erect/lightred": 2,
-		"images/erect/orangeLight": 2,
-		"images/erect/lights": 3,
-		"images/erect/lightAbove": 2
-	}
+  "directory": "week1",
+  "defaultZoom": 1,
+  "stageUI": "",
+  "boyfriend": [
+    747.5,
+    80
+  ],
+  "girlfriend": [
+    280,
+    150
+  ],
+  "opponent": [
+    -250,
+    90
+  ],
+  "hide_girlfriend": false,
+  "camera_boyfriend": [
+    -150,
+    0
+  ],
+  "camera_opponent": [
+    150,
+    0
+  ],
+  "camera_girlfriend": [
+    0,
+    0
+  ],
+  "camera_speed": 1,
+  "preload": {
+    "images/erect/crowd": 2,
+    "images/erect/brightLightSmall": 2,
+    "images/erect/bg": 3,
+    "images/erect/server": 3,
+    "images/erect/lightgreen": 2,
+    "images/erect/lightred": 2,
+    "images/erect/orangeLight": 2,
+    "images/erect/lights": 3,
+    "images/erect/lightAbove": 2
+  },
+  "objects": [
+    {
+      "type": "square",
+      "name": "backstageVoid",
+      "x": -5000,
+      "y": -3000,
+      "scale": [
+        10000,
+        6000
+      ],
+      "scroll": [
+        0,
+        0
+      ],
+      "color": "222026",
+      "alpha": 1
+    },
+    {
+      "type": "animatedSprite",
+      "name": "crowd",
+      "image": "erect/crowd",
+      "x": 682,
+      "y": 290,
+      "scale": [
+        1,
+        1
+      ],
+      "scroll": [
+        0.8,
+        0.8
+      ],
+      "color": "FFFFFF",
+      "alpha": 1,
+      "antialiasing": true,
+      "animations": [
+        {
+          "anim": "idle",
+          "name": "idle0",
+          "fps": 12,
+          "loop": true,
+          "indices": [],
+          "offsets": [
+            0,
+            0
+          ]
+        }
+      ],
+      "firstAnimation": "idle"
+    },
+    {
+      "type": "sprite",
+      "name": "brightLightSmall",
+      "image": "erect/brightLightSmall",
+      "x": 967,
+      "y": -103,
+      "scale": [
+        1,
+        1
+      ],
+      "scroll": [
+        1.2,
+        1.2
+      ],
+      "color": "FFFFFF",
+      "alpha": 0.7,
+      "antialiasing": true
+    },
+    {
+      "type": "sprite",
+      "name": "bg",
+      "image": "erect/bg",
+      "x": -765,
+      "y": -247,
+      "scale": [
+        1,
+        1
+      ],
+      "scroll": [
+        1,
+        1
+      ],
+      "color": "FFFFFF",
+      "alpha": 1,
+      "antialiasing": true
+    },
+    {
+      "type": "sprite",
+      "name": "server",
+      "image": "erect/server",
+      "x": -991,
+      "y": 205,
+      "scale": [
+        1,
+        1
+      ],
+      "scroll": [
+        1,
+        1
+      ],
+      "color": "FFFFFF",
+      "alpha": 1,
+      "antialiasing": true
+    },
+    {
+      "type": "sprite",
+      "name": "lightgreen",
+      "image": "erect/lightgreen",
+      "x": -171,
+      "y": 242,
+      "scale": [
+        1,
+        1
+      ],
+      "scroll": [
+        1,
+        1
+      ],
+      "color": "FFFFFF",
+      "alpha": 0.7,
+      "antialiasing": true
+    },
+    {
+      "type": "sprite",
+      "name": "lightred",
+      "image": "erect/lightred",
+      "x": -101,
+      "y": 560,
+      "scale": [
+        1,
+        1
+      ],
+      "scroll": [
+        1,
+        1
+      ],
+      "color": "FFFFFF",
+      "alpha": 0.7,
+      "antialiasing": true
+    },
+    {
+      "type": "sprite",
+      "name": "orangeLight",
+      "image": "erect/orangeLight",
+      "x": 189,
+      "y": -500,
+      "scale": [
+        1,
+        1
+      ],
+      "scroll": [
+        1,
+        1
+      ],
+      "color": "FFFFFF",
+      "alpha": 0.55,
+      "antialiasing": true
+    },
+    {
+      "type": "gf",
+      "name": "gf"
+    },
+    {
+      "type": "dad",
+      "name": "dad"
+    },
+    {
+      "type": "boyfriend",
+      "name": "boyfriend"
+    },
+    {
+      "type": "sprite",
+      "name": "lights",
+      "image": "erect/lights",
+      "x": -847,
+      "y": -245,
+      "scale": [
+        1,
+        1
+      ],
+      "scroll": [
+        1.2,
+        1.2
+      ],
+      "color": "FFFFFF",
+      "alpha": 1,
+      "antialiasing": true
+    },
+    {
+      "type": "sprite",
+      "name": "lightAbove",
+      "image": "erect/lightAbove",
+      "x": 804,
+      "y": -117,
+      "scale": [
+        1,
+        1
+      ],
+      "scroll": [
+        1,
+        1
+      ],
+      "color": "FFFFFF",
+      "alpha": 0.72,
+      "antialiasing": true
+    }
+  ]
 }

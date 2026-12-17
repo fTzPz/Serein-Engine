@@ -839,7 +839,8 @@ class PlayState extends MusicBeatState
 		{
 			switch (curStage)
 			{
-				case 'stage', 'mainStageErect': new StageWeek1();
+				case 'stage': new StageWeek1();
+				case 'mainStageErect': new states.stages.BackstageLighting();
 				case 'serein3d-demo':
 					// Keep the supplied demonstration playable with native 3D off.
 					#if SEREIN_3D
@@ -858,7 +859,7 @@ class PlayState extends MusicBeatState
 				case 'phillyBlazin': new PhillyBlazin();
 				case 'notitg': new NotITG();
 			}
-			if (ClientPrefs.data.shaders && (StringTools.endsWith(curStage, 'Erect') || curStage == 'schoolPico'))
+			if (ClientPrefs.data.shaders && curStage != 'mainStageErect' && (StringTools.endsWith(curStage, 'Erect') || curStage == 'schoolPico'))
 				new states.stages.CampaignLighting(curStage);
 		}
 		if(isPixelStage) introSoundsSuffix = '-pixel';
