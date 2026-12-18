@@ -5,6 +5,8 @@ import shutil,subprocess,tempfile
 from test_codename_architecture import FILES as DOUBLES
 ROOT=Path(__file__).resolve().parents[1]
 FILES=dict(DOUBLES)
+# One helper on case-sensitive hosts. This fixture intentionally tests .HXC.
+FILES.pop('mod/data/helper.hxc')
 FILES['mod/data/helper.HXC']='function new() this.ready=true;function sum(a,b) return a+b;'
 FILES['FactoryTests.hx']='''import backend.codename.CodenameScripting as S;
 import backend.codename.CodenameModAssets as A;

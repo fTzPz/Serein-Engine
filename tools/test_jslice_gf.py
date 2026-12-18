@@ -36,6 +36,8 @@ class Note {
  public function new(data:Int,gf:Bool=false) {noteData=data;gfLane=gf;gfNote=gf;}
 }''')
     (tmp/'backend/codename/CodenameRuntime.hx').write_text('package backend.codename; class CodenameRuntime {public static var hits=0;public static function hit(a:Dynamic,b:Dynamic):Bool {hits++;return false;}}')
+    shutil.copyfile(ROOT/'source/backend/PSliceNoteAnimations.hx',tmp/'backend/PSliceNoteAnimations.hx')
+    (tmp/'objects/Character.hx').write_text('package objects; typedef Character=Harness.FakeCharacter;')
     (tmp/'backend/GFStrumline.hx').write_text('package backend;class GFStrumline {public static function confirm(a:Dynamic,b:Dynamic):Void{}}')
     editor=(ROOT/'source/states/editors/content/MetaNote.hx').read_text()
     editor_methods=method(editor,'public function new(','public function setStrumTime(')
@@ -71,6 +73,7 @@ class FakeCharacter {
  public function getAnimationName():String return current;
 }
 class Harness {
+ function setNoteVocalVolume(note:Note,v:Float):Void {vocals.volume=v;}
  public var gf:Character=new Character();public var dad:Character=new Character();public var boyfriend:Character=new Character();public var playOpponent=false;public var opponentDrain=false;public var practiceMode=false;public var health=1.0;public var healthLoss=1.0;public static var OPPONENT_DRAIN_FLOOR=0.1;
  public var hooks:Array<String>=[];public var notes={members:new Array<Note>()};
  public var songName='test';public var camZooming=false;public var playbackRate=1.0;

@@ -293,7 +293,7 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT/'source'/name,path)
         for profile in ['desktop','mobile']:
-            subprocess.run([args.haxe,'-cp',str(dest),'-D','MODS_ALLOWED','-D','SEREIN_3D','-D',profile,'--run','DashboardRegressions'],cwd=dest,check=True)
+            subprocess.run([args.haxe,'-cp',str(ROOT/'shared'),'-cp',str(dest),'-D','MODS_ALLOWED','-D','SEREIN_3D','-D',profile,'--run','DashboardRegressions'],cwd=dest,check=True)
 
 
 if __name__ == '__main__':

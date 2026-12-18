@@ -71,9 +71,9 @@ class Paths {
 def write_sources(destination: Path) -> None:
     """Reusable CPU-only adapters for the graphics integration suite."""
     paths_source = (ROOT / "source/backend/Paths.hx").read_text()
-    marker = "    static public function modFolders(key:String):String {"
+    marker = "\tstatic public function modFolders(key:String,"
     start = paths_source.index(marker)
-    end = paths_source.index("\n    }", start) + len("\n    }")
+    end = paths_source.index("\n\t}", start) + len("\n\t}")
     mod_folders = paths_source[start:end]
     for name in PRODUCTION:
         target = destination / name
