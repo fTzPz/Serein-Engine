@@ -86,7 +86,7 @@ android {
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17;targetCompatibility=JavaVersion.VERSION_17 }
 }
 '''.replace('NAMESPACE',namespace)+('dependencies { implementation(project(":deps:extension-api"));implementation("androidx.core:core:1.15.0") }\n' if name=='androidtools' else ''))
-(p/'gradle.properties').write_text('''org.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8
+(p/'gradle.properties').write_text('''org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8
 org.gradle.workers.max=2
 org.gradle.parallel=false
 org.gradle.daemon=false
