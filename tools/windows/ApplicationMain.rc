@@ -2,8 +2,8 @@
 #include <windows.h>
 IDI_ICON1 ICON "ApplicationMain.ico"
 1 VERSIONINFO
-FILEVERSION 2,0,1,20012
-PRODUCTVERSION 2,0,1,20012
+FILEVERSION 2,0,1,20013
+PRODUCTVERSION 2,0,1,20013
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS VOS_NT_WINDOWS32
@@ -16,7 +16,7 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Serein Engine contributors\0"
    VALUE "FileDescription", "Serein Engine\0"
-   VALUE "FileVersion", "2.0.1.20012\0"
+   VALUE "FileVersion", "2.0.1.20013\0"
    VALUE "InternalName", "SereinEngine\0"
    VALUE "OriginalFilename", "SereinEngine.exe\0"
    VALUE "ProductName", "Serein Engine\0"

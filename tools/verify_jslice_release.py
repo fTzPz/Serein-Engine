@@ -26,7 +26,9 @@ def command(*args):
     return subprocess.run([str(a) for a in args], check=True, text=True,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout
 
-def verify_android(apk, baseline=None):
+def verify_android(apk, baseline=None, single_abi=None):
+    from android_config import selected_abis
+    expected_abis=set(selected_abis(single_abi))
     build = Path(os.environ['ANDROID_SDK_ROOT']) / 'build-tools/36.0.0'
     java = Path(os.environ['JAVA_HOME']) / 'bin/java'
     metadata = command(build / 'aapt2', 'dump', 'badging', apk)
@@ -77,10 +79,13 @@ def verify_android(apk, baseline=None):
         if missing_classes:raise RuntimeError('APK is missing Android runtime classes: '+', '.join(missing_classes))
         required = ['libApplicationMain.so', 'liblime.so', 'libvlc.so', 'libc++_shared.so']
         packaged_native=[name for name in names if name.startswith('lib/') and name.endswith('.so')]
+        if {path.split('/')[1] for path in packaged_native} != expected_abis:
+            raise RuntimeError('Packaged native ABI set differs from requested build')
         for path in packaged_native:
             if len(path.split('/'))!=3 or path.split('/')[1] not in ['armeabi-v7a','arm64-v8a']:
                 raise RuntimeError('Unexpected packaged native ABI/path: '+path)
         for abi, elf_class, machine in [('armeabi-v7a', 1, 40), ('arm64-v8a', 2, 183)]:
+            if abi not in expected_abis:continue
             libraries[abi] = {}
             native_names=sorted(path.split('/')[-1] for path in packaged_native if path.split('/')[1]==abi)
             missing_native=set(required)-set(native_names)

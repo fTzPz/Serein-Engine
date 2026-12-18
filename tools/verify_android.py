@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a Serein APK against current sources and both newly built native ABIs."""
+"""Verify a Serein APK against current sources and the selected native ABIs."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -105,17 +105,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('apk', type=Path)
     parser.add_argument('--report', type=Path, default=ROOT/'validation/android-verification.json')
+    from android_config import ABI_TARGETS, add_abi, selected_abis
+    add_abi(parser)
     args = parser.parse_args()
     args.report.unlink(missing_ok=True)
     current = source_inputs()['sha256']
     builds = {}
-    for target in ('android-arm64', 'android-armv7'):
+    targets = {ABI_TARGETS[abi]:abi for abi in selected_abis(args.abi)}
+    for target in targets:
         result = json.loads((ROOT/'validation'/('jslice-'+target+'-success.json')).read_text())
         if result.get('native_compile_and_link') != 'passed' or result.get('source_sha256') != current:
             raise RuntimeError('Native output was not compiled from the current source: '+target)
         builds[target] = result
-    apk = verify_android(args.apk.resolve())
-    for target, abi in [('android-arm64', 'arm64-v8a'), ('android-armv7', 'armeabi-v7a')]:
+    apk = verify_android(args.apk.resolve(), single_abi=args.abi)
+    for target, abi in targets.items():
         if builds[target]['output_sha256'] != apk['native_libraries'][abi]['libApplicationMain.so']['sha256']:
             raise RuntimeError('Packaged ABI does not match successful native build: '+target)
     assets = verify_packaged_assets(args.apk.resolve())

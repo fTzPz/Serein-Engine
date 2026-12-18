@@ -79,7 +79,7 @@
 	<java path="source/mobile/android/java" if="android" />
 	<assets path="source/mobile/android/template/app/src/main/AndroidManifest.xml" rename="app/src/main/AndroidManifest.xml" type="template" embed="false" if="android" />
 	<include path="source/mobile/include_android.xml" if="android" />
-	<meta build-number="20012" />
+	<meta build-number="20013" />
 	<section if="HSCRIPT_ALLOWED">
 		<haxedef name="CUSTOM_CLASSES"/>
 		<haxedef name="HSCRIPT_ABSTRACT_SUPPORT"/>

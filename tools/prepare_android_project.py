@@ -37,7 +37,12 @@ android {
     defaultConfig {
         applicationId="APP_PACKAGE"
         minSdk=23;targetSdk=36;versionCode=20003;versionName="2.0.1"
-        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
+        ndk {
+            val supported = listOf("armeabi-v7a", "arm64-v8a")
+            val single = providers.gradleProperty("sereinAbi").orNull
+            require(single == null || single in supported) { "Unsupported Serein ABI" }
+            abiFilters += if (single == null) supported else listOf(single)
+        }
     }
     signingConfigs {
         if (System.getenv("SEREIN_KEYSTORE") != null) create("sereinRelease") {

@@ -25,3 +25,18 @@ def android_config():
         if str(lock[name]) != settings[attribute]:
             raise RuntimeError('Android lock/config mismatch: ' + name)
     return lock
+
+
+ABI_TARGETS = {'arm64-v8a': 'android-arm64', 'armeabi-v7a': 'android-armv7'}
+
+
+def add_abi(parser):
+    parser.add_argument('--abi', choices=tuple(ABI_TARGETS), help='Default packages and verifies both ARM ABIs')
+
+
+def selected_abis(single=None):
+    if single is None:
+        return tuple(ABI_TARGETS)
+    if single not in ABI_TARGETS:
+        raise ValueError('Unknown Android ABI')
+    return (single,)
