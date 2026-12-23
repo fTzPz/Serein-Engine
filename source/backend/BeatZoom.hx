@@ -23,7 +23,15 @@ class BeatZoom
  }
  public static function due(beat:Int,interval:Int):Bool return beat>=0 && beat%Std.int(Math.max(1,interval))==0;
  public static function relax(value:Float,base:Float,elapsed:Float,decay:Float):Float
-  return base+(value-base)*Math.exp(-Math.max(0,elapsed)*Math.max(0.1,decay));
+  {
+  base=finite(base,1); value=finite(value,base);
+  return base+(value-base)*Math.exp(-Math.max(0,finite(elapsed,0))*Math.max(0.1,finite(decay,12)));
+  }
  public static function pulse(value:Float,base:Float,strength:Float):Float
-  return Math.max(0.05,base)+Math.min(Math.max(0,value-base),strength)+strength;
+  {
+  base=Math.max(0.05,finite(base,1));
+  strength=Math.max(0,finite(strength,0));
+  // Refresh the native pulse without accumulating zoom on consecutive beats.
+  return Math.max(finite(value,base),base+strength);
+  }
 }
