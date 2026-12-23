@@ -48,7 +48,9 @@ class ChartGenerator
         if (!hasVocals) throw mode == 'mixed' ? 'Load Vocals.ogg for Mixed mode.' : 'Load at least one BF, GF or Opponent vocal stem.';
         var beat = 60000 / config.bpm, snap = beat * 4 / config.grid;
         var minimumGap = Math.max(65, config.density == 'Easy' ? beat / 2 : config.density == 'Hard' ? beat / 8 : beat / 4);
-        var minimumStrength = config.density == 'Easy' ? 0.16 : config.density == 'Hard' ? 0.025 : 0.07;
+        var baseStrength = config.density == 'Easy' ? 0.16 : config.density == 'Hard' ? 0.025 : 0.07;
+        // Keep the historical default at 0.6; higher sensitivity accepts quieter attacks.
+        var minimumStrength = baseStrength * (1.6 - config.sensitivity);
         var count = Std.int(Math.ceil(instrumental.duration / (beat * 4))) + 1;
         var sections:Array<Dynamic> = [for (_ in 0...count) {sectionNotes:[], sectionBeats:4, mustHitSection:true,
             altAnim:false, gfSection:false, bpm:config.bpm, changeBPM:false}];
@@ -126,7 +128,7 @@ class ChartGenerator
             gfVersion:config.girlfriend, stage:config.stage, format:'psych_v1', audioMode:mode,
             arrowSkin:'', splashSkin:'', disableNoteRGB:false,
             sereinGenerator:{version:2, algorithm:'spectral-flux-tone-mapping', beatOffset:config.beatOffset,
-                grid:config.grid, density:config.density, seed:config.seed, mixedAssignment:config.mixedAssignment}};
+                grid:config.grid, density:config.density, sensitivity:config.sensitivity, seed:config.seed, mixedAssignment:config.mixedAssignment}};
         if (result.counts[2] > 0)
             result.song.jsliceStrumLines = [
                 {name:'Opponent', type:0, characters:[config.opponent], strumLinePos:0.17, strumScale:0.65, visible:true, inputPlayer:0},
