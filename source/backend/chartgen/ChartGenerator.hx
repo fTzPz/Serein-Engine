@@ -60,10 +60,13 @@ class ChartGenerator
             var track = tracks.get(role);
             if (Math.abs(track.duration - instrumental.duration) > 1000)
                 result.warnings.push(role + ' length differs from Inst by more than one second; check stem alignment.');
-            var tones = [for (onset in track.onsets) if (onset.tone > 0) onset.tone];
+            var ordered = track.onsets.copy();
+            ordered = ordered.filter(onset -> Math.isFinite(onset.time) && Math.isFinite(onset.tone));
+            ordered.sort((a, b) -> a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
+            var tones = [for (onset in ordered) if (onset.tone > 0) onset.tone];
             var thresholds = [for (p in [0.25, 0.5, 0.75]) AudioAnalysis.percentile(tones, p)];
             var candidates:Array<{time:Float, length:Float, strength:Float, tone:Float}> = [];
-            for (onset in track.onsets)
+            for (onset in ordered)
             {
                 if (!Math.isFinite(onset.time) || !Math.isFinite(onset.end) || !Math.isFinite(onset.strength) || !Math.isFinite(onset.tone) || onset.time < 0 || onset.strength < minimumStrength || onset.time >= instrumental.duration) continue;
                 var time = config.beatOffset + Math.round((onset.time - config.beatOffset) / snap) * snap;
@@ -107,7 +110,11 @@ class ChartGenerator
             notes.sort((a, b) -> a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : Std.int(a[1] - b[1]));
             var player = 0, opponent = 0, gf = 0;
             for (note in notes) if (note[1] < 4) player++; else if (note[1] < 8) opponent++; else gf++;
+            // Psych columns 0..3 refer to the active side, not always BF.
             section.mustHitSection = player >= opponent;
+            if (!section.mustHitSection)
+                for (note in notes) if (note[1] < 8) note[1] = (Std.int(note[1]) + 4) % 8;
+            notes.sort((a, b) -> a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : Std.int(a[1] - b[1]));
             section.gfSection = gf > 0 && player == 0 && opponent == 0;
         }
         if (result.counts[0] + result.counts[1] + result.counts[2] == 0)
@@ -131,7 +138,7 @@ class ChartGenerator
 
     public static function validate(config:ChartGeneratorSettings):Void
     {
-        if (config == null || StringTools.trim(config.song) == '') throw 'Enter a song name.';
+        if (config == null || config.song == null || StringTools.trim(config.song) == '') throw 'Enter a song name.';
         if (!Math.isFinite(config.bpm) || config.bpm < 30 || config.bpm > 400) throw 'BPM must be between 30 and 400.';
         if ([4, 8, 16, 32].indexOf(config.grid) < 0) throw 'Choose a 1/4, 1/8, 1/16 or 1/32 note grid.';
         if (!Math.isFinite(config.beatOffset) || Math.abs(config.beatOffset) > 5000) throw 'Beat offset must be within five seconds.';
