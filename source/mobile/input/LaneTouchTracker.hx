@@ -9,6 +9,8 @@ class LaneTouchTracker
 
     public function update(current:Array<Int>, fresh:Array<Int>):Int
     {
+        if(current == null) current = [];
+        if(fresh == null) fresh = [];
         var unique:Array<Int> = [];
         var count = 0;
         for(id in current)
