@@ -24,29 +24,29 @@ class MasterEditorMenu extends MusicBeatState
     static var lastSelected:Int = 0;
 
     final tools:Array<EditorEntry> = [
-        {id:'chart', title:'Chart Editor', description:'Place notes, adjust timing and playtest the chart.'},
-        {id:'engine-lab', title:'Engine Lab', description:'Compare independent early/late timing windows and export an isolated profile draft.'},
-        {id:'camera', title:'Camera Editor', description:'Edit focus and zoom in the chart timeline. Open Stage Preview to see the scene.'},
-        {id:'animation', title:'Animation Editor', description:'Preview character animations and adjust their offsets.'},
-        {id:'stage', title:'Stage Editor', description:'Arrange stage objects, layers and character positions.'},
-        {id:'event', title:'Event Editor', description:'Edit event markers and their values in the chart timeline.'},
-        {id:'stage-preview', title:'Stage Preview', description:'Open the camera tools, load a chart and choose Stage Preview to run the scene.'},
-        {id:'song', title:'Song Editor', description:'Edit song settings and preview the instrumental.'},
-        {id:'generator', title:'Chart Generator', description:'Generate a draft chart from song audio.'},
-        {id:'week', title:'Week Editor', description:'Prepare weeks for Story Mode and Freeplay.'},
-        {id:'splash', title:'Note Splash Editor', description:'Edit hit effects, animation offsets and colors.'},
-        {id:'menu-character', title:'Menu Character Editor', description:'Edit character portraits used in Story Mode.'},
-        {id:'dialogue', title:'Dialogue Editor', description:'Write dialogue lines and preview their timing.'},
-        {id:'portrait', title:'Dialogue Portrait Editor', description:'Edit talking portraits and animation offsets.'},
-        {id:'cutscene', title:'Cutscene Editor', description:'Preview a song intro video and choose its skip rules.'},
+        {id:'chart', title:'Chart Editor', description:'Load a song. Place notes on the grid, listen to the result, then save a copy and playtest.'},
+        {id:'engine-lab', title:'Engine Lab', description:'Choose timing windows, compare early and late hits, then export a draft profile. This does not change gameplay.'},
+        {id:'camera', title:'Camera Editor', description:'Load a chart, choose a point in the timeline, edit focus or zoom, then check Stage Preview.'},
+        {id:'animation', title:'Animation Editor', description:'Choose a character, select an animation, adjust X/Y offsets and preview before saving.'},
+        {id:'stage', title:'Stage Editor', description:'Choose a stage, select an object, adjust its position and layer, then check character placement.'},
+        {id:'event', title:'Event Editor', description:'Load a chart, select a time, choose an event and enter its values. Preview before saving.'},
+        {id:'stage-preview', title:'Stage Preview', description:'Load a chart in Camera tools and choose Stage Preview to inspect the scene.'},
+        {id:'song', title:'Song Editor', description:'Choose a song, edit its settings, listen to the instrumental and save a copy.'},
+        {id:'generator', title:'Chart Generator', description:'Load Inst and vocal audio, enter BPM, choose density and Generate. Review the draft in Chart Editor.'},
+        {id:'week', title:'Week Editor', description:'Choose or create a week, enter its song list and check the Story Mode order.'},
+        {id:'splash', title:'Note Splash Editor', description:'Choose a splash texture and animation, adjust its offsets and color, then preview.'},
+        {id:'menu-character', title:'Menu Character Editor', description:'Choose a Story Mode portrait, adjust animation and position, then preview.'},
+        {id:'dialogue', title:'Dialogue Editor', description:'Add dialogue lines, choose speakers and preview the conversation.'},
+        {id:'portrait', title:'Dialogue Portrait Editor', description:'Choose a dialogue portrait, set its talking animation and adjust offsets.'},
+        {id:'cutscene', title:'Cutscene Editor', description:'Choose an intro video, preview it and set whether the player may skip it.'},
         #if SEREIN_3D
-        {id:'3d', title:'3D Scene Preview', description:'Inspect a scene model with the current graphics settings.'},
+        {id:'3d', title:'3D Scene Preview', description:'Choose a scene model and inspect it with the current graphics settings.'},
         #end
-        {id:'chart-converter', title:'Chart Converter', description:'Convert a supported chart format for Serein.'},
-        {id:'mod-converter', title:'Mod Converter', description:'Import a campaign or prepare mod files for Serein.'},
-        {id:'codename', title:'Codename to Psych', description:'Export a converted copy of a Codename mod.'},
+        {id:'chart-converter', title:'Chart Converter', description:'Choose the source chart and supported format, convert a copy and check timing in Chart Editor.'},
+        {id:'mod-converter', title:'Mod Converter', description:'Choose the source campaign or mod files, convert a copy and check it in the game.'},
+        {id:'codename', title:'Codename to Psych', description:'Choose a Codename mod, export a Psych copy and test scripts and stages separately.'},
         #if desktop
-        {id:'logs', title:'Open Crash Logs Folder', description:'Open the folder containing engine crash reports.'}
+        {id:'logs', title:'Open Crash Logs Folder', description:'Open the crash logs folder and find the report for the latest crash.'}
         #end
     ];
 
@@ -106,7 +106,7 @@ class MasterEditorMenu extends MusicBeatState
         label(PANEL_X + 394, 649, 36, '>', 25, 0xFF97CAF2);
 
         heading = label(36, 587, PANEL_X - 72, '', 30, 0xFFFFFFFF);
-        description = label(36, 636, PANEL_X - 72, '', 19, 0xFFD8E9FC);
+        description = label(36, 628, PANEL_X - 72, '', 17, 0xFFD8E9FC);
 
         #if MODS_ALLOWED
         for (folder in Mods.getModDirectories()) if (!directories.contains(folder)) directories.push(folder);
