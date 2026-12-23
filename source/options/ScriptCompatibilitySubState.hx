@@ -23,9 +23,9 @@ class ScriptCompatibilitySubState extends BaseOptionsMenu
         #end
         #end
         var description = 'Compiled runtimes: ' + available.join(', ') +
-            '. Both enables Lua and Haxe-family gameplay scripts. Files select their interpreter. Reload the song after changing this setting. Codename uses a separate loader.';
+            '. Auto enables compiled gameplay runtimes; Both enables Lua and Haxe-family gameplay scripts. Files select their interpreter. Reload the song after changing this setting. Codename uses a separate loader.';
         var mode = new Option('Script runtime', description,
-            'scriptRuntime', STRING, ['Both', 'HX / SScript', 'Lua', 'Off']);
+            'scriptRuntime', STRING, ['Both', 'Auto', 'HX / SScript', 'Lua', 'Off']);
         addOption(mode);
 
         super();
