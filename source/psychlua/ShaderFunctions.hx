@@ -232,6 +232,7 @@ class ShaderFunctions
 				FunkinLua.luaTrace("setShaderFloat: Shader is not FlxRuntimeShader!", false, false, FlxColor.RED);
 				return false;
 			}
+			if(!Math.isFinite(value)) return false;
 			shader.setFloat(prop, value);
 			return true;
 			#else
@@ -252,7 +253,7 @@ class ShaderFunctions
 			return true;
 			#else
 			FunkinLua.luaTrace("setShaderFloatArray: Platform unsupported for Runtime Shaders!", false, false, FlxColor.RED);
-			return true;
+			return false;
 			#end
 		});
 
@@ -284,6 +285,7 @@ class ShaderFunctions
 	#if (!flash && MODS_ALLOWED && sys)
 	public static function getShader(obj:String):FlxRuntimeShader
 	{
+		if(obj == null || StringTools.trim(obj).length == 0) return null;
 		var split:Array<String> = obj.split('.');
 		var target:Dynamic = null;
 		if(split.length > 1) target = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length-1]);
