@@ -40,7 +40,7 @@ class ChartGenerator
         validate(config);
         if (!tracks.exists('inst')) throw 'Load Inst.ogg before generating a chart.';
         var instrumental = tracks.get('inst');
-        if (instrumental.duration <= 0) throw 'The instrumental is empty.';
+        if (!Math.isFinite(instrumental.duration) || instrumental.duration <= 0) throw 'The instrumental is empty.';
         var mode = config.audioMode;
         var roles = mode == 'mixed' ? ['mixed'] : ['player', 'opponent', 'girlfriend'];
         var hasVocals = false;
@@ -53,7 +53,7 @@ class ChartGenerator
         var sections:Array<Dynamic> = [for (_ in 0...count) {sectionNotes:[], sectionBeats:4, mustHitSection:true,
             altAnim:false, gfSection:false, bpm:config.bpm, changeBPM:false}];
         var result:GeneratedChart = {song:null, counts:[0, 0, 0], holds:0, warnings:[], duration:instrumental.duration};
-        var random = new GeneratorRandom(config.seed);
+        
         for (role in roles)
         {
             if (!tracks.exists(role)) continue;
@@ -65,9 +65,9 @@ class ChartGenerator
             var candidates:Array<{time:Float, length:Float, strength:Float, tone:Float}> = [];
             for (onset in track.onsets)
             {
-                if (onset.strength < minimumStrength || onset.time >= instrumental.duration) continue;
-                var time = Math.max(0, config.beatOffset + Math.round((onset.time - config.beatOffset) / snap) * snap);
-                if (time >= instrumental.duration) continue;
+                if (!Math.isFinite(onset.time) || !Math.isFinite(onset.end) || !Math.isFinite(onset.strength) || !Math.isFinite(onset.tone) || onset.time < 0 || onset.strength < minimumStrength || onset.time >= instrumental.duration) continue;
+                var time = config.beatOffset + Math.round((onset.time - config.beatOffset) / snap) * snap;
+                if (time < 0 || time >= instrumental.duration) continue;
                 var length:Float = 0;
                 if (config.sustains)
                 {
@@ -88,9 +88,9 @@ class ChartGenerator
                 var note = candidates[i], sectionIndex = Std.int(note.time / (beat * 4));
                 var roleIndex = role == 'player' ? 0 : role == 'opponent' ? 1 : role == 'girlfriend' ? 2
                     : config.mixedAssignment == 'BF' ? 0 : config.mixedAssignment == 'Opponent' ? 1 : sectionIndex % 2;
-                var lane = note.tone <= 0 ? random.next(4) : note.tone < thresholds[0] ? 0
+                var lane = note.tone <= 0 ? (lastLane < 0 ? 0 : (lastLane + 1) % 4) : note.tone < thresholds[0] ? 0
                     : note.tone < thresholds[1] ? 1 : note.tone < thresholds[2] ? 2 : 3;
-                if (lane == lastLane && repeated >= 2) lane = (lane + 1 + random.next(3)) % 4;
+                if (note.tone <= 0 && lane == lastLane && repeated >= 2) lane = (lane + 1) % 4;
                 repeated = lane == lastLane ? repeated + 1 : 1; lastLane = lane;
                 if (i + 1 < candidates.length) note.length = Math.min(note.length, Math.max(0, candidates[i + 1].time - note.time - snap * 0.25));
                 if (note.length < 100) note.length = 0;
@@ -118,7 +118,7 @@ class ChartGenerator
             needsVoices:true, speed:config.speed, offset:0, player1:config.player, player2:config.opponent,
             gfVersion:config.girlfriend, stage:config.stage, format:'psych_v1', audioMode:mode,
             arrowSkin:'', splashSkin:'', disableNoteRGB:false,
-            sereinGenerator:{version:1, algorithm:'spectral-flux-pcm16', beatOffset:config.beatOffset,
+            sereinGenerator:{version:2, algorithm:'spectral-flux-tone-mapping', beatOffset:config.beatOffset,
                 grid:config.grid, density:config.density, seed:config.seed, mixedAssignment:config.mixedAssignment}};
         if (result.counts[2] > 0)
             result.song.jsliceStrumLines = [
@@ -144,13 +144,3 @@ class ChartGenerator
     static function roundMs(value:Float):Float return Math.round(value * 1000) / 1000;
 }
 
-private class GeneratorRandom
-{
-    var value:Int;
-    public function new(seed:Int) value = seed == 0 ? 1 : seed;
-    public function next(limit:Int):Int
-    {
-        value ^= value << 13; value ^= value >>> 17; value ^= value << 5;
-        return (value & 0x7fffffff) % limit;
-    }
-}
