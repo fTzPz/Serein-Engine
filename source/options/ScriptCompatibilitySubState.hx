@@ -1,6 +1,6 @@
 package options;
 
-/** Opt-in gameplay script runtimes. Applies when loading the next song. */
+/** Gameplay runtime families; interpreter selection remains extension-based. */
 class ScriptCompatibilitySubState extends BaseOptionsMenu
 {
     public function new()
@@ -8,11 +8,24 @@ class ScriptCompatibilitySubState extends BaseOptionsMenu
         title = 'Script Compatibility';
         rpcTitle = 'Serein Script Compatibility';
 
-        var mode = new Option('Script runtime',
-            'Both runs HX / SScript and Lua. Change applies when you reload a song. Other Psych Extended script formats are still being ported.',
-            'scriptRuntime',
-            STRING,
-            ['Both', 'HX / SScript', 'Lua', 'Off']);
+        var available:Array<String> = [];
+        #if LUA_ALLOWED
+        available.push('LuaJIT (.lua)');
+        #end
+        #if HSCRIPT_ALLOWED
+        available.push('Iris (.hx/.hscript)');
+        available.push('Tea 7.7 (.sscript)');
+        #if SEREIN_SSCRIPT24
+        available.push('SScript 24 (.sscript24)');
+        #end
+        #if SEREIN_HSCRIPT270
+        available.push('HScript 2.7 (.hscript270)');
+        #end
+        #end
+        var description = 'Compiled runtimes: ' + available.join(', ') +
+            '. Both enables Lua and Haxe-family gameplay scripts. Files select their interpreter. Reload the song after changing this setting. Codename uses a separate loader.';
+        var mode = new Option('Script runtime', description,
+            'scriptRuntime', STRING, ['Both', 'HX / SScript', 'Lua', 'Off']);
         addOption(mode);
 
         super();
