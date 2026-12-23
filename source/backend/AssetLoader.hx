@@ -24,7 +24,7 @@ class AssetLoader
 		#if MODS_ALLOWED
 		try
 		{
-			if (FileSystem.exists(path))
+			if (FileSystem.exists(path) && !FileSystem.isDirectory(path))
 				return true;
 		}
 		catch (_:Dynamic) {}
@@ -45,7 +45,7 @@ class AssetLoader
 		#if MODS_ALLOWED
 		try
 		{
-			if (FileSystem.exists(path))
+			if (FileSystem.exists(path) && !FileSystem.isDirectory(path))
 				return File.getContent(path);
 		}
 		catch (_:Dynamic) {}
@@ -67,8 +67,11 @@ class AssetLoader
 		#if MODS_ALLOWED
 		try
 		{
-			if (FileSystem.exists(path))
-				return BitmapData.fromFile(path);
+			if (FileSystem.exists(path) && !FileSystem.isDirectory(path))
+				{
+				var bitmap = BitmapData.fromFile(path);
+				if (bitmap != null) return bitmap;
+			}
 		}
 		catch (_:Dynamic) {}
 		#end
@@ -89,8 +92,11 @@ class AssetLoader
 		#if MODS_ALLOWED
 		try
 		{
-			if (FileSystem.exists(path))
-				return Sound.fromFile(path);
+			if (FileSystem.exists(path) && !FileSystem.isDirectory(path))
+				{
+				var sound = Sound.fromFile(path);
+				if (sound != null) return sound;
+			}
 		}
 		catch (_:Dynamic) {}
 		#end
