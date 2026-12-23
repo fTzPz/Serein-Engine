@@ -5847,7 +5847,7 @@ class PlayState extends MusicBeatState
 	{
 		// Opponent Mode: Check the correct character's stunned state
 		var controlledChar:Character = playOpponent ? dad : boyfriend;
-		if(cpuControlled || paused || inCutscene || key < 0 || key >= playerStrums.length || !generatedMusic || endingSong || controlledChar.stunned) return;
+		if(cpuControlled || paused || inCutscene || !startedCountdown || key < 0 || key >= playerStrums.length || strumsBlocked[key] == true || !generatedMusic || endingSong || controlledChar == null || controlledChar.stunned) return;
 
 		// Play hitsound on key press if enabled (Keys mode)
 		if (ClientPrefs.data.hitsoundType == 'Keys' && shouldUseGlobalHitsounds())
@@ -5867,6 +5867,7 @@ class PlayState extends MusicBeatState
 		var lastTime:Float = Conductor.songPosition;
 		if(Conductor.songPosition >= 0) Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
 
+		if (!Math.isFinite(ageMs) || ageMs < 0) ageMs = 0;
 		Conductor.songPosition -= ageMs * playbackRate;
 		var funnyNote:Note = findBestHitNoteForKey(key,ageMs > 0);
 		if (funnyNote != null) {
@@ -5891,7 +5892,7 @@ class PlayState extends MusicBeatState
 		Conductor.songPosition = lastTime;
 
 		var spr:StrumNote = playerStrums.members[key];
-		if(strumsBlocked[key] != true && spr != null && spr.animation.curAnim.name != 'confirm')
+		if(strumsBlocked[key] != true && spr != null && (spr.animation.curAnim == null || spr.animation.curAnim.name != 'confirm'))
 		{
 			spr.playAnim('pressed');
 			spr.resetAnim = 0;
