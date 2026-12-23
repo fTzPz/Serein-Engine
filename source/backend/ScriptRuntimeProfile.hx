@@ -9,16 +9,28 @@ class ScriptRuntimeProfile
 {
     public static function mode():String
     {
-        return (ClientPrefs.data.scriptRuntime == null) ? 'Both' : ClientPrefs.data.scriptRuntime;
+        var selected = ClientPrefs.data.scriptRuntime;
+        return switch (selected) {
+            case 'Both', 'HX / SScript', 'Lua', 'Off', 'Auto': selected;
+            default: 'Both';
+        };
     }
 
     public static function allowLua():Bool
     {
-        return mode() == 'Both' || mode() == 'Lua';
+        #if LUA_ALLOWED
+        return mode() == 'Auto' || mode() == 'Both' || mode() == 'Lua';
+        #else
+        return false;
+        #end
     }
 
     public static function allowHaxe():Bool
     {
-        return mode() == 'Both' || mode() == 'HX / SScript';
+        #if HSCRIPT_ALLOWED
+        return mode() == 'Auto' || mode() == 'Both' || mode() == 'HX / SScript';
+        #else
+        return false;
+        #end
     }
 }
