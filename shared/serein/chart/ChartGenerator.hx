@@ -98,11 +98,11 @@ class ChartGenerator {
                 }
                 var time = Math.round((i * f.hopMs + config.offsetMs) / snap) * snap;
                 // Negative offsets can legitimately put the first onset before the playable chart.
-                if (time < 0 || time - config.offsetMs >= durationMs) continue;
+                if (time < 0 || time >= durationMs || time - config.offsetMs >= durationMs) continue;
                 var role = track.role;
                 if (role == 'shared') role = config.sharedMode == 'alternate'
                     ? (Std.int(Math.floor(time / (beat * 4))) % 2 == 0 ? 'opponent' : 'player') : config.sharedMode;
-                all.push({time:time,end:Math.min(durationMs,end*f.hopMs)+config.offsetMs,
+                all.push({time:time,end:Math.min(durationMs,Math.min(durationMs,end*f.hopMs)+config.offsetMs),
                     strength:f.flux[i]+f.rms[i]*0.1,brightness:f.brightness[i],role:role});
             }
         }
@@ -132,20 +132,20 @@ class ChartGenerator {
         var nextOnset=new Map<String,Float>();
         var nextTimes:Array<Float>=[];nextTimes.resize(accepted.length);
         var index=accepted.length;
-        while(index-->0) {var n=accepted[index];nextTimes[index]=nextOnset.exists(n.role)?nextOnset.get(n.role):durationMs+config.offsetMs;nextOnset.set(n.role,n.time);}
+        while(index-->0) {var n=accepted[index];nextTimes[index]=nextOnset.exists(n.role)?nextOnset.get(n.role):durationMs;nextOnset.set(n.role,n.time);}
         var pattern=[0,1,2,3,2,1,3,0];
         for (i in 0...accepted.length) {
             var candidate=accepted[i], role=candidate.role;
             var step=sequence.exists(role)?sequence.get(role):0;sequence.set(role,step+1);
             // Brightness influences a reproducible pattern; this is intentionally not labelled pitch transcription.
-            var lane=(pattern[step%pattern.length]+Std.int(candidate.brightness*3))%4;
+            var lane=(pattern[step%pattern.length]+Std.int(Math.max(0,Math.min(1,candidate.brightness))*3))%4;
             var repeats=previousLane.exists(role)&&previousLane.get(role)==lane ? run.get(role)+1:1;
             if (repeats>2) {lane=(lane+1+(step%2))%4;repeats=1;}
             previousLane.set(role,lane);run.set(role,repeats);
             var end=Math.min(candidate.end,nextTimes[i]-snap);
             var sustain=config.sustains ? Math.floor((end-candidate.time)/snap)*snap:0;
             if (sustain<Math.max(beat*0.5,snap*2)) sustain=0;
-            sustain=Math.max(0,Math.min(sustain,durationMs+config.offsetMs-candidate.time));
+            sustain=Math.max(0,Math.min(sustain,durationMs-candidate.time));
             var column=lane+(role=='player'?0:role=='opponent'?4:8);
             var section=Std.int(Math.floor(candidate.time/(beat*4)));
             if(section>=sections.length) continue;
