@@ -58,7 +58,7 @@ class Hitbox extends MobileInputManager implements IMobileControls
         {
             var rect = rects[i];
             if(arrows || ClientPrefs.data.hitboxMode == 'Arrows') {
-                rect = MobileLayout.arrow(rect,FlxG.height);
+                rect = MobileLayout.arrow(rect,height);
             }
             var button = new TouchButton(area.x+rect.x,area.y+rect.y,ids[i]);
             button.loadGraphic(HitboxStyle.createLaneBitmap(
@@ -112,7 +112,9 @@ class Hitbox extends MobileInputManager implements IMobileControls
         for(button in members) if(button != null) {
             var target = button.pressed ? (preview ? Math.max(0.52, ClientPrefs.data.controlsAlpha) : ClientPrefs.data.controlsAlpha) : idle;
             if(ClientPrefs.data.hitboxInvisible && !preview) target = 0.00001;
-            button.alpha += (target-button.alpha)*Math.min(1,elapsed*(button.pressed ? 40 : 8));
+            // Press feedback must be visible on the first rendered frame.
+            if(button.pressed) button.alpha = target;
+            else button.alpha += (target-button.alpha)*(1-Math.exp(-Math.max(0,elapsed)*12));
         }
         for(i in 0...lanes.length) lanes[i].color = laneColor(i);
     }
