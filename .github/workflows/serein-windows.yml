@@ -1,7 +1,7 @@
 name: Serein Windows x64
 on:
   push:
-    branches: [work/serein-foundation-20261214]
+    branches: [work/serein-foundation-20261214, work/serein-2.0.4]
     paths:
       - '.github/workflows/serein-windows.yml'
       - 'tools/*windows*'
