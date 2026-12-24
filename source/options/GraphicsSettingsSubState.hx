@@ -218,7 +218,10 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 
 	#if native
 	function onChangeVSync()
+	{
 		lime.app.Application.current.window.vsync = ClientPrefs.data.vsync;
+		ClientPrefs.applyFramePacing();
+	}
 	#end
 
 	function onChangeFPSCounterMode()
