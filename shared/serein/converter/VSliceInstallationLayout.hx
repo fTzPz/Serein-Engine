@@ -80,6 +80,9 @@ class VSliceInstallationLayout {
         if (asset.startsWith('gameplay/shaders/')) return asset.substr('gameplay/'.length);
         if (asset.startsWith('ui/shaders/')) return 'shaders/ui/' + asset.substr('ui/shaders/'.length);
         if (asset == 'ui/story-mode/levelOrder.txt') return 'data/levelOrder.txt';
+        // Preserve original HXC sources separately from executable Psych/Codename scripts.
+        // Importing an installation must not implicitly execute unadapted V-Slice code.
+        if (Path.extension(asset).toLowerCase() == 'hxc') return 'installation/vslice-scripts/' + asset;
         if (!asset.startsWith('gameplay/') && !asset.startsWith('ui/story-mode/')) return null;
         var parts = asset.split('/');
         var name = parts[parts.length - 1];
