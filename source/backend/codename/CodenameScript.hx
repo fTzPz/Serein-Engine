@@ -81,11 +81,16 @@ class CodenameScript
     if(path==null) continue;
     if(imported.exists(path)) return true;
     imported.set(path,true);
-    var parser=createParser();
-    var source=CodenameScriptSource.read(path);
-    // The upstream preprocessor needs a line ending after a final #end.
-    var ast=parser.parseString(source.code+'\n',source.origin);
-    interp.expr(ast);
+    try {
+     var parser=createParser();
+     var source=CodenameScriptSource.read(path);
+     // The upstream preprocessor needs a line ending after a final #end.
+     var ast=parser.parseString(source.code+'\n',source.origin);
+     interp.expr(ast);
+    } catch(error:Dynamic) {
+     imported.remove(path);
+     throw error;
+    }
     if(alias!=null && interp.customClasses.exists(parts[parts.length-1]))
      interp.customClasses.set(alias,interp.customClasses.get(parts[parts.length-1]));
     return true;
@@ -159,6 +164,7 @@ class CodenameScript
  }
  public function setParent(parent:Dynamic):CodenameScript {
   nativeOwner=parent;
+  if(interp==null) return this;
   interp.scriptObject=parent;set('this',parent);interp.invalidateCache();
   return this;
  }
