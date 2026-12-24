@@ -40,10 +40,11 @@ class SongGeneratorJob {
                     if(buffer==null || buffer.data==null || buffer.data.length==0)throw 'Could not decode '+role+' as Ogg Vorbis.';
                     if(buffer.sampleRate<=0 || buffer.channels<=0 || buffer.bitsPerSample<=0)throw 'The decoder returned invalid audio metadata.';
                     if(role=='inst')duration=buffer.data.length*8000.0/(buffer.bitsPerSample*buffer.channels*buffer.sampleRate);
-                    else {
+                    if(role!='inst' || config.autoBpm==true) {
                         var features=AudioAnalysis.fromPcm(buffer.data.toBytes(),buffer.sampleRate,buffer.channels,buffer.bitsPerSample,
                             cancelled,function(p)publish((index+p)/keys.length*0.9,'Analyzing '+role+'...'));
-                        tracks.push({role:role,features:features});
+                        if(role=='inst') config.bpm=ChartGenerator.estimateTempo(features,config.bpm);
+                        else tracks.push({role:role,features:features});
                     }
                     buffer.data=null;buffer.dispose();buffer=null;
                     #if cpp
@@ -52,6 +53,7 @@ class SongGeneratorJob {
                 }
                 publish(0.94,'Placing notes on the beat grid...');
                 var result=ChartGenerator.generate(config,tracks,duration,cancelled);
+                if(config.autoBpm==true) result.warnings.unshift('Estimated BPM: '+config.bpm+'; verify timing manually.');
                 mutex.acquire();
                 if(stopped)state={progress:0,message:'Cancelled.',done:true,error:'Generation cancelled.',result:null};
                 else state={progress:1,message:'Chart generated.',done:true,error:null,result:result};
