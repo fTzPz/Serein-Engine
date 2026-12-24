@@ -182,6 +182,8 @@ class CodenameScript
   case 'noteMiss','noteMissPress':'onPlayerMiss';case 'onSpawnNote':'onNoteCreation';default:name;
  };
 
+ public static final diagnostics = new serein.scripting.ScriptDiagnostics();
+
  public function callNative(name:String,?args:Array<Dynamic>):CodenameCall
  {
   if(!active || interp==null || !exists(name) || failed.exists(name)) return null;
@@ -189,9 +191,17 @@ class CodenameScript
   if(!Reflect.isFunction(fn)) return null;
   // A failed callback must not leave the interpreter inside its local scope.
   var locals=interp.locals, depth=interp.depth, declared=interp.declared.copy(), inTry=interp.inTry;
-  try return {funName:name,signature:fn,returnValue:Reflect.callMethod(null,fn,args==null ? [] : args)}
+  var start=diagnostics.begin();
+  try {
+   var result:CodenameCall={funName:name,signature:fn,returnValue:Reflect.callMethod(null,fn,args==null ? [] : args)};
+   diagnostics.finish('codename',filePath,name,start);
+   return result;
+  }
   catch(error:Dynamic)
   {
+   diagnostics.report('codename',filePath,name,error);
+   diagnostics.finish('codename',filePath,name,start);
+   if(interp==null) return null;
    interp.locals=locals;interp.depth=depth;interp.declared=declared;interp.inTry=inTry;
    interp.returnValue=null;interp.invalidateCache();failed.set(name,true);
    CodenameBindings.report(filePath,name,error);return null;
