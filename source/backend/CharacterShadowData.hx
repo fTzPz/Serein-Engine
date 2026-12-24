@@ -39,7 +39,7 @@ class CharacterShadowData
 
  // Also validate script-driven opacity at draw time; older settings may omit it.
  public static function opacity(settings:CharacterShadowSettings):Float
-  return scalar(settings.opacity, ALPHA, 0, 1);
+  return settings == null ? ALPHA : scalar(settings.opacity, ALPHA, 0, 1);
 
  static function scalar(value:Dynamic, fallback:Float, min:Float, max:Float):Float
  {
@@ -49,7 +49,7 @@ class CharacterShadowData
   return Math.max(min, Math.min(max, n));
  }
 
- static function pair(value:Dynamic, fallback:Array<Float>, min:Float, max:Float):Array<Float>
+ public static function pair(value:Dynamic, fallback:Array<Float>, min:Float, max:Float):Array<Float>
  {
   var source:Array<Dynamic> = Std.isOfType(value, Array) ? cast value : [];
   return [for (i in 0...2) {
@@ -66,8 +66,8 @@ class CharacterShadowData
   json.shadow_alpha = opacity(settings);
   json.shadow_flip_x = settings.flipX;
   json.shadow_flip_y = settings.flipY;
-  json.shadow_offset = settings.offset.copy();
-  json.shadow_scale = settings.scale.copy();
-  json.shadow_skew = settings.skew.copy();
+  json.shadow_offset = pair(settings.offset, [5,240], -9000, 9000);
+  json.shadow_scale = pair(settings.scale, [1,0.4], 0, 10);
+  json.shadow_skew = pair(settings.skew, [50,0], -89, 89);
  }
 }
