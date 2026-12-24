@@ -9,6 +9,7 @@ private typedef VSliceListener = {
 class VSliceEventBus {
     var listeners:Map<String, Array<VSliceListener>> = [];
     var disposed:Bool = false;
+    public final diagnostics = new ScriptDiagnostics();
     public var onError:String->Dynamic->Void;
 
     public function new() {}
@@ -38,14 +39,17 @@ class VSliceEventBus {
             for (entry in group.copy()) {
                 if (disposed || event.propagationStopped) break;
                 if (!entry.active) continue;
+                var start = diagnostics.begin();
                 try {
                     entry.callback(event);
                 } catch (error:Dynamic) {
+                    diagnostics.report('vslice-event', '', event.type, error);
                     entry.active = false;
                     group.remove(entry);
                     if (onError != null) onError(event.type, error);
                     else trace(error);
                 }
+                diagnostics.finish('vslice-event', '', event.type, start);
             }
         }
         return !event.eventCanceled;
