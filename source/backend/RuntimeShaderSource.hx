@@ -6,7 +6,7 @@ class RuntimeShaderSource
 	public static function load(name:String):Array<String>
 	{
 		if(name == null || StringTools.trim(name).length == 0) return null;
-		name = StringTools.replace(name, '\\\\', '/');
+		name = StringTools.replace(name, '\\', '/');
 		for(part in name.split('/')) if(part == '' || part == '.' || part == '..') return null;
 		if(name.indexOf(':') >= 0) return null;
 		if(backend.codename.CodenameCompat.active)
