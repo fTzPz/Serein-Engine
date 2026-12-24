@@ -33,12 +33,14 @@ class SchoolEvil extends BaseStage
 		#end
 		setDefaultGF('gf-pixel');
 
-		FlxG.sound.playMusic(Paths.music('LunchboxScary'), 0);
-		FlxG.sound.music.fadeIn(1, 0, 0.8);
-		if(isStoryMode && !seenCutscene)
+		if(onPlayState && isStoryMode && !seenCutscene) {
+			FlxG.sound.playMusic(Paths.music('LunchboxScary'), 0);
+			if(FlxG.sound.music != null) FlxG.sound.music.fadeIn(1, 0, 0.8);
+		}
+		if(onPlayState && isStoryMode && !seenCutscene)
 		{
 			initDoof();
-			setStartCallback(schoolIntro);
+			if (doof != null) setStartCallback(schoolIntro);
 		}
 	}
 	override function createPost()
@@ -54,7 +56,7 @@ class SchoolEvil extends BaseStage
 		switch(eventName)
 		{
 			case "Trigger BG Ghouls":
-				if(!ClientPrefs.data.lowQuality)
+				if(bgGhouls != null && !ClientPrefs.data.lowQuality)
 				{
 					bgGhouls.dance(true);
 					bgGhouls.visible = true;
@@ -67,7 +69,7 @@ class SchoolEvil extends BaseStage
 		switch(event.event)
 		{
 			case "Trigger BG Ghouls":
-				if(!ClientPrefs.data.lowQuality)
+				if(bgGhouls == null && !ClientPrefs.data.lowQuality)
 				{
 					bgGhouls = new BGSprite('weeb/bgGhouls', -100, 190, 0.9, 0.9, ['BG freaks glitch instance'], false);
 					bgGhouls.setGraphicSize(Std.int(bgGhouls.width * PlayState.daPixelZoom));
@@ -88,22 +90,13 @@ class SchoolEvil extends BaseStage
 	function initDoof()
 	{
 		var file:String = Paths.txt('$songName/${songName}Dialogue_${ClientPrefs.data.language}'); //Checks for vanilla/Senpai dialogue
-		#if MODS_ALLOWED
-		if (!FileSystem.exists(file))
-		#else
-		if (!OpenFlAssets.exists(file))
-		#end
+		if (!backend.AssetLoader.exists(file))
 		{
 			file = Paths.txt('$songName/${songName}Dialogue');
 		}
 
-		#if MODS_ALLOWED
-		if (!FileSystem.exists(file))
-		#else
-		if (!OpenFlAssets.exists(file))
-		#end
+		if (!backend.AssetLoader.exists(file))
 		{
-			startCountdown();
 			return;
 		}
 
@@ -126,6 +119,7 @@ class SchoolEvil extends BaseStage
 		senpaiEvil.frames = Paths.getSparrowAtlas('weeb/senpaiCrazy');
 		senpaiEvil.animation.addByPrefix('idle', 'Senpai Pre Explosion', 24, false);
 		senpaiEvil.setGraphicSize(Std.int(senpaiEvil.width * 6));
+		senpaiEvil.antialiasing = false;
 		senpaiEvil.scrollFactor.set();
 		senpaiEvil.updateHitbox();
 		senpaiEvil.screenCenter();
