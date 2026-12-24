@@ -82,18 +82,29 @@ class MainMenuState extends MusicBeatState
     function addGraphicButton(name:String, atlas:FlxAtlasFrames):Void
     {
         var word = new FlxSprite();
-        word.frames = atlas;
-        word.animation.addByPrefix('idle', name + ' idle', 0, false);
-        word.animation.addByPrefix('selected', name + ' selected', 14, false);
+        if (atlas != null) {
+            word.frames = atlas;
+            word.animation.addByPrefix('idle', name + ' idle', 0, false);
+            word.animation.addByPrefix('selected', name + ' selected', 14, false);
+        }
+        if (word.animation.getByName('idle') == null || word.animation.getByName('selected') == null) {
+            var fallback = new FlxText(0, 0, 0, name.toUpperCase().split('_').join(' '), 42);
+            fallback.setFormat(Paths.font('vcr.ttf'), 42, 0xFFEAF6FF);
+            word.destroy();
+            word = fallback;
+        }
         word.scrollFactor.set();
         word.antialiasing = ClientPrefs.data.antialiasing;
         labels[name] = word;
         add(word);
 
         var icon = new FlxSprite();
-        icon.frames = atlas;
-        icon.animation.addByPrefix('icon', name + ' icon', 0, false);
-        icon.animation.play('icon');
+        if (atlas != null) {
+            icon.frames = atlas;
+            icon.animation.addByPrefix('icon', name + ' icon', 0, false);
+        }
+        if (icon.animation.getByName('icon') != null) icon.animation.play('icon');
+        else icon.makeGraphic(16, 16, 0xFF65BFFF);
         icon.scrollFactor.set();
         icon.antialiasing = ClientPrefs.data.antialiasing;
         icons[name] = icon;
@@ -109,7 +120,9 @@ class MainMenuState extends MusicBeatState
             var selected = name == menu.selected;
             var size = name == 'editors' ? 40 : 54;
             var box = MainMenuModel.bounds(name);
-            word.animation.play(selected ? 'selected' : 'idle');
+            var anim = selected ? 'selected' : 'idle';
+            if (word.animation.getByName(anim) != null) word.animation.play(anim);
+            else word.color = selected ? 0xFF8CD9FF : 0xFFFFFFFF;
             var scale = Math.min((box.width - 100) / word.frameWidth, (size + (selected ? 6 : 0)) / word.frameHeight);
             word.scale.set(scale, scale);
             word.updateHitbox();
