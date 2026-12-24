@@ -234,7 +234,7 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	{
 		super.update(elapsed);
 
-		if (visible)
+		if (visible || holdWhileTouched)
 		{
 			// Update the button, but only if at least either touches are enabled
 			#if FLX_POINTER_INPUT
@@ -351,7 +351,7 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 		// cycles. Keep the aggregate hold active until the last finger leaves.
 		if(repeatTouchPresses && held && input.pressed)
 			for(i in 0...entries) {
-				if(!exists || !active || !visible || !input.pressed) break;
+				if(!exists || !active || !input.pressed) break;
 				onDown.fire();
 			}
 		if (!held && input.pressed)
@@ -699,7 +699,7 @@ class ButtonBrightnessShader extends FlxShader
 			return color = laColor;
 		}
 		hasColorTransform.value = hasTransform.value = [true];
-		colorMultiplier.value = [laColor.redFloat, laColor.blueFloat, laColor.greenFloat, laColor.alphaFloat];
+		colorMultiplier.value = [laColor.redFloat, laColor.greenFloat, laColor.blueFloat, laColor.alphaFloat];
 		return color = laColor;
 	}
 }
