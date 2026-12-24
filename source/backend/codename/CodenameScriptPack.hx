@@ -16,6 +16,7 @@ class CodenameScriptPack
  public var created(default,null):Bool=false;
  public var postCreated(default,null):Bool=false;
  var disposed:Bool=false;
+ var disposing:Bool=false;
 
  public function new(name:String,?parent:Dynamic)
  {
@@ -36,7 +37,7 @@ class CodenameScriptPack
 
  public function loadFile(path:String):CodenameScript
  {
-  if(disposed || path==null) return null;
+  if(disposed || disposing || path==null) return null;
   var previous=getByPath(path);if(previous!=null) return previous;
   var script:CodenameScript=null;
   try
@@ -84,7 +85,7 @@ class CodenameScriptPack
 
  public function event(name:String,event:CodenameEvent,?exclusions:Array<String>):CodenameEvent
  {
-  if(disposed) return event;
+  if(disposed || event==null) return event;
   for(script in scripts.copy())
   {
    if(!script.active || (exclusions!=null && exclusions.contains(script.filePath))) continue;
@@ -103,12 +104,13 @@ class CodenameScriptPack
  public function set(name:String,value:Dynamic):Void for(script in scripts) script.set(name,value);
  public function setParent(parent:Dynamic):Void {
   this.parent=parent;
-  for(script in scripts) {script.nativeOwner=parent;script.interp.scriptObject=parent;script.set('this',parent);script.interp.invalidateCache();}
+  for(script in scripts) if(script.interp!=null) script.setParent(parent);
  }
  public function refreshGameplay(game:PlayState):Void for(script in scripts) script.setGameplay(game);
  public function destroy():Void
  {
-  if(disposed) return;
+  if(disposed || disposing) return;
+  disposing=true;
   call('destroy');disposed=true;
   for(script in scripts) script.destroy();
   scripts=[];publicVariables.clear();additionalDefaultVariables.clear();parent=null;
