@@ -38,13 +38,13 @@ class ChartGenerator
     public static function generate(tracks:Map<String, AudioFeatures>, config:ChartGeneratorSettings):GeneratedChart
     {
         validate(config);
-        if (!tracks.exists('inst')) throw 'Load Inst.ogg before generating a chart.';
+        if (tracks == null || !tracks.exists('inst') || tracks.get('inst') == null) throw 'Load Inst.ogg before generating a chart.';
         var instrumental = tracks.get('inst');
         if (!Math.isFinite(instrumental.duration) || instrumental.duration <= 0) throw 'The instrumental is empty.';
         var mode = config.audioMode;
         var roles = mode == 'mixed' ? ['mixed'] : ['player', 'opponent', 'girlfriend'];
         var hasVocals = false;
-        for (role in roles) if (tracks.exists(role)) hasVocals = true;
+        for (role in roles) if (tracks.exists(role) && tracks.get(role) != null && tracks.get(role).onsets != null) hasVocals = true;
         if (!hasVocals) throw mode == 'mixed' ? 'Load Vocals.ogg for Mixed mode.' : 'Load at least one BF, GF or Opponent vocal stem.';
         var beat = 60000 / config.bpm, snap = beat * 4 / config.grid;
         var minimumGap = Math.max(65, config.density == 'Easy' ? beat / 2 : config.density == 'Hard' ? beat / 8 : beat / 4);
@@ -60,10 +60,11 @@ class ChartGenerator
         {
             if (!tracks.exists(role)) continue;
             var track = tracks.get(role);
+            if (track == null || track.onsets == null) continue;
             if (Math.abs(track.duration - instrumental.duration) > 1000)
                 result.warnings.push(role + ' length differs from Inst by more than one second; check stem alignment.');
             var ordered = track.onsets.copy();
-            ordered = ordered.filter(onset -> Math.isFinite(onset.time) && Math.isFinite(onset.tone));
+            ordered = ordered.filter(onset -> onset != null && Math.isFinite(onset.time) && Math.isFinite(onset.tone));
             ordered.sort((a, b) -> a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
             var tones = [for (onset in ordered) if (onset.tone > 0) onset.tone];
             var thresholds = [for (p in [0.25, 0.5, 0.75]) AudioAnalysis.percentile(tones, p)];
