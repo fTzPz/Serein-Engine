@@ -441,7 +441,7 @@ class PauseSubState extends MusicBeatSubstate
 					PlayState.changedDifficulty = true;
 					practiceText.visible = PlayState.instance.practiceMode;
 				case "Restart Song":
-					restartSong();
+					restartSong(ClientPrefs.data.restartStyle == 'V-Slice');
 				case 'Chart Editor':
 					PlayState.instance.openChartEditor();
 				case "Leave Charting Mode":
@@ -541,8 +541,8 @@ class PauseSubState extends MusicBeatSubstate
 	public static function restartSong(noTrans:Bool = false)
 	{
 		PlayState.instance.paused = true; // For lua
-		FlxG.sound.music.volume = 0;
-		PlayState.instance.vocals.volume = 0;
+		if (FlxG.sound.music != null) FlxG.sound.music.volume = 0;
+		if (PlayState.instance.vocals != null) PlayState.instance.vocals.volume = 0;
 
 		if(noTrans)
 		{
