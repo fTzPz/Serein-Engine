@@ -186,6 +186,7 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			['Psych', 'Codename']);
 		addOption(option);
 
+		addOption(new Option('Restart Style', 'V-Slice skips restart transitions; Psych uses the classic state restart. Both reset gameplay safely.', 'restartStyle', STRING, ['V-Slice', 'Psych']));
 		var pulse = new Option('Beat Zoom', 'Pulse the game and HUD cameras on the beat. Camera Zooms must also be enabled.', 'beatZoom', BOOL);
 		addOption(pulse);
 		for(spec in [
