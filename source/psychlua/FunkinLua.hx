@@ -1824,6 +1824,7 @@ class FunkinLua {
 	//main
 	public var lastCalledFunction:String = '';
 	public static var lastCalledScript:FunkinLua = null;
+	public static final scriptDiagnostics = new serein.scripting.ScriptDiagnostics();
 	public function call(func:String, args:Array<Dynamic>):Dynamic {
 		if(closed) return LuaUtils.Function_Continue;
 
@@ -1849,6 +1850,7 @@ class FunkinLua {
 			// Checks if it's not successful, then show a error.
 			if (status != Lua.LUA_OK) {
 				var error:String = getErrorMessage(status);
+				scriptDiagnostics.report('lua', scriptName, func, error);
 				luaTrace("ERROR (" + func + "): " + error, false, false, FlxColor.RED);
 				return LuaUtils.Function_Continue;
 			}
@@ -1868,6 +1870,7 @@ class FunkinLua {
 			return result;
 		}
 		catch (e:Dynamic) {
+			scriptDiagnostics.report('lua', scriptName, func, e);
 			trace(e);
 		}
 		return LuaUtils.Function_Continue;
