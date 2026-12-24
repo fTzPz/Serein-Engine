@@ -2,7 +2,7 @@
 <project>
 	<!-- _________________________ Application Settings _________________________ -->
 
-	<app title="Serein Engine" file="SereinEngine" packageName="org.serein.engine" package="org.serein.engine" main="Main" version="2.0.1" company="Serein Engine contributors" />
+	<app title="Serein Engine" file="SereinEngine" packageName="org.serein.engine" package="org.serein.engine" main="Main" version="2.0.4" company="Serein Engine contributors" />
 
 	<!--Switch Export with Unique ApplicationID and Icon-->
 	<set name="APP_ID" value="0x0100f6c013bbc000" />
@@ -79,7 +79,7 @@
 	<java path="source/mobile/android/java" if="android" />
 	<assets path="source/mobile/android/template/app/src/main/AndroidManifest.xml" rename="app/src/main/AndroidManifest.xml" type="template" embed="false" if="android" />
 	<include path="source/mobile/include_android.xml" if="android" />
-	<meta build-number="20013" />
+	<meta build-number="20014" />
 	<section if="HSCRIPT_ALLOWED">
 		<haxedef name="CUSTOM_CLASSES"/>
 		<haxedef name="HSCRIPT_ABSTRACT_SUPPORT"/>
