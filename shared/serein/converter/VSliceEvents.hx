@@ -17,8 +17,13 @@ class VSliceEvents {
     public static function convert(raw:Array<Dynamic>,speed:Float):Dynamic {
         var events:Array<Dynamic>=[],unsupported:Array<Dynamic>=[];
         function add(t:Float,name:String,a:String,b:String):Void events.push([t,[[name,a,b]]]);
+        if (raw == null) return {events:events,unsupported:unsupported};
         for(e in raw) {
-            var v:Dynamic=e.v,t:Float=ModContent.number(e.t),ok=false;
+            if (!VSliceEventPayload.object(e) || !(Std.isOfType(e.t, Int) || Std.isOfType(e.t, Float)) || !Math.isFinite(e.t)) {
+                unsupported.push(e);
+                continue;
+            }
+            var v:Dynamic=e.v,t:Float=e.t,ok=false;
             var name=ModContent.text(e.e);
             var object=VSliceEventPayload.object(v);
             switch(name) {
