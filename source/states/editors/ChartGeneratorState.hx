@@ -35,6 +35,7 @@ class ChartGeneratorState extends MusicBeatState {
     var mode:String = 'shared';
     var difficulty:Int = 1;
     var grid:Int = 16;
+    var autoBpm:Bool = false;
     var sensitivity:Float = 1;
     var sustains:Bool = true;
     var sharedMode:String = 'alternate';
@@ -105,6 +106,7 @@ class ChartGeneratorState extends MusicBeatState {
         bpmInput=input(716,196,82,PlayState.SONG!=null?Std.string(PlayState.SONG.bpm):'120');
         button(806,194,38,34,'-',()->changeValue(bpmInput,-1,30,400),idle);
         button(850,194,38,34,'+',()->changeValue(bpmInput,1,30,400),idle);
+        button(1146,194,88,34,'Auto BPM',()->{autoBpm=!autoBpm;invalidate();},idle);
         label(914,201,64,'Speed',16);
         speedInput=input(980,196,70,'1');
         button(1058,194,38,34,'-',()->changeValue(speedInput,-0.1,0.25,5),idle);
@@ -193,7 +195,7 @@ class ChartGeneratorState extends MusicBeatState {
         }
         layoutText.visible=mode=='shared';
         layoutText.text='Mode: shared Vocals.ogg\nSinger assignment: '+(sharedMode=='alternate'?'alternate 4-beat sections':sharedMode=='player'?'all BF':'all opponent');
-        settingsText.text=['Easy','Normal','Hard'][difficulty]+'  |  Snap 1/'+grid+'  |  Sustains '+(sustains?'ON':'OFF')+'  |  Sensitivity '+sensitivity;
+        settingsText.text=(autoBpm?'Auto BPM | ':'Manual BPM | ')+['Easy','Normal','Hard'][difficulty]+'  |  Snap 1/'+grid+'  |  Sustains '+(sustains?'ON':'OFF')+'  |  Sensitivity '+sensitivity;
         for(i in 0...buttons.length) {
             var b=buttons[i];b.bg.visible=b.label.visible=b.shown();
             var active=b.enabled();b.bg.alpha=b.label.alpha=active?1:0.4;
@@ -262,7 +264,7 @@ class ChartGeneratorState extends MusicBeatState {
         file.removeEventListener(Event.CANCEL,onCancelled);file.removeEventListener(IOErrorEvent.IO_ERROR,onFileError);file=null;
     }
     function currentConfig():GeneratorConfig {
-        return {songName:nameInput.text,bpm:Std.parseFloat(bpmInput.text),speed:Std.parseFloat(speedInput.text),
+        return {songName:nameInput.text,autoBpm:autoBpm,bpm:Std.parseFloat(bpmInput.text),speed:Std.parseFloat(speedInput.text),
             offsetMs:Std.parseFloat(offsetInput.text),grid:grid,difficulty:difficulty,sensitivity:sensitivity,sustains:sustains,sharedMode:sharedMode};
     }
     function generate():Void {
