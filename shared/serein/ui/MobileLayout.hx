@@ -8,9 +8,11 @@ class MobileLayout
     public static function contains(r:TouchRect, x:Float, y:Float):Bool
         return x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
 
+    public static function extraBand(height:Int):Int return Std.int(Math.max(0, height) * 0.22);
+
     public static function lanes(width:Int, height:Int, extras:Int, bottom:Bool):Array<TouchRect>
     {
-        var band = extras > 0 ? Std.int(height / 4) : 0;
+        var band = extras > 0 ? extraBand(height) : 0;
         var top = extras > 0 && !bottom ? band : 0;
         return [for (i in 0...4) {
             x:Math.floor(i * width / 4), y:top * 1.0,
@@ -21,7 +23,8 @@ class MobileLayout
 
     public static function extra(width:Int, height:Int, extras:Int, index:Int, bottom:Bool):TouchRect
     {
-        var band = Math.floor(height / 4);
+        var band = extraBand(height);
+        if (extras <= 0 || index < 0 || index >= extras) return {x:0,y:0,width:0,height:0};
         var left = Math.floor(index * width / extras);
         var right = Math.floor((index + 1) * width / extras);
         return {x:left, y:bottom ? height - band : 0, width:right - left, height:band};
