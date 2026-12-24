@@ -9,7 +9,9 @@ class QuickTapQueue {
 	var completed:Array<ShortTap> = [];
 	public function new() {}
 	public function begin(id:Int, lane:Int, seconds:Float):Void {
-		if (lane >= 0 && lane < 4 && Math.isFinite(seconds)) pending.set(id,{lane:lane,time:seconds});
+		if (lane >= 0 && lane < 4 && Math.isFinite(seconds)) {
+			if (!pending.exists(id)) pending.set(id,{lane:lane,time:seconds});
+		}
 		else pending.remove(id);
 	}
 	public function end(id:Int):Void {
@@ -24,6 +26,10 @@ class QuickTapQueue {
 	public function flush(now:Float, dispatch:(Int,Float)->Void):Void {
 		// Once a frame has sampled a down event, the normal touch handler owns it.
 		pending.clear();
+		if (!Math.isFinite(now) || dispatch == null) {
+			completed.resize(0);
+			return;
+		}
 		if (completed.length == 0) return;
 		var batch = completed;
 		completed = [];
