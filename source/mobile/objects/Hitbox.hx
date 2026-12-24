@@ -56,7 +56,8 @@ class Hitbox extends MobileInputManager implements IMobileControls
             [HITBOX_LEFT,NOTE_LEFT],[HITBOX_DOWN,NOTE_DOWN],[HITBOX_UP,NOTE_UP],[HITBOX_RIGHT,NOTE_RIGHT]];
         for(i in 0...4)
         {
-            var rect = rects[i];
+            var region = rects[i];
+            var rect = region;
             if(arrows || ClientPrefs.data.hitboxMode == 'Arrows') {
                 rect = MobileLayout.arrow(rect,height);
             }
@@ -64,6 +65,7 @@ class Hitbox extends MobileInputManager implements IMobileControls
             button.loadGraphic(HitboxStyle.createLaneBitmap(
                 ClientPrefs.data.hitboxStyle,
                 Std.int(rect.width),Std.int(rect.height),i));
+            if(!preview) button.touchRegion = {x:area.x+region.x,y:area.y+region.y,width:region.width,height:region.height};
             setup(button);
             button.repeatTouchPresses = !preview;
             if ((arrows || ClientPrefs.data.hitboxMode == 'Arrows') && ClientPrefs.data.hitboxStyle != 'Arrows') {
@@ -84,7 +86,10 @@ class Hitbox extends MobileInputManager implements IMobileControls
                 var rect = MobileLayout.extra(width,height,extras,i,ClientPrefs.data.hitboxPos);
                 button.setPosition(area.x+rect.x,area.y+rect.y);
                 button.makeGraphic(Std.int(rect.width),Std.int(rect.height),i == 0 ? 0xFF0066FF : 0xFFA6FF00);
-                setup(button);add(button);
+                if(!preview) button.touchRegion = {x:area.x+rect.x,y:area.y+rect.y,width:rect.width,height:rect.height};
+                setup(button);
+                button.repeatTouchPresses = false;
+                add(button);
             }
         }
         updateTrackedButtons();
