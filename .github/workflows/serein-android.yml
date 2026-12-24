@@ -1,7 +1,7 @@
 name: Serein Android APK
 on:
   push:
-    branches: [work/serein-foundation-20261214, work/serein-2.0.4]
+    branches: [work/serein-foundation-20261214]
     paths:
       - '.github/workflows/serein-android.yml'
       - 'tools/*android*'
