@@ -109,6 +109,9 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	 */
 	public var maxInputMovement:Float = Math.POSITIVE_INFINITY;
 	public var inputAllowed:FlxPoint->Bool = null;
+	/** Optional logical screen-space touch region, independent of the graphic. */
+	public var touchRegion:serein.ui.MobileLayout.TouchRect = null;
+	function containsTouch(screen:FlxPoint):Bool return serein.ui.MobileLayout.contains(touchRegion, screen.x, screen.y);
 
 	/**
 	 * The properties of this button's `onUp` event (callback function, sound).
@@ -334,7 +337,7 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 			for (camera in cameras)
 			{
 				if (inputAllowed != null && !inputAllowed(touch.getScreenPosition(camera, _point))) continue;
-				if (!overlapsPoint(touch.getWorldPosition(camera, _point), true, camera)) continue;
+				if (touchRegion != null ? !containsTouch(touch.getScreenPosition(camera, _point)) : !overlapsPoint(touch.getWorldPosition(camera, _point), true, camera)) continue;
 				held = held || touch.pressed;
 				if(repeatTouchPresses && touch.pressed) {
 					current.push(id);
@@ -391,7 +394,7 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 		{
 			currentInput = null;
 		}
-		else if (overlapsPoint(pointer.getWorldPosition(camera, _point), true, camera))
+		else if (touchRegion != null ? containsTouch(pointer.getScreenPosition(camera, _point)) : overlapsPoint(pointer.getWorldPosition(camera, _point), true, camera))
 		{
 			updateStatus(input);
 			return true;
