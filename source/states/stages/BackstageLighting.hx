@@ -14,6 +14,7 @@ class BackstageLighting extends BaseStage
     var pulse:Float = 0;
     var spotlight:Bool = false;
     var reduced:Bool = false;
+    final palettes:Array<Array<Float>> = [[0.83, 0.78, 1.06], [1.12, 0.99, 0.86], [1.07, 0.83, 0.93]];
 
     override function createPost():Void
     {
@@ -66,7 +67,7 @@ class BackstageLighting extends BaseStage
     override public function update(elapsed:Float):Void
     {
         super.update(elapsed);
-        if (!ready || paused) return;
+        if (!ready || paused || !Math.isFinite(elapsed) || elapsed <= 0) return;
         var blend = 1 - Math.exp(-elapsed * 3 / transition);
         for (i in 0...3) current[i] += (target[i] - current[i]) * blend;
         pulse *= Math.exp(-elapsed * 10);
@@ -81,7 +82,6 @@ class BackstageLighting extends BaseStage
     function applyLights():Void
     {
         var actors:Array<Character> = [dad, boyfriend, gf];
-        var palettes:Array<Array<Float>> = [[0.83, 0.78, 1.06], [1.12, 0.99, 0.86], [1.07, 0.83, 0.93]];
         for (i in 0...actors.length)
         {
             var actor = actors[i];
@@ -91,7 +91,12 @@ class BackstageLighting extends BaseStage
             var strength = Math.min(1, current[i] + pulse);
             var ambient = 0.57 + strength * 0.43;
             var p = palettes[i];
-            effect.lampColor.value = [ambient * p[0], ambient * p[1], ambient * p[2]];
+            var rgb = effect.lampColor.value;
+            var red = ambient * p[0];
+            var green = ambient * p[1];
+            var blue = ambient * p[2];
+            if (Math.abs(rgb[0] - red) > 0.001 || Math.abs(rgb[1] - green) > 0.001 || Math.abs(rgb[2] - blue) > 0.001)
+                effect.lampColor.value = [red, green, blue];
             if (actor.shader == null)
             {
                 effect.onError = function(_) {
