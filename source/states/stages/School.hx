@@ -73,7 +73,7 @@ class School extends BaseStage
 		}
 		setDefaultGF('gf-pixel');
 
-		switch (songName)
+		if(onPlayState && isStoryMode && !seenCutscene) switch (songName)
 		{
 			case 'senpai':
 				FlxG.sound.playMusic(Paths.music('Lunchbox'), 0);
@@ -81,11 +81,11 @@ class School extends BaseStage
 			case 'roses':
 				FlxG.sound.play(Paths.sound('ANGRY_TEXT_BOX'));
 		}
-		if(isStoryMode && !seenCutscene)
+		if(onPlayState && isStoryMode && !seenCutscene)
 		{
 			if(songName == 'roses') FlxG.sound.play(Paths.sound('ANGRY'));
 			initDoof();
-			setStartCallback(schoolIntro);
+			if (doof != null) setStartCallback(schoolIntro);
 		}
 	}
 
@@ -108,22 +108,13 @@ class School extends BaseStage
 	function initDoof()
 	{
 		var file:String = Paths.txt('$songName/${songName}Dialogue_${ClientPrefs.data.language}'); //Checks for vanilla/Senpai dialogue
-		#if MODS_ALLOWED
-		if (!FileSystem.exists(file))
-		#else
-		if (!OpenFlAssets.exists(file))
-		#end
+		if (!backend.AssetLoader.exists(file))
 		{
 			file = Paths.txt('$songName/${songName}Dialogue');
 		}
 
-		#if MODS_ALLOWED
-		if (!FileSystem.exists(file))
-		#else
-		if (!OpenFlAssets.exists(file))
-		#end
+		if (!backend.AssetLoader.exists(file))
 		{
-			startCountdown();
 			return;
 		}
 
