@@ -1,0 +1,30 @@
+{
+  "preview": "613f4f0f5e44c97ca951d1902a70f512933e6f8e",
+  "status": "experimental; not installed or build-verified",
+  "dependencies": [
+    {
+      "name": "polymod",
+      "url": "https://github.com/FunkinCrew/polymod",
+      "ref": "6b4f4ada9d39a399b22dc92b69fdf0a4ac692615"
+    },
+    {
+      "name": "thx.semver",
+      "url": "https://github.com/FunkinCrew/thx.semver",
+      "ref": "d7ed6011c506130702ef4953a9ec8ecc86b32210"
+    },
+    {
+      "name": "thx.core",
+      "url": "https://github.com/fponticelli/thx.core",
+      "ref": "2bf2b992e06159510f595554e6b952e47922f128"
+    },
+    {
+      "name": "jsonpath",
+      "url": "https://github.com/EliteMasterEric/jsonpath",
+      "ref": "23f5821ed0a5241c10afe2fa12bfb6ae4fb8f17f"
+    },
+    {
+      "name": "jsonpatch",
+      "version": "1.1.0"
+    }
+  ]
+}
