@@ -46,6 +46,7 @@ class SScriptAdapter extends HScript
 		if(!result.succeeded)
 		{
 			failed.set(name,true);
+			HScript.scriptDiagnostics.report('sscript77', filePath, name, result.exceptions);
 			var message = '[SScript] ' + filePath + ' / ' + name + ': ' + Std.string(result.exceptions);
 			if(PlayState.instance != null) PlayState.instance.addTextToDebug(message, FlxColor.RED); else trace(message);
 			return null;
