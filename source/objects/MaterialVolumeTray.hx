@@ -112,8 +112,9 @@ class MaterialVolumeTray extends Sprite
 			return;
 		}
 
-		var elapsed:Float = now - lastTime;
+		var elapsed:Float = Math.max(0, now - lastTime);
 		lastTime = now;
+		if (!visible && targetAlpha == 0 && currentAlpha <= 0.01) return;
 		reposition();
 		refreshTheme();
 
@@ -133,8 +134,8 @@ class MaterialVolumeTray extends Sprite
 
 		if (visible)
 		{
-			wavePhase += elapsed * (4.0 + shownVolume * 5.5);
-			updateVisuals();
+			wavePhase = (wavePhase + elapsed * (4.0 + shownVolume * 5.5)) % TAU;
+			if (shownVolume > 0.01) drawWave();
 		}
 	}
 
