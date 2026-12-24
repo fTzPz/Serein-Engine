@@ -7,6 +7,7 @@ class ChartGeneratorSettings
 {
     public var song:String = 'My Song';
     public var bpm:Float = 120;
+    public var autoBpm:Bool = false;
     public var grid:Int = 16;
     public var beatOffset:Float = 0;
     public var speed:Float = 2.6;
@@ -46,14 +47,15 @@ class ChartGenerator
         var hasVocals = false;
         for (role in roles) if (tracks.exists(role) && tracks.get(role) != null && tracks.get(role).onsets != null) hasVocals = true;
         if (!hasVocals) throw mode == 'mixed' ? 'Load Vocals.ogg for Mixed mode.' : 'Load at least one BF, GF or Opponent vocal stem.';
-        var beat = 60000 / config.bpm, snap = beat * 4 / config.grid;
+        var bpm = config.autoBpm ? estimateBpm(instrumental.onsets, config.bpm) : config.bpm;
+        var beat = 60000 / bpm, snap = beat * 4 / config.grid;
         var minimumGap = Math.max(65, config.density == 'Easy' ? beat / 2 : config.density == 'Hard' ? beat / 8 : beat / 4);
         var baseStrength = config.density == 'Easy' ? 0.16 : config.density == 'Hard' ? 0.025 : 0.07;
         // Keep the historical default at 0.6; higher sensitivity accepts quieter attacks.
         var minimumStrength = baseStrength * (1.6 - config.sensitivity);
         var count = Std.int(Math.ceil(instrumental.duration / (beat * 4))) + 1;
         var sections:Array<Dynamic> = [for (_ in 0...count) {sectionNotes:[], sectionBeats:4, mustHitSection:true,
-            altAnim:false, gfSection:false, bpm:config.bpm, changeBPM:false}];
+            altAnim:false, gfSection:false, bpm:bpm, changeBPM:false}];
         var result:GeneratedChart = {song:null, counts:[0, 0, 0], holds:0, warnings:[], duration:instrumental.duration};
         
         for (role in roles)
@@ -122,9 +124,10 @@ class ChartGenerator
         }
         if (result.counts[0] + result.counts[1] + result.counts[2] == 0)
             result.warnings.push('No vocal attacks were found. Check the files or increase Sensitivity.');
+        if (config.autoBpm) result.warnings.push('Estimated BPM: ' + bpm + '. Verify against the instrumental; tempo changes are not inferred.');
         if (mode == 'mixed') result.warnings.push('Mixed vocals use ' + config.mixedAssignment.toLowerCase()
             + ' turn assignment. Review which character sings each phrase.');
-        result.song = {song:StringTools.trim(config.song), notes:sections, events:[], bpm:config.bpm,
+        result.song = {song:StringTools.trim(config.song), notes:sections, events:[], bpm:bpm,
             needsVoices:true, speed:config.speed, offset:0, player1:config.player, player2:config.opponent,
             gfVersion:config.girlfriend, stage:config.stage, format:'psych_v1', audioMode:mode,
             arrowSkin:'', splashSkin:'', disableNoteRGB:false,
@@ -137,6 +140,38 @@ class ChartGenerator
                 {name:'GF', type:2, characters:[config.girlfriend], strumLinePos:0.5, strumScale:0.65, visible:true, inputPlayer:0}
             ];
         return result;
+    }
+
+    /** Estimate a constant tempo from consecutive measured instrumental attacks.
+        Octave ambiguity is resolved toward the supplied reference tempo. */
+    public static function estimateBpm(onsets:Array<AudioOnset>, reference:Float = 120):Float
+    {
+        if (!Math.isFinite(reference) || reference < 30 || reference > 400) reference = 120;
+        if (onsets == null) return reference;
+        var times = [for (o in onsets) if (o != null && Math.isFinite(o.time) && o.time >= 0) o.time];
+        times.sort((a,b) -> a < b ? -1 : a > b ? 1 : 0);
+        var votes:Array<Float> = [for (_ in 0...401) 0.0];
+        var samples = 0;
+        for (i in 1...times.length) {
+            var gap = times[i] - times[i-1];
+            if (gap < 100 || gap > 2000) continue;
+            var tempo = 60000 / gap;
+            while (tempo < reference * 0.7071) tempo *= 2;
+            while (tempo > reference * 1.4142) tempo /= 2;
+            var bin = Math.round(tempo);
+            if (bin < 30 || bin > 400) continue;
+            votes[bin]++;
+            samples++;
+        }
+        if (samples < 4) return reference;
+        var best = Math.round(reference), score:Float = 0;
+        for (b in 30...401) {
+            var weight = votes[b] + (b > 30 ? votes[b-1] * 0.5 : 0) + (b < 400 ? votes[b+1] * 0.5 : 0);
+            if (weight > score || (weight == score && Math.abs(b-reference) < Math.abs(best-reference))) {
+                best = b; score = weight;
+            }
+        }
+        return score >= samples * 0.2 ? best : reference;
     }
 
     public static function validate(config:ChartGeneratorSettings):Void
