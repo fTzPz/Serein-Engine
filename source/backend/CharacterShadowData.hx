@@ -44,7 +44,7 @@ class CharacterShadowData
  static function scalar(value:Dynamic, fallback:Float, min:Float, max:Float):Float
  {
   if(value == null) return fallback;
-  var n = Std.parseFloat(Std.string(value));
+  var n:Float = (Std.isOfType(value, Float) || Std.isOfType(value, Int)) ? cast value : Std.parseFloat(Std.string(value));
   if(!Math.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, n));
  }
@@ -53,14 +53,14 @@ class CharacterShadowData
  {
   var source:Array<Dynamic> = Std.isOfType(value, Array) ? cast value : [];
   return [for (i in 0...2) {
-   var number = i < source.length ? Std.parseFloat(Std.string(source[i])) : fallback[i];
-   if (!Math.isFinite(number)) number = fallback[i];
-   Math.max(min, Math.min(max, number));
+   scalar(i < source.length ? source[i] : null, fallback[i], min, max);
   }];
  }
 
  public static function write(json:Dynamic, settings:CharacterShadowSettings):Void
  {
+  if (json == null) return;
+  if (settings == null) settings = defaults();
   json.shadow = settings.enabled;
   json.shadow_reflection = settings.reflection == true;
   json.shadow_alpha = opacity(settings);
