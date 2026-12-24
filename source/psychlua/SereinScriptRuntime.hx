@@ -20,6 +20,8 @@ class SereinScriptRuntime
 
     public static function create(file:String):HScript
     {
+        if (file == null || StringTools.trim(file).length == 0)
+            throw 'Cannot create script runtime without a script path';
         return switch (engineFor(file))
         {
             case 'tea77': new SScriptAdapter(file);
