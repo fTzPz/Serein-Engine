@@ -889,6 +889,7 @@ class HScript extends Iris
 	}
 	#end
 
+	public static final scriptDiagnostics = new serein.scripting.ScriptDiagnostics();
 	override function call(funcToRun:String, ?args:Array<Dynamic>):IrisCall {
 		if (funcToRun == null || interp == null) return null;
 
@@ -903,6 +904,8 @@ class HScript extends Iris
 			return {funName: funcToRun, signature: func, returnValue: ret};
 		}
 		catch(e:IrisError) {
+			scriptDiagnostics.report('iris', origin, funcToRun, e);
+			if (interp == null) return null;
 			var pos:HScriptInfos = cast this.interp.posInfos();
 			pos.funcName = funcToRun;
 			#if LUA_ALLOWED
@@ -915,6 +918,8 @@ class HScript extends Iris
 			Iris.error(Printer.errorToString(e, false), pos);
 		}
 		catch (e:ValueException) {
+			scriptDiagnostics.report('iris', origin, funcToRun, e);
+			if (interp == null) return null;
 			var pos:HScriptInfos = cast this.interp.posInfos();
 			pos.funcName = funcToRun;
 			#if LUA_ALLOWED
@@ -927,6 +932,8 @@ class HScript extends Iris
 			Iris.error('$e', pos);
 		}
 		catch(e:Dynamic) {
+			scriptDiagnostics.report('iris', origin, funcToRun, e);
+			if (interp == null) return null;
 			var pos:HScriptInfos = cast this.interp.posInfos();
 			pos.funcName = funcToRun;
 			Iris.error(Std.string(e), pos);
