@@ -4,6 +4,8 @@ package debug;
 class PerformanceStats
 {
 	public var frames(default,null):Array<Float> = [];
+	private var cursor:Int = 0;
+	private var totalMs:Float = 0;
 	public var stutters(default,null):Int = 0;
 	public var memory(default,null):Float = 0;
 	public var memoryPeak(default,null):Float = 0;
@@ -11,7 +13,8 @@ class PerformanceStats
 	public function recordFrame(ms:Float):Void
 	{
 		if(!Math.isFinite(ms) || ms <= 0) return;
-		frames.push(ms); if(frames.length > 240) frames.shift();
+		if(frames.length < 240) { frames.push(ms); totalMs += ms; }
+		else { totalMs += ms - frames[cursor]; frames[cursor] = ms; cursor = (cursor + 1) % 240; }
 		if(ms > 50) stutters++;
 	}
 	public function recordMemory(bytes:Float):Void
@@ -22,7 +25,7 @@ class PerformanceStats
 	public function averageMs():Float
 	{
 		if(frames.length == 0) return 0;
-		var sum:Float = 0; for(ms in frames) sum += ms; return sum / frames.length;
+		return totalMs / frames.length;
 	}
 	public function maxMs():Float
 	{
