@@ -5865,7 +5865,7 @@ class PlayState extends MusicBeatState
 
 		// more accurate hit time for the ratings?
 		var lastTime:Float = Conductor.songPosition;
-		if(Conductor.songPosition >= 0) Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
+		if(Conductor.songPosition >= 0 && FlxG.sound.music != null) Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
 
 		if (!Math.isFinite(ageMs) || ageMs < 0) ageMs = 0;
 		Conductor.songPosition -= ageMs * playbackRate;
@@ -5874,7 +5874,7 @@ class PlayState extends MusicBeatState
 			// Register note hit for TPS/NPS calculation
 			notesHitArray.unshift(Date.now());
 			goodNoteHit(funnyNote);
-			for(other in notes.members.copy()) if(other!=null && other!=funnyNote && !other.isSustainNote && other.mustPress && !other.wasGoodHit && other.canBeHit && !other.blockHit && other.noteData==key && other.codenameLine!=funnyNote.codenameLine && Math.abs(other.strumTime-funnyNote.strumTime)<1 && backend.codename.CodenameRuntime.inputPlayer(other.codenameLine)==1) goodNoteHit(other);
+			if (backend.codename.CodenameCompat.active) for(other in notes.members.copy()) if(other!=null && other!=funnyNote && !other.isSustainNote && other.mustPress && !other.wasGoodHit && other.canBeHit && !other.blockHit && other.noteData==key && other.codenameLine!=funnyNote.codenameLine && Math.abs(other.strumTime-funnyNote.strumTime)<1 && backend.codename.CodenameRuntime.inputPlayer(other.codenameLine)==1) goodNoteHit(other);
 		}
 		else
 		{
