@@ -234,7 +234,8 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	{
 		super.update(elapsed);
 
-		if (visible || holdWhileTouched)
+		if (input == null) return;
+		if (visible)
 		{
 			// Update the button, but only if at least either touches are enabled
 			#if FLX_POINTER_INPUT
@@ -245,7 +246,10 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 			#end
 		}
 
-		input.update();
+		else if (input.pressed)
+			onOutHandler();
+
+		if (input != null) input.update();
 	}
 
 	/**
@@ -345,16 +349,17 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 		if (held && !input.pressed)
 		{
 			onDownHandler();
+			if (input == null || !exists || !active || !visible) return;
 			if(repeatTouchPresses && entries > 0) entries--;
 		}
 		// Additional pointer entries are taps, not artificial release/press
 		// cycles. Keep the aggregate hold active until the last finger leaves.
 		if(repeatTouchPresses && held && input.pressed)
 			for(i in 0...entries) {
-				if(!exists || !active || !input.pressed) break;
+				if(input == null || !exists || !active || !visible || !input.pressed) break;
 				onDown.fire();
 			}
-		if (!held && input.pressed)
+		if (input != null && !held && input.pressed)
 		{
 			if (releasedInside) onUpHandler();
 			else onOutHandler();
@@ -364,6 +369,7 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	/** Clear a held gesture when a modal screen takes ownership of input. */
 	public function cancelPress():Void
 	{
+		if (input == null) return;
 		laneTouches.clear();
 		if (holdWhileTouched)
 		{
@@ -512,7 +518,7 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	{
 		super.set_alpha(Value);
 		if (_spriteLabel != null && canChangeLabelAlpha)
-			_spriteLabel.alpha = alpha == 0 ? 0 : alpha + labelStatusDiff;
+			_spriteLabel.alpha = alpha <= 0.00001 ? 0 : Math.min(1, Math.max(0, alpha + labelStatusDiff));
 		return Value;
 	}
 
