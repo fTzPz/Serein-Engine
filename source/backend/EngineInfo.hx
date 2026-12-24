@@ -4,7 +4,7 @@ package backend;
 class EngineInfo
 {
 	public static inline var NAME:String = 'Serein Engine';
-	public static inline var APP_VERSION:String = '2.0.1';
+	public static inline var APP_VERSION:String = '2.0.4';
 	public static inline var DISPLAY_VERSION:String = APP_VERSION;
 	public static inline var VERSION:String = APP_VERSION;
 	public static inline var REPOSITORY_URL:String = 'https://github.com/fTzPz/Serein-Engine';
