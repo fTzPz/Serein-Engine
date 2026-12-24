@@ -5,6 +5,7 @@ import serein.chart.AudioAnalysis.AudioFeatures;
 typedef GeneratorConfig = {
     var songName:String;
     var bpm:Float;
+    @:optional var autoBpm:Bool;
     var speed:Float;
     var offsetMs:Float;
     var grid:Int;
@@ -38,6 +39,33 @@ class ChartGenerator {
         if (config.difficulty < 0 || config.difficulty > 2) throw 'Choose Easy, Normal or Hard.';
         if (!finite(config.sensitivity) || config.sensitivity < 0.5 || config.sensitivity > 2) throw 'Sensitivity must be between 0.5 and 2.';
         if (['alternate','player','opponent'].indexOf(config.sharedMode) < 0) throw 'Choose how to assign shared vocals.';
+    }
+
+    public static function estimateTempo(f:AudioFeatures, reference:Float):Float {
+        if (f == null || f.flux == null || !finite(f.hopMs) || f.hopMs <= 0) return reference;
+        var peak = 0.0;
+        for (v in f.flux) if (finite(v)) peak = Math.max(peak,v);
+        if (peak <= 0) return reference;
+        var times:Array<Float> = [];
+        for (i in 1...f.flux.length-1) {
+            var v = f.flux[i];
+            if (v >= peak*0.12 && v > f.flux[i-1] && v >= f.flux[i+1]
+                && (times.length == 0 || i*f.hopMs-times[times.length-1]>=100)) times.push(i*f.hopMs);
+        }
+        var votes:Array<Int> = [for (_ in 0...401) 0];
+        var total = 0;
+        for (i in 1...times.length) {
+            var gap = times[i]-times[i-1];
+            if (gap > 2000) continue;
+            var bpm = 60000/gap;
+            while (bpm < reference*0.7071) bpm *= 2;
+            while (bpm > reference*1.4142) bpm /= 2;
+            var bin = Math.round(bpm);
+            if (bin >= 30 && bin <= 400) {votes[bin]++;total++;}
+        }
+        var best = Math.round(reference), score = 0;
+        for (i in 30...401) if (votes[i]>score) {best=i;score=votes[i];}
+        return total>=4 && score>=total*0.2 ? best : reference;
     }
 
     public static function generate(config:GeneratorConfig, tracks:Array<GeneratorTrack>, durationMs:Float,
