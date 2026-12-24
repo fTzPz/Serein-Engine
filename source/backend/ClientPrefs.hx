@@ -675,7 +675,7 @@ class ClientPrefs {
 		data.framerateMode = normalizeFramerateMode(data.framerateMode);
 		syncLegacyFpsReworkFlag();
 
-		var safeFramerate:Int = Std.int(Math.max(30, data.framerate));
+		var safeFramerate:Int = Std.int(FlxMath.bound(data.framerate, 30, 240));
 		var drawFramerate:Int = safeFramerate;
 
 		switch (data.framerateMode)
@@ -698,6 +698,14 @@ class ClientPrefs {
 				FlxG.updateFramerate = safeFramerate;
 				FlxG.drawFramerate = drawFramerate;
 				FlxG.maxElapsed = 1 / safeFramerate;
+		}
+
+		// VSync can block presentation below the requested update rate.
+		// Keep elapsed-time simulation active without changing the saved mode.
+		if (data.vsync)
+		{
+			FlxG.fixedTimestep = false;
+			FlxG.maxElapsed = 0.1;
 		}
 
 		drawFramerate = FlxG.drawFramerate;
@@ -751,7 +759,7 @@ class ClientPrefs {
 
 	public static function getTargetWindowFramerate():Int
 	{
-		var safeFramerate:Int = Std.int(Math.max(30, data.framerate));
+		var safeFramerate:Int = Std.int(FlxMath.bound(data.framerate, 30, 240));
 		return switch (normalizeFramerateMode(data.framerateMode))
 		{
 			case 'Interpolated':
