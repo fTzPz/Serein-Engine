@@ -22,7 +22,7 @@ class TankmenBG extends FlxSprite
 		animation.addByPrefix('run', 'tankman running', 24, true);
 		animation.addByPrefix('shot', 'John Shot ' + FlxG.random.int(1, 2), 24, false);
 		animation.play('run');
-		animation.curAnim.curFrame = FlxG.random.int(0, animation.curAnim.frames.length - 1);
+		if(animation.curAnim != null && animation.curAnim.frames.length > 0) animation.curAnim.curFrame = FlxG.random.int(0, animation.curAnim.frames.length - 1);
 		antialiasing = ClientPrefs.data.antialiasing;
 
 		scale.set(0.8, 0.8);
@@ -31,6 +31,9 @@ class TankmenBG extends FlxSprite
 
 	public function resetShit(x:Float, y:Float, goingRight:Bool):Void
 	{
+		revive();
+		offset.set();
+		animation.play('run', true);
 		this.x = x;
 		this.y = y;
 		this.goingRight = goingRight;
@@ -43,7 +46,7 @@ class TankmenBG extends FlxSprite
 	{
 		super.update(elapsed);
 
-		visible = (x > -0.5 * FlxG.width && x < 1.2 * FlxG.width);
+		if(animation.curAnim == null) {kill(); return;}
 
 		if(animation.curAnim.name == "run")
 		{
@@ -56,9 +59,11 @@ class TankmenBG extends FlxSprite
 		else if(animation.curAnim.finished)
 		{
 			kill();
+			return;
 		}
 
-		if(Conductor.songPosition > strumTime)
+		visible = (x > -0.5 * FlxG.width && x < 1.2 * FlxG.width);
+		if(animation.curAnim.name == 'run' && Conductor.songPosition > strumTime)
 		{
 			animation.play('shot');
 			if(goingRight)
