@@ -74,7 +74,7 @@ class Tank extends BaseStage
 		if(songName == 'stress') setDefaultGF('pico-speaker');
 		else setDefaultGF('gf-tankmen');
 		
-		if (isStoryMode && !seenCutscene)
+		if (onPlayState && isStoryMode && !seenCutscene)
 		{
 			switch (songName)
 			{
@@ -96,7 +96,7 @@ class Tank extends BaseStage
 			for (daGf in gfGroup)
 			{
 				var gf:Character = cast daGf;
-				if(gf.curCharacter == 'pico-speaker')
+				if(gf != null && gf.curCharacter == 'pico-speaker')
 				{
 					var firstTank:TankmenBG = new TankmenBG(20, 500, true);
 					firstTank.resetShit(20, 1500, true);
@@ -123,7 +123,8 @@ class Tank extends BaseStage
 	override function beatHit() everyoneDance();
 	function everyoneDance()
 	{
-		if(!ClientPrefs.data.lowQuality) tankWatchtower.dance();
+		if(tankWatchtower != null) tankWatchtower.dance();
+		if(foregroundSprites == null) return;
 		foregroundSprites.forEach(function(spr:BGSprite)
 		{
 			spr.dance();
@@ -136,8 +137,10 @@ class Tank extends BaseStage
 	var pico:FlxAnimate;
 	var boyfriendCutscene:FlxSprite;
 	var audioPlaying:FlxSound;
+	var savedCameraSpeed:Float = 1;
 	function prepareCutscene()
 	{
+		savedCameraSpeed = game.cameraSpeed;
 		cutsceneHandler = new CutsceneHandler();
 
 		dadGroup.alpha = 0.00001;
@@ -153,8 +156,11 @@ class Tank extends BaseStage
 
 		cutsceneHandler.finishCallback = function()
 		{
+			restoreForeground();
+			gfGroup.alpha = boyfriendGroup.alpha = 1;
+			game.cameraSpeed = savedCameraSpeed;
 			var timeForStuff:Float = Conductor.crochet / 1000 * 4.5;
-			FlxG.sound.music.fadeOut(timeForStuff);
+			if(FlxG.sound.music != null) FlxG.sound.music.fadeOut(timeForStuff);
 			FlxTween.tween(FlxG.camera, {zoom: defaultCamZoom}, timeForStuff, {ease: FlxEase.quadInOut});
 			startCountdown();
 
@@ -167,6 +173,8 @@ class Tank extends BaseStage
 
 		cutsceneHandler.skipCallback = function()
 		{
+			restoreForeground();
+			game.cameraSpeed = savedCameraSpeed;
 			dadGroup.alpha = 1;
 			gfGroup.alpha = 1;
 			boyfriendGroup.alpha = 1;
@@ -256,7 +264,7 @@ class Tank extends BaseStage
 
 		tankman.anim.addBySymbol('tightBars', 'TANK TALK 2', 24, false);
 		tankman.anim.play('tightBars', true);
-		boyfriend.animation.curAnim.finish();
+		if(boyfriend.animation.curAnim != null) boyfriend.animation.curAnim.finish();
 
 		cutsceneHandler.onStart = function()
 		{
@@ -290,6 +298,8 @@ class Tank extends BaseStage
 		{
 			spr.y += 100;
 		});
+		foregroundShifted = true;
+		zoomBackCalls = 0;
 		Paths.sound('stressCutscene');
 
 		pico = new FlxAnimate(gf.x + 150, gf.y + 450);
@@ -317,7 +327,7 @@ class Tank extends BaseStage
 						if(name != 'idle')
 						{
 							boyfriend.playAnim('idle', true);
-							boyfriend.animation.curAnim.finish(); //Instantly goes to last frame
+							if(boyfriend.animation.curAnim != null) boyfriend.animation.curAnim.finish(); //Instantly goes to last frame
 						}
 					};
 				case "picoAppears", "Pico Saves them sequence":
@@ -336,7 +346,7 @@ class Tank extends BaseStage
 		boyfriendCutscene.frames = Paths.getSparrowAtlas('characters/BOYFRIEND');
 		boyfriendCutscene.animation.addByPrefix('idle', 'BF idle dance', 24, false);
 		boyfriendCutscene.animation.play('idle', true);
-		boyfriendCutscene.animation.curAnim.finish();
+		if(boyfriendCutscene.animation.curAnim != null) boyfriendCutscene.animation.curAnim.finish();
 		addBehindBF(boyfriendCutscene);
 		cutsceneHandler.push(boyfriendCutscene);
 
@@ -383,7 +393,7 @@ class Tank extends BaseStage
 				if (name == 'singUPmiss')
 				{
 					boyfriend.playAnim('idle', true);
-					boyfriend.animation.curAnim.finish(); //Instantly goes to last frame
+					if(boyfriend.animation.curAnim != null) boyfriend.animation.curAnim.finish(); //Instantly goes to last frame
 				}
 			};
 
@@ -399,21 +409,26 @@ class Tank extends BaseStage
 		});
 	}
 
+	var zoomBackCalls:Int = 0;
+	var foregroundShifted:Bool = false;
+	function restoreForeground():Void {
+		if (!foregroundShifted) return;
+		foregroundShifted = false;
+		foregroundSprites.forEach(spr -> spr.y -= 100);
+	}
+
 	function zoomBack()
 	{
-		var calledTimes:Int = 0;
+		
 		camFollow.setPosition(630, 425);
 		FlxG.camera.snapToTarget();
 		FlxG.camera.zoom = 0.8;
 		game.cameraSpeed = 1;
 
-		calledTimes++;
-		if (calledTimes > 1)
+		zoomBackCalls++;
+		if (zoomBackCalls > 1)
 		{
-			foregroundSprites.forEach(function(spr:BGSprite)
-			{
-				spr.y -= 100;
-			});
+			restoreForeground();
 		}
 	}
 }
