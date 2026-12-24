@@ -270,7 +270,7 @@ class FPSCounter extends Sprite
 
 		if (showCounter)
 		{
-			setBox(index++, Std.string(currentFPS) + ' FPS\nDelay: ' + formatFloat(frameTimeMs, 1) + ' / ' + formatFloat(avgFrameTimeMs, 1) + ' ms\nRAM: ' + currentMemoryStr + ' / ' + peakMemoryStr, showBackground);
+			setBox(index++, Std.string(currentFPS) + ' FPS\nFrame: ' + formatFloat(frameTimeMs, 1) + ' / ' + formatFloat(avgFrameTimeMs, 1) + ' ms\nRAM: ' + currentMemoryStr + ' / ' + peakMemoryStr, showBackground);
 
 			if (modAuthor != null && modAuthor.length > 0)
 				setBox(index++, modAuthor, showBackground);
@@ -278,13 +278,13 @@ class FPSCounter extends Sprite
 
 		if (debugLevel >= 3)
 		{
-			var memoryDebug:String = 'GC Heap: ' + currentMemoryStr + '\nPeak: ' + peakMemoryStr;
+			var memoryDebug:String = '1% Low: ' + lowFPS + ' FPS\nStutters: ' + stats.stutters + '\nGC Heap: ' + currentMemoryStr + '\nPeak: ' + peakMemoryStr;
 			if (backend.MemoryUtil.supportsTaskMem())
 				memoryDebug += '\nTask Memory: ' + flixel.util.FlxStringUtil.formatBytes(taskMemory);
 			setBox(index++, memoryDebug, true);
 
 			var commitText:String = BuildInfo.githubDevBuild && BuildInfo.commit.length > 0 ? BuildInfo.shortCommit() : lastCommit;
-			var buildDebug:String = os.substring(1) + '\nCommit: ' + commitText;
+			var buildDebug:String = (os.length > 0 ? os.substring(1) : LimeSystem.platformName) + '\nCommit: ' + commitText;
 			if (BuildInfo.githubDevBuild && BuildInfo.runId.length > 0)
 				buildDebug += '\nBuild: #' + BuildInfo.runId;
 			if (debugLevel >= 4)
@@ -320,44 +320,31 @@ class FPSCounter extends Sprite
 		layoutBoxes();
 	}
 
+	private var stats = new PerformanceStats();
+	private var sampleStart:Float = 0;
+	private var sampleFrames:Int = 0;
+	private var lowFPS:Int = 0;
+
 	private override function __enterFrame(deltaTime:Float):Void
 	{
-		// Compute frame time (delay).
-		var currentFrameTime = Timer.stamp();
-		frameTimeMs = (currentFrameTime - lastFrameTime) * 1000.0; // Convert to milliseconds
-		lastFrameTime = currentFrameTime;
-
-		// Keep a moving average for the last 10 frames.
-		frameTimesArray.push(frameTimeMs);
-		if (frameTimesArray.length > 10)
-		{
-			frameTimesArray.shift();
+		var now = Timer.stamp();
+		frameTimeMs = (now - lastFrameTime) * 1000;
+		lastFrameTime = now;
+		if (sampleStart == 0) sampleStart = now;
+		if (frameTimeMs > 0 && Math.isFinite(frameTimeMs)) {
+			stats.recordFrame(frameTimeMs);
+			sampleFrames++;
 		}
-
-		// Compute average.
-		var sum:Float = 0.0;
-		for (time in frameTimesArray)
-		{
-			sum += time;
+		var duration = now - sampleStart;
+		if (duration >= 0.25) {
+			currentFPS = Math.round(sampleFrames / duration);
+			avgFrameTimeMs = stats.averageMs();
+			if (debugLevel >= 3) lowFPS = stats.lowFps();
+			sampleFrames = 0;
+			sampleStart = now;
+			updateText();
 		}
-		avgFrameTimeMs = sum / frameTimesArray.length;
-
-		var targetWindowFramerate:Int = ClientPrefs.getTargetWindowFramerate();
-		if (FlxG.stage.window.frameRate != targetWindowFramerate
-			&& FlxG.stage.window.frameRate != FlxG.game.focusLostFramerate)
-		{
-			FlxG.stage.window.frameRate = targetWindowFramerate;
-		}
-
-		final now:Float = Timer.stamp() * 1000;
-		times.push(now);
-		while (times.length > 0 && times[0] < now - 1000)
-			times.shift();
-
-		currentFPS = times.length;
-
-		updateText();
-		animateBoxes(Math.min(deltaTime / 1000, 0.1));
+		if (debugLevel > 0) animateBoxes(Math.max(0, Math.min(deltaTime / 1000, 0.1)));
 	}
 
 	// Handle the F2 key event.
@@ -443,114 +430,7 @@ class FPSCounter extends Sprite
 	// Función para obtener información del último commit
 	private function getLastCommit():Void
 	{
-		if (BuildInfo.githubDevBuild && BuildInfo.commit.length > 0)
-		{
-			lastCommit = BuildInfo.shortCommit();
-			return;
-		}
-
-		#if sys
-		NetworkCheckToast.requestShow('Checking commit');
-		#if (target.threaded && sys)
-		ThreadUtil.execAsync(loadLastCommitBlocking);
-		#else
-		loadLastCommitBlocking();
-		#end
-		#else
-		lastCommit = "Build version";
-		#end
-	}
-
-	private function loadLastCommitBlocking():Void
-	{
-		#if sys
-		var loaded:Bool = false;
-		// Intentar obtener información desde la API de GitHub
-		var http = new Http('https://api.github.com/repos/Psych-Plus-Team/FNF-PlusEngine/commits?per_page=1');
-		http.addHeader('User-Agent', 'FNF-PlusEngine');
-
-		http.onData = function(data:String)
-		{
-			try
-			{
-				var commits:Array<Dynamic> = Json.parse(data);
-				if (commits != null && commits.length > 0)
-				{
-					loaded = true;
-					var latestCommit = commits[0];
-					var sha:String = latestCommit.sha.substr(0, 7);
-					var message:String = latestCommit.commit.message;
-
-					// Obtener la fecha y hora del commit
-					var commitDateRaw:String = latestCommit.commit.author.date; // Formato ISO 8601
-
-					// Tomar solo la primera línea del mensaje
-					if (message.indexOf('\n') != -1)
-					{
-						message = message.substr(0, message.indexOf('\n'));
-					}
-
-					// Limitar longitud del mensaje
-					if (message.length > 30)
-					{
-						message = message.substring(0, 30) + "...";
-					}
-
-					// Formatear la fecha y hora del commit
-					if (commitDateRaw != null && commitDateRaw.length > 0)
-					{
-						// Formato: 2024-11-02T15:30:45Z
-						var parts = commitDateRaw.split('T');
-						if (parts.length >= 2)
-						{
-							// Extraer fecha (2024-11-02)
-							commitDate = parts[0];
-
-							// Extraer hora (15:30:45Z -> 15:30)
-							var timePart = parts[1];
-							if (timePart != null)
-							{
-								commitTime = timePart.substr(0, 5); // "15:30"
-							}
-						}
-					}
-
-					lastCommit = sha + " " + message;
-				}
-				else
-				{
-					lastCommit = "Build version";
-					commitTime = "";
-					commitDate = "";
-				}
-			}
-			catch (e:Dynamic)
-			{
-				lastCommit = "Build version";
-				commitTime = "";
-				commitDate = "";
-			}
-		};
-
-		http.onError = function(error:String)
-		{
-			lastCommit = "Build version";
-		};
-
-		try
-		{
-			http.request(false);
-		}
-		catch (e:Dynamic)
-		{
-			lastCommit = "Build version";
-			commitTime = "";
-			commitDate = "";
-		}
-		NetworkCheckToast.requestDone(loaded ? 'Obtenido' : 'Sin conexion');
-		#else
-		lastCommit = "Build version";
-		#end
+		lastCommit = BuildInfo.commit != null && BuildInfo.commit.length > 0 ? BuildInfo.shortCommit() : "Local build";
 	}
 
 	// Función para obtener tiempo de ejecución
@@ -751,6 +631,7 @@ class FPSCounter extends Sprite
 				removeChild(box);
 		}
 		metricBoxes = [];
+		if (instance == this) instance = null;
 	}
 
 	// Funciones para obtener uso real de CPU y GPU
@@ -845,8 +726,8 @@ private class FPSCounterBox extends Sprite
 
 	public function setContent(text:String, showBackground:Bool):Void
 	{
-		if (textDisplay.text != text)
-			textDisplay.text = text;
+		if (textDisplay.text == text && hasBackground == showBackground) return;
+		if (textDisplay.text != text) textDisplay.text = text;
 
 		hasBackground = showBackground;
 		boxWidth = Math.max(48, textDisplay.textWidth + (PADDING_X * 2) + (INNER_DIFF * 2) + 6);
