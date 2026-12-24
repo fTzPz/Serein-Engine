@@ -54,6 +54,7 @@ class SScript24Adapter extends HScript
         if (!result.succeeded)
         {
             failed.set(name, true);
+            HScript.scriptDiagnostics.report('sscript24', filePath, name, result.exceptions);
             trace('[SScript24] ' + filePath + ' / ' + name + ': ' + Std.string(result.exceptions));
             return null;
         }
