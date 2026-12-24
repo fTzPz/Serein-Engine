@@ -107,6 +107,7 @@ import crowplexus.hscript.Printer;
 **/
 class PlayState extends MusicBeatState
 {
+	public final vsliceEvents = new serein.scripting.VSliceEventBus();
 
  public static var opponentMode:Bool=false;
  public static var coopMode:Bool=false;
@@ -2739,6 +2740,7 @@ class PlayState extends MusicBeatState
 		#end
 		setOnScripts('songLength', songLength);
 		callOnScripts('onSongStart');
+		vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('SONG_START'));
 
 		runSongSyncThread();
 	}
@@ -3283,6 +3285,7 @@ class PlayState extends MusicBeatState
 		}
 		else FlxG.camera.followLerp = 0;
 		callOnScripts('onUpdate', [elapsed]);
+		if (!paused) vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('UPDATE', false, {elapsed: elapsed}));
 
 		super.update(elapsed);
 		updateGameplayPerformanceTracker(elapsed);
@@ -6645,6 +6648,8 @@ class PlayState extends MusicBeatState
 	}
 
 	override function destroy() {
+		vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('DESTROY'));
+		vsliceEvents.destroy();
 		#if android
 		FlxG.stage.removeEventListener(openfl.events.TouchEvent.TOUCH_BEGIN, rememberTouch);
 		FlxG.stage.removeEventListener(openfl.events.TouchEvent.TOUCH_END, finishTouch);
@@ -6813,6 +6818,7 @@ class PlayState extends MusicBeatState
 	}
 	setOnScripts('curStep', curStep);
 	callOnScripts('onStepHit');
+	vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('SONG_STEP_HIT', false, {step: curStep, beat: curBeat}));
 }	var lastBeatHit:Int = -1;
 
 	override function beatHit()
@@ -6903,6 +6909,7 @@ class PlayState extends MusicBeatState
 
 		setOnScripts('curBeat', curBeat);
 		callOnScripts('onBeatHit');
+		vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('SONG_BEAT_HIT', false, {step: curStep, beat: curBeat}));
 			backend.codename.CodenameRuntime.beat(curBeat);
 	}
 
