@@ -25,6 +25,7 @@ class SereinEditorTheme
 		{
 			tab.text.size = 12;
 			tab.text.borderStyle = NONE;
+			tab.text.color = TEXT;
 			styleGroup(tab.menu);
 		}
 		box.forceCheckNext = true;
@@ -36,7 +37,7 @@ class SereinEditorTheme
 		var foreground:FlxColor = danger ? DANGER : (accent ? BASE : TEXT);
 		button.normalStyle = {bgColor: accent ? ACCENT : RAISED, textColor: foreground, bgAlpha: 1};
 		button.hoverStyle = {bgColor: accent ? 0xFF9BEAFF : 0xFF2C536C, textColor: danger ? DANGER : (accent ? BASE : TEXT), bgAlpha: 1};
-		button.clickStyle = {bgColor: ACCENT, textColor: BASE, bgAlpha: 1};
+		button.clickStyle = {bgColor: danger ? DANGER : ACCENT, textColor: BASE, bgAlpha: 1};
 		button.bg.color = button.normalStyle.bgColor;
 		button.bg.alpha = 1;
 		button.text.color = foreground;
@@ -53,7 +54,9 @@ class SereinEditorTheme
 			{
 				var button:PsychUIButton = cast member;
 				var label = button.label == null ? '' : button.label.toLowerCase();
-				styleButton(button, false, label.indexOf('delete') >= 0 || label.indexOf('clear') >= 0 || label.indexOf('remove') >= 0);
+				var danger = label.indexOf('delete') >= 0 || label.indexOf('clear') >= 0 || label.indexOf('remove') >= 0;
+				var primary = !danger && (label.indexOf('save') >= 0 || label.indexOf('apply') >= 0 || label.indexOf('export') >= 0 || label.indexOf('generate') >= 0);
+				styleButton(button, primary, danger);
 			}
 			else if(Std.isOfType(member, PsychUIBox)) styleBox(cast member);
 			else if(Std.isOfType(member, PsychUIInputText))
