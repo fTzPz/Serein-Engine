@@ -45,15 +45,19 @@ class CodenameScriptPack
    script=new CodenameScript(path,parent,publicVariables,additionalDefaultVariables,true);
    scripts.push(script);
    CodenameScripting.notifyScript('onScriptCreated',script);
+   if(disposed || disposing || !scripts.contains(script)) return null;
    script.load();
+   if(disposed || disposing || !scripts.contains(script)) return null;
    CodenameScripting.notifyScript('onScriptSetup',script);
+   if(disposed || disposing || !scripts.contains(script)) return null;
    if(created) script.callNative('create');
+   if(disposed || disposing || !scripts.contains(script)) return null;
    if(postCreated) script.callNative('postCreate');
-   return script;
+   return disposed || disposing || !scripts.contains(script) ? null : script;
   }
   catch(error:Dynamic)
   {
-   if(script!=null) {scripts.remove(script);script.destroy();}
+   if(script!=null && scripts.remove(script)) script.destroy();
    var message=path+': '+Std.string(error);errors.push(message);
    CodenameBindings.report(path,'load',error);return null;
   }
@@ -75,7 +79,7 @@ class CodenameScriptPack
  {
   if(disposed) return null;
   var result:Dynamic=null;
-  for(script in scripts.copy()) if(script.active && (exclusions==null || !exclusions.contains(script.filePath)))
+  for(script in scripts.copy()) if(!disposed && scripts.contains(script) && script.active && (exclusions==null || !exclusions.contains(script.filePath)))
   {
    var value=script.callNative(name,args);
    if(value!=null && value.returnValue!=null) result=value.returnValue;
@@ -88,7 +92,8 @@ class CodenameScriptPack
   if(disposed || event==null) return event;
   for(script in scripts.copy())
   {
-   if(!script.active || (exclusions!=null && exclusions.contains(script.filePath))) continue;
+   if(disposed) break;
+   if(!scripts.contains(script) || !script.active || (exclusions!=null && exclusions.contains(script.filePath))) continue;
    script.callNative(name,[event]);
    if(event.cancelled && !event.continueCalls) break;
   }
