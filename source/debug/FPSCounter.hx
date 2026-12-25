@@ -192,6 +192,7 @@ class FPSCounter extends Sprite
 
 		// Initialize frame time measurement
 		lastFrameTime = Timer.stamp();
+		sampleStart = lastFrameTime;
 		frameTimesArray = [];
 
 		// Add listener for F2
