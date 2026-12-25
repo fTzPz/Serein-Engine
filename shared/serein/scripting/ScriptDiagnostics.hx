@@ -14,6 +14,16 @@ typedef ScriptTiming = {
     var maxMs:Float;
 }
 
+typedef ScriptTimingSnapshot = {
+    var runtime:String;
+    var file:String;
+    var callback:String;
+    var calls:Int;
+    var totalMs:Float;
+    var averageMs:Float;
+    var maxMs:Float;
+}
+
 /** Shared diagnostics; adapters must explicitly report errors and timings. */
 class ScriptDiagnostics {
     public var profiling:Bool = false;
@@ -44,6 +54,24 @@ class ScriptDiagnostics {
         entry.calls++;
         entry.totalMs += ms;
         entry.maxMs = Math.max(entry.maxMs,ms);
+    }
+
+    /** Snapshot for a throttled debug UI; never call from each script callback. */
+    public function hottest(?limit:Int = 10):Array<ScriptTimingSnapshot> {
+        var rows:Array<ScriptTimingSnapshot> = [];
+        for (key => entry in timings) {
+            var parts:Array<String>;
+            try { parts = haxe.Json.parse(key); } catch (e:Dynamic) { continue; }
+            if (parts == null || parts.length != 3 || entry.calls <= 0) continue;
+            rows.push({runtime:parts[0],file:parts[1],callback:parts[2],
+                calls:entry.calls,totalMs:entry.totalMs,
+                averageMs:entry.totalMs / entry.calls,maxMs:entry.maxMs});
+        }
+        rows.sort(function(a,b) {
+            if (a.totalMs != b.totalMs) return a.totalMs > b.totalMs ? -1 : 1;
+            return Reflect.compare(a.file + ":" + a.callback, b.file + ":" + b.callback);
+        });
+        return rows.slice(0, Std.int(Math.max(0, Math.min(limit, rows.length))));
     }
 
     public function clear():Void {
