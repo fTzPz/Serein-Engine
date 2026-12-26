@@ -108,7 +108,7 @@ class WeekData {
 
 	public function remainingStoryPlaylist(playlist:Array<String>, difficulty:String, nextDifficulty:String):Null<Array<String>>
 	{
-		if (storySongVariants == null || playlist.length == 0 || playlist.length > songs.length) return null;
+		if (storySongVariants == null || playlist == null || playlist.length == 0 || playlist.length > songs.length) return null;
 
 		var start = songs.length - playlist.length;
 		var current = storyPlaylist(difficulty);
@@ -124,6 +124,8 @@ class WeekData {
 	{
 		weeksList = [];
 		weeksLoaded.clear();
+		// Reload metadata after campaign/mod changes instead of retaining stale charts.
+		weekFileCache.clear();
 		#if MODS_ALLOWED
 		var directories:Array<String> = [Paths.mods(), Paths.getSharedPath()];
 		var owners = ['', ''];
