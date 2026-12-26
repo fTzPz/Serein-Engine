@@ -85,6 +85,10 @@ class FreeplayState extends MusicBeatState
 
 	function updateMixButton():Void {
 		if (mixButton == null) return;
+		if (songs == null || curSelected < 0 || curSelected >= songs.length || songs[curSelected] == null || player == null) {
+			mixButton.visible = false;
+			return;
+		}
 		var row = songs[curSelected];
 		var m = row.mix();
 		mixButton.visible = m != null && !inDifficultySelect && !player.playingMusic;
@@ -98,7 +102,9 @@ class FreeplayState extends MusicBeatState
 
 	function handleMixButton():Bool {
 		updateMixButton();
-		if (!mixButton.visible || songs[curSelected].mixes.length < 2) return false;
+		if (mixButton == null || !mixButton.visible || songs == null || curSelected < 0 || curSelected >= songs.length) return false;
+		var selected = songs[curSelected];
+		if (selected == null || selected.mixes == null || selected.mixes.length < 2) return false;
 		var step = FlxG.keys.justPressed.Q ? -1 : FlxG.keys.justPressed.E ? 1 : 0;
 		if (FlxG.mouse.justPressed && FlxG.mouse.overlaps(mixButton)) step = 1;
 		#if mobile
