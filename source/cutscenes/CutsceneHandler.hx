@@ -68,8 +68,8 @@ class CutsceneHandler extends FlxBasic
 		cutsceneTime += elapsed;
 		while(timedEvents.length > 0 && timedEvents[0].time <= cutsceneTime)
 		{
-			timedEvents[0].func();
-			timedEvents.shift();
+			var event = timedEvents.shift();
+			if(event != null && event.func != null) event.func();
 		}
 		
 		if(_canSkip && cutsceneTime > 0.1)
@@ -89,8 +89,9 @@ class CutsceneHandler extends FlxBasic
 				trace('skipped cutscene');
 				if(skipCallback != null)
 					skipCallback();
+				else if(finishCallback != null) finishCallback();
 			}
-			else finishCallback();
+			else if(finishCallback != null) finishCallback();
 
 			for (spr in objects)
 			{
@@ -120,7 +121,8 @@ class CutsceneHandler extends FlxBasic
 
 	public function timer(time:Float, func:Void->Void)
 	{
-		timedEvents.push({time: time, func: func});
+		if(!Math.isFinite(time) || func == null) return;
+		timedEvents.push({time: Math.max(0, time), func: func});
 		timedEvents.sort(sortByTime);
 	}
 
