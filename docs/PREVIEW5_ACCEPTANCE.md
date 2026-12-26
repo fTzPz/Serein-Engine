@@ -16,3 +16,6 @@ Status: planned, not verified. Preserve original gameplay by default; keep Serei
 
 ## Release gate
 Record source SHA, upstream reference, device, build logs, test settings, expected and actual results, and captures. Mark individual cases PASS only after execution. Keep asset provenance and licenses. No paid runners without owner agreement.
+
+## Original-first policy
+Use only official FunkinCrew Preview 5 source and assets pinned to the verified release revision as the baseline. Do not use fan mods or ports to fill missing official content. Port official lighting, shader logic, parameters, event timing and layer ordering before introducing optional enhancements. Existing Serein lighting presets are provisional and must not be treated as verified upstream equivalents. Keep custom effects opt-in and separate from the original mode. Verify official song and mix availability before adding entries.
