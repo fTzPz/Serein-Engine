@@ -5850,7 +5850,7 @@ class PlayState extends MusicBeatState
 	{
 		// Opponent Mode: Check the correct character's stunned state
 		var controlledChar:Character = playOpponent ? dad : boyfriend;
-		if(cpuControlled || paused || inCutscene || !startedCountdown || key < 0 || key >= playerStrums.length || strumsBlocked[key] == true || !generatedMusic || endingSong || controlledChar == null || controlledChar.stunned) return;
+		if(cpuControlled || paused || inCutscene || !startedCountdown || playerStrums == null || key < 0 || key >= playerStrums.length || strumsBlocked[key] == true || !generatedMusic || endingSong || controlledChar == null || controlledChar.stunned) return;
 
 		// Play hitsound on key press if enabled (Keys mode)
 		if (ClientPrefs.data.hitsoundType == 'Keys' && shouldUseGlobalHitsounds())
@@ -5922,7 +5922,7 @@ class PlayState extends MusicBeatState
 
 	private function keyReleased(key:Int)
 	{
-		if(cpuControlled || !startedCountdown || paused || key < 0 || key >= playerStrums.length) return;
+		if(cpuControlled || !startedCountdown || paused || playerStrums == null || key < 0 || key >= playerStrums.length) return;
 
 		// Key Viewer
 		if(keyViewer != null) {
@@ -6385,7 +6385,7 @@ class PlayState extends MusicBeatState
 		// Opponent Mode: Update the correct character's holdTimer
 		var playerChar:Character = playOpponent ? dad : boyfriend;
 
-		if(note.wasGoodHit) return;
+		if(note == null || note.wasGoodHit) return;
 		if(cpuControlled && note.ignoreNote) return;
 
 		var isSus:Bool = note.isSustainNote; //GET OUT OF MY HEAD, GET OUT OF MY HEAD, GET OUT OF MY HEAD
