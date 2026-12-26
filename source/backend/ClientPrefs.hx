@@ -603,7 +603,20 @@ class ClientPrefs {
 		FlxG.autoPause = ClientPrefs.data.autoPause;
 
 		if(FlxG.save.data.framerate == null) {
-			final refreshRate:Int = FlxG.stage.application.window.displayMode.refreshRate;
+			var refreshRate:Int = defaultData.framerate;
+			try
+			{
+				if (FlxG.stage != null && FlxG.stage.application != null && FlxG.stage.application.window != null)
+				{
+					var mode = FlxG.stage.application.window.displayMode;
+					if (mode != null && mode.refreshRate > 0)
+						refreshRate = mode.refreshRate;
+				}
+			}
+			catch (e:Dynamic)
+			{
+				// Display information may be unavailable during startup.
+			}
 			data.framerate = Std.int(FlxMath.bound(refreshRate, #if mobile 30 #else 60 #end, 240));
 		}
 		#end
