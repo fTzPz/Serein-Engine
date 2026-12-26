@@ -5203,6 +5203,9 @@ class PlayState extends MusicBeatState
 		{
 			var avgFPS:Float = gameplayPerfFrames / gameplayPerfTimer;
 			var counterFPS:Int = Main.fpsVar != null ? Main.fpsVar.currentFPS : Std.int(Math.round(avgFPS));
+			#if android
+			trace('[InputPerf] targetFPS=' + ClientPrefs.data.framerate + ' actualFPS=' + counterFPS + ' avgFPS=' + avgFPS + ' worstFrameMS=' + gameplayPerfWorstFrameMS + ' droppedOverflowTotal=' + taps.droppedOverflow + ' droppedExpiredTotal=' + taps.droppedExpired);
+			#end
 			gameplayPerfTimer = 0;
 			gameplayPerfFrames = 0;
 			gameplayPerfLowFrames = 0;
