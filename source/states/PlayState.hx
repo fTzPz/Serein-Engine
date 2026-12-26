@@ -6003,12 +6003,13 @@ class PlayState extends MusicBeatState
 	}
 
 	function replayTap(lane:Int,age:Float):Void {
-		if (!acceptsTaps()) return;
+		if (!acceptsTaps() || lane < 0 || lane >= keysArray.length) return;
 		callOnScripts('onButtonPressPre',[lane]);
 		keyPressed(lane,age);
 		callOnScripts('onButtonPress',[lane]);
 		// A second finger can tap the same lane during a sustained hold.
-		if (!controls.pressed(keysArray[lane])) {
+		var mobileLane = [MobileInputID.NOTE_LEFT, MobileInputID.NOTE_DOWN, MobileInputID.NOTE_UP, MobileInputID.NOTE_RIGHT][lane];
+		if (!controls.pressed(keysArray[lane]) && !mobileControls.instance.buttonPressed(mobileLane)) {
 			callOnScripts('onButtonReleasePre',[lane]);
 			keyReleased(lane);
 			callOnScripts('onButtonRelease',[lane]);
@@ -6103,7 +6104,7 @@ class PlayState extends MusicBeatState
 
 		// Opponent Mode: Check the correct character's stunned state
 		var controlledChar:Character = playOpponent ? dad : boyfriend;
-		if (startedCountdown && !inCutscene && !controlledChar.stunned && generatedMusic)
+		if (startedCountdown && !inCutscene && controlledChar != null && !controlledChar.stunned && generatedMusic)
 		{
 			if (notes.length > 0) {
 				for (n in notes) { // I can't do a filter here, that's kinda awesome
