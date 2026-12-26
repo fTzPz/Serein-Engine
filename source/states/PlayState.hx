@@ -5868,10 +5868,14 @@ class PlayState extends MusicBeatState
 
 		// more accurate hit time for the ratings?
 		var lastTime:Float = Conductor.songPosition;
-		if(Conductor.songPosition >= 0 && FlxG.sound.music != null) Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
+		if (Conductor.songPosition >= 0 && FlxG.sound.music != null) {
+			var audioPosition = FlxG.sound.music.time + Conductor.offset;
+			if (Math.isFinite(audioPosition)) Conductor.songPosition = audioPosition;
+		}
 
 		if (!Math.isFinite(ageMs) || ageMs < 0) ageMs = 0;
-		Conductor.songPosition -= ageMs * playbackRate;
+		if (ageMs > 0 && Math.isFinite(playbackRate) && playbackRate > 0)
+			Conductor.songPosition -= ageMs * playbackRate;
 		var funnyNote:Note = findBestHitNoteForKey(key,ageMs > 0);
 		if (funnyNote != null) {
 			// Register note hit for TPS/NPS calculation
