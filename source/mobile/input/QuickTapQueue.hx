@@ -7,6 +7,8 @@ typedef ShortTap = {var lane:Int;var time:Float;}
 class QuickTapQueue {
 	var pending:Map<Int,ShortTap> = [];
 	var completed:Array<ShortTap> = [];
+	public var droppedOverflow(default, null):Int = 0;
+	public var droppedExpired(default, null):Int = 0;
 	public function new() {}
 	public function begin(id:Int, lane:Int, seconds:Float):Void {
 		if (lane >= 0 && lane < 4 && Math.isFinite(seconds)) {
@@ -17,7 +19,10 @@ class QuickTapQueue {
 	public function end(id:Int):Void {
 		var tap = pending.get(id);
 		pending.remove(id);
-		if (tap != null && completed.length < 64) completed.push(tap);
+		if (tap != null) {
+			if (completed.length < 64) completed.push(tap);
+			else droppedOverflow++;
+		}
 	}
 	public function clear():Void {
 		pending.clear();
@@ -37,6 +42,7 @@ class QuickTapQueue {
 		for (press in batch) {
 			var age = now-press.time;
 			if (age >= 0 && age <= 0.16) dispatch(press.lane,age*1000);
+			else droppedExpired++;
 		}
 	}
 }
