@@ -6388,12 +6388,14 @@ class PlayState extends MusicBeatState
 			invalidateNote(note);
 	}
 
+	var notesInHitPre:Map<Note, Bool> = new Map<Note, Bool>();
+
 	public function goodNoteHit(note:Note):Void
 	{
 		// Opponent Mode: Update the correct character's holdTimer
 		var playerChar:Character = playOpponent ? dad : boyfriend;
 
-		if(note == null || note.wasGoodHit) return;
+		if(note == null || note.wasGoodHit || notesInHitPre.exists(note)) return;
 		if(cpuControlled && note.ignoreNote) return;
 
 		var isSus:Bool = note.isSustainNote; //GET OUT OF MY HEAD, GET OUT OF MY HEAD, GET OUT OF MY HEAD
@@ -6412,8 +6414,17 @@ class PlayState extends MusicBeatState
 		var postScriptsMS:Float = 0;
 		var invalidateMS:Float = 0;
 
-		var result:Dynamic = callOnLuas('goodNoteHitPre', [noteIndex, leData, leType, isSus]);
-		if(result != LuaUtils.Function_Stop && result != LuaUtils.Function_StopHScript && result != LuaUtils.Function_StopAll) result = callOnHScript('goodNoteHitPre', [note]);
+		var result:Dynamic = null;
+		notesInHitPre.set(note, true);
+		try {
+			result = callOnLuas('goodNoteHitPre', [noteIndex, leData, leType, isSus]);
+			if(result != LuaUtils.Function_Stop && result != LuaUtils.Function_StopHScript && result != LuaUtils.Function_StopAll) result = callOnHScript('goodNoteHitPre', [note]);
+			if(result != LuaUtils.Function_Stop && backend.codename.CodenameRuntime.hit(this,note)) note.noAnimation=true;
+		} catch (e:Dynamic) {
+			notesInHitPre.remove(note);
+			throw e;
+		}
+		notesInHitPre.remove(note);
 		if (profileHit)
 		{
 			var now:Float = Timer.stamp();
@@ -6422,8 +6433,6 @@ class PlayState extends MusicBeatState
 		}
 
 		if(result == LuaUtils.Function_Stop) return;
-		if(backend.codename.CodenameRuntime.hit(this,note)) note.noAnimation=true;
-
 		note.wasGoodHit = true;
 
 		// Play hitsound if enabled (Notes mode) - only for normal notes, not sustains
