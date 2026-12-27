@@ -17,6 +17,8 @@ CASES={
  'integer-vector':HEADER+'uniform ivec2 dims; void main(){vec2 uv=coord/dims;float r=mod(coord.x,dims.x);gl_FragColor=vec4(uv,r,1.0);}',
  'integer-swizzle':HEADER+'uniform ivec2 dims; void main(){vec2 uv=coord/dims.xy;float r=coord.x/dims.y;int index=dims.x-1;gl_FragColor=vec4(uv,r+float(index),1.0);}',
  'desktop-interface':'#version 130\nin vec2 uv;\nout vec4 resultColor;\nuniform sampler2D bitmap;\nvoid main(){resultColor=texture(bitmap,uv);}',
+ 'desktop-core':'#version 330 core\nin vec2 uv;\nlayout(location=0) out vec4 resultColor;\nuniform sampler2D bitmap;\nvoid main(){resultColor=texture(bitmap,uv);}',
+ 'derivatives-explicit':'#version 100\n#extension GL_OES_standard_derivatives : enable\nvarying vec2 uv;\nvoid main(){gl_FragColor=vec4(fwidth(uv),0.0,1.0);}',
  'desktop-parameters':'void f(in vec2 uv, out vec4 result){result=vec4(uv,0.0,1.0);}\nvoid main(){f(vec2(0.0),gl_FragColor);}',
  'comment-precision':'// precision highp float;\nvoid main(){gl_FragColor=vec4(1.0);}',
  'derivatives':'#version 100\nvarying vec2 uv;\nvoid main(){gl_FragColor=vec4(fwidth(uv),0.0,1.0);}',
@@ -50,6 +52,10 @@ def main():
   desktop=(out/'desktop-interface.frag').read_text()
   assert 'varying vec2 uv;' in desktop and 'gl_FragColor=texture2D(bitmap,uv)' in desktop
   assert 'in vec2 uv, out vec4 result' in (out/'desktop-parameters.frag').read_text()
+  core=(out/'desktop-core.frag').read_text()
+  assert 'varying vec2 uv;' in core and 'gl_FragColor=texture2D(bitmap,uv)' in core and 'layout(' not in core and '#version 330' not in core
+  explicit=(out/'derivatives-explicit.frag').read_text()
+  assert explicit.count('#extension')==1 and explicit.index('#extension')<explicit.index('precision highp')
   derivative=(out/'derivatives.frag').read_text()
   assert derivative.startswith('#version 100') and derivative.index('#extension')<derivative.index('precision highp')
   assert 'texture2D(bitmap,coord)' in (out/'texture-2d.frag').read_text()

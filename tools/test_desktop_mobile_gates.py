@@ -91,7 +91,7 @@ class CoolUtil {public static function colorFromString(s:String):Int return 0;}
 class Language {public static function getPhrase(key:String,text:String,?args:Array<Dynamic>):String return text;}
 class FlxDestroyUtil {public static function destroy<T>(value:T):T return null;}
 ''',
-    'flixel/input/keyboard/FlxKey.hx': 'package flixel.input.keyboard;typedef FlxKey=Int;',
+    'flixel/input/keyboard/FlxKey.hx': 'package flixel.input.keyboard;enum abstract FlxKey(Int) from Int to Int { var SPACE = 32; var SHIFT = 16; }',
     'flixel/input/gamepad/FlxGamepadInputID.hx': 'package flixel.input.gamepad;typedef FlxGamepadInputID=Int;',
     'flixel/input/gamepad/FlxGamepadButton.hx': 'package flixel.input.gamepad;class FlxGamepadButton {}',
     'flixel/input/gamepad/mappings/FlxGamepadMapping.hx': 'package flixel.input.gamepad.mappings;class FlxGamepadMapping {}',

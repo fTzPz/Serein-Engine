@@ -182,7 +182,7 @@ class CodenameScript
   case 'noteMiss','noteMissPress':'onPlayerMiss';case 'onSpawnNote':'onNoteCreation';default:name;
  };
 
- public static final diagnostics = new serein.scripting.ScriptDiagnostics();
+ public static final diagnostics = serein.scripting.ScriptDiagnostics.session;
 
  public function callNative(name:String,?args:Array<Dynamic>):CodenameCall
  {

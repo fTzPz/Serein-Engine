@@ -191,10 +191,10 @@ class MusicPlayerPsych extends FlxGroup
 
 		if (playing)
 		{
-			for (track in backend.SongAudioPlayback.unique(FreeplayState_Psych.vocalTracks()))
-				track.volume = track.length > FlxG.sound.music.time ? 0.8 : 0;
-			if (backend.SongAudioPlayback.needsSync(FreeplayState_Psych.vocalTracks(), FlxG.sound.music.time, 25))
-				backend.SongAudioPlayback.sync(FreeplayState_Psych.vocalTracks(), FlxG.sound.music.time, true, playbackRate);
+			// Preserve per-stem gains, including muted vocals, across seek and replay.
+			var tracks = FreeplayState_Psych.vocalTracks();
+			if (backend.SongAudioPlayback.needsSync(tracks, FlxG.sound.music.time, 25))
+				backend.SongAudioPlayback.sync(tracks, FlxG.sound.music.time, true, playbackRate);
 		}
 
 		positionSong();

@@ -6,6 +6,49 @@ ROOT=Path(__file__).resolve().parents[1]
 LIBS=ROOT/'.haxelib'
 LOCK=json.loads((ROOT/'tools/dependency-lock.json').read_text())
 
+def restore_lime_native(target, cache=None, spec=None):
+    """Use only the hashed ndll payload. Leave the fork's Gradle templates untouched."""
+    spec = LOCK['lime'] if spec is None else spec
+    target = Path(target).resolve()
+    if not (target / 'haxelib.json').is_file():
+        raise ValueError('Missing Lime source tree: '+str(target))
+    with tempfile.TemporaryDirectory(prefix='serein-lime-') as tmp:
+        package = Path(cache) if cache else Path(tmp)/'lime.zip'
+        def verified(path):
+            if not path.is_file():
+                return False
+            digest = hashlib.sha256()
+            with path.open('rb') as stream:
+                for chunk in iter(lambda: stream.read(1024*1024), b''):
+                    digest.update(chunk)
+            return digest.hexdigest() == spec['native_sha256']
+
+        if not verified(package):
+            partial = Path(tmp)/'download.zip'
+            urllib.request.urlretrieve(spec['native_url'],partial)
+            if not verified(partial):
+                raise RuntimeError('Lime archive checksum mismatch')
+            package.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(partial,package)
+        found = 0
+        with zipfile.ZipFile(package) as archive:
+            for entry in archive.infolist():
+                relative = entry.filename.removeprefix('lime-haxelib/')
+                if not relative.startswith('ndll/') or entry.is_dir():
+                    continue
+                out = (target / relative).resolve()
+                if ('..' in Path(relative).parts or '\\' in relative or ':' in relative
+                        or not out.is_relative_to(target / 'ndll')):
+                    raise RuntimeError('Unsafe Lime archive entry: ' + entry.filename)
+                out.parent.mkdir(parents=True,exist_ok=True)
+                with archive.open(entry) as src, out.open('wb') as dst:
+                    shutil.copyfileobj(src,dst)
+                found += 1
+        if not found:
+            raise RuntimeError('Empty Lime native library payload')
+        return found
+
+
 def install(name):
     spec=LOCK[name];base=LIBS/name.replace('.',',');target=base/'pinned'
     config=target/spec['source_subdir']/'haxelib.json'
@@ -38,28 +81,21 @@ def install(name):
         subprocess.run(['git','submodule','update','--init','--depth','1','project/rapidjson'],cwd=target,check=True)
     (base/'.dev').write_text(str(config.parent.resolve()))
     if name=='lime' and not (target/'ndll/Linux64/lime.ndll').is_file():
-        with tempfile.TemporaryDirectory(prefix='jslice-lime-') as tmp:
-            package=Path(tmp)/'lime.zip'
-            urllib.request.urlretrieve(spec['native_url'],package)
-            if hashlib.sha256(package.read_bytes()).hexdigest()!=spec['native_sha256']:
-                raise RuntimeError('Lime archive checksum mismatch')
-            with zipfile.ZipFile(package) as archive:
-                for entry in archive.namelist():
-                    relative=entry.removeprefix('lime-haxelib/')
-                    # Preserve this fork's pinned Android/Kotlin templates. The stock
-                    # binary distribution supplies native libraries only.
-                    if not relative.startswith('ndll/') or entry.endswith('/'):continue
-                    if '..' in Path(relative).parts or Path(relative).is_absolute():
-                        raise RuntimeError('Unsafe Lime archive entry: '+entry)
-                    out=target/relative;out.parent.mkdir(parents=True,exist_ok=True)
-                    with archive.open(entry) as src,out.open('wb') as dst:shutil.copyfileobj(src,dst)
+        restore_lime_native(target)
     return name+': '+spec['version']+' / '+spec['commit']
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('libraries',nargs='*',help='Optional names from dependency-lock.json; default restores all')
     parser.add_argument('--workers',type=int,default=4)
+    parser.add_argument('--lime-native', type=Path, help='Restore native libraries to an existing pinned Lime checkout only')
+    parser.add_argument('--archive-cache',type=Path, help='Local cache path of the verified Lime ZIP')
     args=parser.parse_args()
+    if args.lime_native is not None:
+        if args.libraries:
+            parser.error('--lime-native cannot be combined with a library list')
+        print('Verified Lime native files:',restore_lime_native(args.lime_native,args.archive_cache))
+        raise SystemExit(0)
     names=args.libraries or list(LOCK)
     unknown=set(names)-set(LOCK)
     if unknown:parser.error('Unknown dependencies: '+', '.join(sorted(unknown)))

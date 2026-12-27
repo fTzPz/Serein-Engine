@@ -64,21 +64,33 @@ class EditorFilePicker extends FlxBasic
 	inline function current(id:String):Bool return !disposed && busy && request == id;
 
 	public function openAudio(onSelect:EditorPickedFile->Void, ?onCancel:Void->Void, ?onError:String->Void):Bool
-		return open(false, onSelect, onCancel, onError);
+		return open("audio", onSelect, onCancel, onError);
 
 	public function openJson(onSelect:EditorPickedFile->Void, ?onCancel:Void->Void, ?onError:String->Void):Bool
-		return open(true, onSelect, onCancel, onError);
+		return open("json", onSelect, onCancel, onError);
 
-	function open(json:Bool, onSelect:EditorPickedFile->Void, onCancel:Void->Void, onError:String->Void):Bool
+	public function openImage(onSelect:EditorPickedFile->Void, ?onCancel:Void->Void, ?onError:String->Void):Bool
+		return open("png", onSelect, onCancel, onError);
+
+	public function openAtlas(onSelect:EditorPickedFile->Void, ?onCancel:Void->Void, ?onError:String->Void):Bool
+		return open("atlas", onSelect, onCancel, onError);
+
+	function open(kind:String, onSelect:EditorPickedFile->Void, onCancel:Void->Void, onError:String->Void):Bool
 	{
 		if (!begin(onCancel, onError)) return false;
 		selected = onSelect;
-		limit = (json ? 64 : 256) * 1024 * 1024;
+		limit = (kind == 'audio' ? 256 : kind == 'atlas' ? 16 : 64) * 1024 * 1024;
 		var id = request;
 		try
 		{
 			#if android
-			JNI.createStaticMethod(BRIDGE, json ? 'openJsonFile' : 'openAudioFile', '(Ljava/lang/String;)V')(id);
+			var method = switch (kind) {
+				case 'audio': 'openAudioFile';
+				case 'png': 'openPngFile';
+				case 'atlas': 'openAtlasFile';
+				default: 'openJsonFile';
+			};
+			JNI.createStaticMethod(BRIDGE, method, '(Ljava/lang/String;)V')(id);
 			#else
 			dialog = new FileDialog();
 			dialog.onSelect.add(function(path:String)
@@ -86,7 +98,13 @@ class EditorFilePicker extends FlxBasic
 				if (current(id)) readSelection(path, Path.withoutDirectory(path), false);
 			});
 			dialog.onCancel.add(function() { if (current(id)) finishCancel(); });
-			if (!dialog.browse(FileDialogType.OPEN, json ? '*.json' : '*.ogg', null, json ? 'Open chart JSON' : 'Choose OGG audio'))
+			var filter = switch(kind) {
+				case 'audio': '*.ogg';
+				case 'png': '*.png';
+				case 'atlas': '*.xml;*.json;*.txt';
+				default: '*.json';
+			};
+			if (!dialog.browse(FileDialogType.OPEN, filter, null, 'Choose ' + kind + ' file'))
 				if (current(id)) finishError('File selection is unavailable on this platform.');
 			#end
 		}

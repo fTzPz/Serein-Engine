@@ -24,7 +24,10 @@ class SongGeneratorJob {
 
     public function new(config:GeneratorConfig, paths:Map<String,String>) {
         Thread.create(function() {
+            var buffer:AudioBuffer = null;
+            var tempoMessage:String = null;
             try {
+                ChartGenerator.validate(config);
                 var keys=['inst'];
                 for(role in ['shared','player','opponent','gf'])if(paths.exists(role))keys.push(role);
                 var tracks:Array<GeneratorTrack>=[];
@@ -35,7 +38,7 @@ class SongGeneratorJob {
                     publish(index/keys.length*0.9,'Decoding '+role+'...');
                     var bytes=readBytes(paths.get(role));
                     OggVorbisInfo.inspect(bytes);
-                    var buffer=AudioBuffer.fromBytes(bytes);
+                    buffer=AudioBuffer.fromBytes(bytes);
                     bytes=null;
                     if(buffer==null || buffer.data==null || buffer.data.length==0)throw 'Could not decode '+role+' as Ogg Vorbis.';
                     if(buffer.sampleRate<=0 || buffer.channels<=0 || buffer.bitsPerSample<=0)throw 'The decoder returned invalid audio metadata.';
@@ -43,7 +46,12 @@ class SongGeneratorJob {
                     if(role!='inst' || config.autoBpm==true) {
                         var features=AudioAnalysis.fromPcm(buffer.data.toBytes(),buffer.sampleRate,buffer.channels,buffer.bitsPerSample,
                             cancelled,function(p)publish((index+p)/keys.length*0.9,'Analyzing '+role+'...'));
-                        if(role=='inst') config.bpm=ChartGenerator.estimateTempo(features,config.bpm);
+                        if(role=='inst') {
+                            var report = ChartGenerator.tempoReport(features,config.bpm);
+                            config.bpm = report.bpm;
+                            tempoMessage = report.detected ? 'Estimated '+report.bpm+' BPM. Check the grid.'
+                                : 'No stable tempo. Kept '+report.bpm+' BPM.';
+                        }
                         else tracks.push({role:role,features:features});
                     }
                     buffer.data=null;buffer.dispose();buffer=null;
@@ -53,12 +61,13 @@ class SongGeneratorJob {
                 }
                 publish(0.94,'Placing notes on the beat grid...');
                 var result=ChartGenerator.generate(config,tracks,duration,cancelled);
-                if(config.autoBpm==true) result.warnings.unshift('Estimated BPM: '+config.bpm+'; verify timing manually.');
+                if(tempoMessage!=null) result.warnings.unshift(tempoMessage);
                 mutex.acquire();
                 if(stopped)state={progress:0,message:'Cancelled.',done:true,error:'Generation cancelled.',result:null};
                 else state={progress:1,message:'Chart generated.',done:true,error:null,result:result};
                 mutex.release();
             } catch(e:Dynamic) {
+                if (buffer != null) try buffer.dispose() catch (_:Dynamic) {}
                 mutex.acquire();state={progress:0,message:'Generation stopped.',done:true,error:Std.string(e),result:null};mutex.release();
             }
         });

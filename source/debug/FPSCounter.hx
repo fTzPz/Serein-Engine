@@ -279,7 +279,7 @@ class FPSCounter extends Sprite
 
 		if (debugLevel >= 3)
 		{
-			var memoryDebug:String = '1% Low: ' + lowFPS + ' FPS\nStutters: ' + stats.stutters + '\nGC Heap: ' + currentMemoryStr + '\nPeak: ' + peakMemoryStr;
+			var memoryDebug:String = '1% Low: ' + lowFPS + ' FPS\nWorst: ' + formatFloat(stats.maxMs(), 1) + ' ms\nStutters: ' + stats.stutters + '\nGC Heap: ' + currentMemoryStr + '\nPeak: ' + peakMemoryStr;
 			if (backend.MemoryUtil.supportsTaskMem())
 				memoryDebug += '\nTask Memory: ' + flixel.util.FlxStringUtil.formatBytes(taskMemory);
 			setBox(index++, memoryDebug, true);
@@ -309,6 +309,11 @@ class FPSCounter extends Sprite
 				scriptDebug += ' (Failed: ' + totalFailed + ')';
 			if (totalScripts > 0)
 				scriptDebug += '\nLua: ' + luaScriptsLoaded + ' | HScript: ' + hscriptsLoaded;
+			var play = states.PlayState.instance;
+			if (play != null) {
+				scriptDebug += '\n' + serein.scripting.ScriptDiagnostics.session.summary();
+				scriptDebug += '\n' + play.inputSummary();
+			}
 			setBox(index++, scriptDebug, true);
 
 			var healthPercent = Math.floor((playerHealth / 2) * 100);

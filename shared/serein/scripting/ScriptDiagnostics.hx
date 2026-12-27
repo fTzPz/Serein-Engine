@@ -26,6 +26,11 @@ typedef ScriptTimingSnapshot = {
 
 /** Shared diagnostics; adapters must explicitly report errors and timings. */
 class ScriptDiagnostics {
+    // A single, song-scoped ranking, even when a mod combines interpreters.
+    public static final session = new ScriptDiagnostics();
+    var keyCache:Map<String, Map<String, Map<String, ScriptTiming>>> = [];
+    var count:Int = 0;
+    public var overflow(default, null):Bool = false;
     public var profiling:Bool = false;
     public var errors(default, null):Array<ScriptDiagnostic> = [];
     public var timings(default, null):Map<String, ScriptTiming> = [];
@@ -42,14 +47,20 @@ class ScriptDiagnostics {
         if (start < 0 || !profiling) return;
         var ms = (haxe.Timer.stamp() - start) * 1000;
         if (!Math.isFinite(ms) || ms < 0) return;
-        var key = haxe.Json.stringify([runtime,file,callback]);
-        var entry = timings.get(key);
+        // The steady state needs three lookups, no JSON encoding and no enumeration.
+        if (file == null) file = '<script>';
+        if (callback == null) callback = '<anonymous>';
+        var files = keyCache.get(runtime);
+        var functions = files == null ? null : files.get(file);
+        var entry = functions == null ? null : functions.get(callback);
         if (entry == null) {
-            var count = 0;
-            for (_ in timings.keys()) count++;
-            if (count >= 2048) return;
+            if (count >= 2048) { overflow = true; return; }
+            if (files == null) { files = new Map(); keyCache.set(runtime, files); }
+            if (functions == null) { functions = new Map(); files.set(file, functions); }
             entry = {calls:0,totalMs:0,maxMs:0};
-            timings.set(key,entry);
+            functions.set(callback, entry);
+            timings.set(haxe.Json.stringify([runtime,file,callback]), entry);
+            count++;
         }
         entry.calls++;
         entry.totalMs += ms;
@@ -59,23 +70,39 @@ class ScriptDiagnostics {
     /** Snapshot for a throttled debug UI; never call from each script callback. */
     public function hottest(?limit:Int = 10):Array<ScriptTimingSnapshot> {
         var rows:Array<ScriptTimingSnapshot> = [];
-        for (key => entry in timings) {
-            var parts:Array<String>;
-            try { parts = haxe.Json.parse(key); } catch (e:Dynamic) { continue; }
-            if (parts == null || parts.length != 3 || entry.calls <= 0) continue;
-            rows.push({runtime:parts[0],file:parts[1],callback:parts[2],
+        for (runtime => files in keyCache) for (file => functions in files) for (callback => entry in functions) {
+            if (entry.calls <= 0) continue;
+            rows.push({runtime:runtime,file:file,callback:callback,
                 calls:entry.calls,totalMs:entry.totalMs,
                 averageMs:entry.totalMs / entry.calls,maxMs:entry.maxMs});
         }
         rows.sort(function(a,b) {
             if (a.totalMs != b.totalMs) return a.totalMs > b.totalMs ? -1 : 1;
-            return Reflect.compare(a.file + ":" + a.callback, b.file + ":" + b.callback);
+            if (a.file != b.file) return Reflect.compare(a.file,b.file);
+            if (a.callback != b.callback) return Reflect.compare(a.callback,b.callback);
+            return Reflect.compare(a.runtime,b.runtime);
         });
         return rows.slice(0, Std.int(Math.max(0, Math.min(limit, rows.length))));
+    }
+
+    /** Called only by the throttled Extended Debug view. */
+    public function summary():String {
+        var text = 'Callback errors: ' + errors.length + (overflow ? ' (timing table full)' : '');
+        for (row in hottest(2)) {
+            var name = haxe.io.Path.withoutDirectory(StringTools.replace(row.file, '\\', '/'));
+            if (name.length > 22) name = '...' + name.substr(-19);
+            text += '\n' + row.runtime + ' ' + name + ' ' + row.callback.substr(0, 25)
+                + '\n' + row.calls + ' calls, avg ' + Math.round(row.averageMs * 100) / 100
+                + ' ms, max ' + Math.round(row.maxMs * 100) / 100 + ' ms';
+        }
+        return text;
     }
 
     public function clear():Void {
         errors.resize(0);
         timings.clear();
+        keyCache.clear();
+        count = 0;
+        overflow = false;
     }
 }

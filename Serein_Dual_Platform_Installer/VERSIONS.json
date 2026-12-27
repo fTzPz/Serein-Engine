@@ -1,5 +1,5 @@
 {
-  "project": "Serein Engine 1.0.6 Windows + Android build toolkit",
+  "project": "Serein Engine 2.0.4 Windows + Android build toolkit",
   "haxe": "4.3.7",
   "lime": "8.1.2",
   "openfl": "9.5.2",
@@ -14,5 +14,5 @@
   "built_windows_exe_included": false,
   "built_android_apk_included": false,
   "requires_windows_host": true,
-  "gradle": "7.6.4"
+  "gradle": "8.11.1"
 }

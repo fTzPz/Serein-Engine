@@ -35,7 +35,7 @@ class MobileSettingsSubState extends BaseOptionsMenu
 		addOption(option);
 		#end
 
-		option = new Option('Extra Controls', 'Select how many extra buttons you prefer to have?\nThey can be used for mechanics with LUA or HScript.',
+		option = new Option('Extra Controls', 'One button adds Dodge (Space). Two add Dodge and Attack (Shift).\nChange their keys below for mods that use other bindings.',
 			'extraButtons', STRING, exControlTypes);
 		addOption(option);
 
@@ -128,7 +128,7 @@ class MobileSettingsSubState extends BaseOptionsMenu
 		addOption(option);
 		#end
 
-        for(entry in [['Extra Action 1 Key','mobileExtra1Key'],['Extra Action 2 Key','mobileExtra2Key']])
+        for(entry in [['Dodge / Space Key','mobileExtra1Key'],['Attack Key','mobileExtra2Key']])
             addOption(new Option(entry[0],'Keyboard key sent to the engine and mod scripts while this button is held.',entry[1],STRING,['X','Y','SPACE','SHIFT','Q','E','F','R','Z','C','ENTER','ESCAPE']));
         super();
 	}

@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HARNESS = r'''
 import mobile.input.LaneTouchTracker;
 import mobile.input.QuickTapQueue;
+import mobile.input.ExtraActionBuffer;
 class LaneTouchTests {
  static var checks=0;
  static function eq(a:Int,b:Int,label:String):Void {
@@ -59,6 +60,22 @@ class LaneTouchTests {
   q.flush(5.01,record);
   eq(q.droppedOverflow,1,"overflow accounted");
   eq(hits.length,66,"bounded batch, no ghost hits");
+  var extras = new ExtraActionBuffer();
+  for(id in 0...3) { extras.queue.begin(id,0,10 + id * 0.01); extras.queue.end(id); }
+  extras.sample(2,10.05);
+  eq(extras.dodge,3,"all three short dodges");
+  eq(extras.attack,1,"attack held alongside dodges");
+  eq(extras.pressed,3,"both action edges");
+  extras.sample(2,10.06);
+  eq(extras.released,1,"only the dodge released");
+  eq(extras.pressed,0,"held attack does not retrigger");
+  extras.sample(0,10.07);
+  eq(extras.released,2,"last attack released");
+  extras.queue.begin(9,1,11); extras.queue.end(9);
+  extras.clear(); extras.sample(0,11.01);
+  eq(extras.down,0,"pause clears pending action");
+  extras.queue.begin(8,0,12); extras.queue.end(8); extras.sample(0,12.2);
+  eq(extras.pressed,0,"expired action dropped");
   Sys.println("PASS: "+checks+" pointer tracker and short tap checks");
  }
 }
@@ -69,5 +86,6 @@ with tempfile.TemporaryDirectory(prefix="serein-touch-") as d:
     package.mkdir(parents=True)
     shutil.copy2(ROOT/"source/mobile/input/LaneTouchTracker.hx",package)
     shutil.copy2(ROOT/"source/mobile/input/QuickTapQueue.hx",package)
+    shutil.copy2(ROOT/"source/mobile/input/ExtraActionBuffer.hx",package)
     (p/"LaneTouchTests.hx").write_text(HARNESS)
     subprocess.run(["haxe","-cp",str(p),"-main","LaneTouchTests","--interp"],check=True)

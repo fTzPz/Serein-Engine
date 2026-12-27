@@ -66,6 +66,8 @@ public class ChartFileActivity extends Activity {
     public static void saveZip(String path) { start("save", path, "Serein-converted.zip", "application/zip", null); }
     public static void openAudio() { start("audio", null, null, null, null); }
     public static void openAudioFile(String token) { start("audio", null, null, null, token); }
+    public static void openPngFile(String token) { start("png", null, null, null, token); }
+    public static void openAtlasFile(String token) { start("atlas", null, null, null, token); }
     public static void openJsonFile(String token) { start("json-file", null, null, null, token); }
     public static void saveFile(String path, String name, String mime, String token) { start("save", path, name, mime, token); }
     public static void saveJson(String path, String name, String token) { start("save", path, name, "application/json", token); }
@@ -128,6 +130,8 @@ public class ChartFileActivity extends Activity {
             picker.addCategory(Intent.CATEGORY_OPENABLE);
             String mime = getIntent().getStringExtra("mime");
             picker.setType(save ? (mime == null ? "application/octet-stream" : mime) : "*/*");
+            if ("png".equals(mode)) picker.setType("image/png");
+            // Atlas metadata may be XML, JSON or plain text with a generic provider MIME type.
             if ("audio".equals(mode)) picker.putExtra(Intent.EXTRA_MIME_TYPES,
                 new String[]{"audio/*", "application/ogg", "application/octet-stream"});
             if (save) {
@@ -177,9 +181,12 @@ public class ChartFileActivity extends Activity {
                         copy(input, output, 0);
                     }
                     complete(token, result("saved", true).put("path", uri.toString()));
-                } else if ("zip".equals(mode) || "audio".equals(mode) || "json-file".equals(mode)) {
-                    String extension = "zip".equals(mode) ? ".zip" : "audio".equals(mode) ? ".ogg" : ".json";
-                    long limit = "zip".equals(mode) ? 1536L * 1024 * 1024 : "audio".equals(mode) ? 256L * 1024 * 1024 : 64L * 1024 * 1024;
+                } else if ("zip".equals(mode) || "audio".equals(mode) || "json-file".equals(mode)
+                        || "png".equals(mode) || "atlas".equals(mode)) {
+                    String extension = "zip".equals(mode) ? ".zip" : "audio".equals(mode) ? ".ogg"
+                        : "png".equals(mode) ? ".png" : "atlas".equals(mode) ? ".atlas" : ".json";
+                    long limit = "zip".equals(mode) ? 1536L * 1024 * 1024 : "audio".equals(mode) ? 256L * 1024 * 1024
+                        : "atlas".equals(mode) ? 16L * 1024 * 1024 : 64L * 1024 * 1024;
                     File file = File.createTempFile("serein-picked-", extension, getCacheDir());
                     try (InputStream input = getContentResolver().openInputStream(uri); OutputStream output = new FileOutputStream(file)) {
                         copy(input, output, limit);

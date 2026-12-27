@@ -28,7 +28,7 @@ class MobileControls
  static var mapping:Map<String,MobileInputID>=[
   'ui_left'=>LEFT,'ui_down'=>DOWN,'ui_up'=>UP,'ui_right'=>RIGHT,
   'note_left'=>NOTE_LEFT,'note_down'=>NOTE_DOWN,'note_up'=>NOTE_UP,'note_right'=>NOTE_RIGHT,
-  'accept'=>A,'back'=>B,'pause'=>P,'character_select'=>C,'import_mod'=>I,'refresh_mods'=>R,'codename_settings'=>S,'dodge'=>EXTRA_1,'attack'=>EXTRA_2
+  'accept'=>A,'back'=>B,'pause'=>P,'character_select'=>C,'import_mod'=>I,'refresh_mods'=>R,'codename_settings'=>S
  ];
  public static function install():Void
  {
@@ -36,9 +36,16 @@ class MobileControls
   FlxG.inputs.add(new MobileFrameInput());
   FlxG.signals.postUpdate.add(refresh);
  }
- public static function advance():Void {frame=-1;refresh();}
+ static var sampling = false;
+ public static function advance():Void {
+  frame=-1;
+  sampling=true;
+  refresh();
+  sampling=false;
+ }
  public static function releaseKeys():Void
  {
+  if (PlayState.instance != null) PlayState.instance.extraInput.clear();
   keyboard.releaseAll(sendKey);
  }
  static function sendKey(key:Int,down:Bool):Void
@@ -111,6 +118,19 @@ class MobileControls
  public static function check(key:String,state:ButtonsStates):Bool
  {
   refresh();
+  if (gameplay && PlayState.instance != null) {
+   var bit = switch(key) {case 'space', 'dodge': 1; case 'attack': 2; default: 0;};
+   if (bit != 0) {
+    var extra = PlayState.instance.extraInput;
+    return switch(state) {
+     case JUST_PRESSED: (extra.pressed & bit) != 0;
+     case JUST_RELEASED: (extra.released & bit) != 0;
+     case PRESSED: (extra.down & bit) != 0;
+     case RELEASED: (extra.down & bit) == 0;
+     default: false;
+    }
+   }
+  }
   return manager!=null && mapping.exists(key) && manager.checkStatus(mapping.get(key),state);
  }
  static function currentLeaf():flixel.FlxState
@@ -123,7 +143,7 @@ class MobileControls
  {
   if(FlxG.state==null) return;
   var current=currentLeaf();
-  var play=Std.isOfType(FlxG.state,PlayState) && current==FlxG.state && !PlayState.instance.inCutscene;
+  var play=Std.isOfType(FlxG.state,PlayState) && current==FlxG.state && PlayState.instance != null && !PlayState.instance.inCutscene && !PlayState.instance.paused;
   syncNativeVisibility(play);
   if(screen!=FlxG.state || leaf!=current || gameplay!=play || menuPad!=Reflect.field(current,'touchPad')) rebuild(current,play);
   if(frame==FlxG.game.ticks) return;
@@ -145,11 +165,18 @@ class MobileControls
    var desired:Map<Int,Bool>=[];
    extraKey(X,ClientPrefs.data.mobileXKey,desired);extraKey(Y,ClientPrefs.data.mobileYKey,desired);
    if(gameplay) {
-    var nc=PlayState.instance.mobileControls;
-    if(nc!=null && nc.instance!=null) {
-     VirtualKeyboard.combine(desired,flixel.input.keyboard.FlxKey.fromString(ClientPrefs.data.mobileExtra1Key),nc.instance.buttonPressed(EXTRA_1));
-     VirtualKeyboard.combine(desired,flixel.input.keyboard.FlxKey.fromString(ClientPrefs.data.mobileExtra2Key),nc.instance.buttonPressed(EXTRA_2));
-    }
+    var playState = PlayState.instance;
+    var nc = playState.mobileControls;
+    var input = playState.extraInput;
+    if (nc != null && nc.instance != null && nc.instance.visible && nc.instance.active) {
+     if (sampling) {
+      var mask = Std.isOfType(nc,Hitbox) ? (cast nc:Hitbox).heldExtras()
+       : ((nc.instance.buttonPressed(EXTRA_1) ? 1 : 0) | (nc.instance.buttonPressed(EXTRA_2) ? 2 : 0));
+      input.sample(mask,haxe.Timer.stamp());
+     }
+     VirtualKeyboard.combine(desired,flixel.input.keyboard.FlxKey.fromString(ClientPrefs.data.mobileExtra1Key),(input.down & 1) != 0);
+     VirtualKeyboard.combine(desired,flixel.input.keyboard.FlxKey.fromString(ClientPrefs.data.mobileExtra2Key),(input.down & 2) != 0);
+    } else input.clear();
    }
    keyboard.sync(desired,sendKey);
   }

@@ -1824,12 +1824,13 @@ class FunkinLua {
 	//main
 	public var lastCalledFunction:String = '';
 	public static var lastCalledScript:FunkinLua = null;
-	public static final scriptDiagnostics = new serein.scripting.ScriptDiagnostics();
+	public static final scriptDiagnostics = serein.scripting.ScriptDiagnostics.session;
 	public function call(func:String, args:Array<Dynamic>):Dynamic {
 		if(closed) return LuaUtils.Function_Continue;
 
 		lastCalledFunction = func;
 		lastCalledScript = this;
+		var started:Float = -1;
 		try {
 			if(lua == null) return LuaUtils.Function_Continue;
 
@@ -1845,7 +1846,10 @@ class FunkinLua {
 			}
 
 			for (arg in args) Convert.toLua(lua, arg);
+			started = scriptDiagnostics.begin();
 			var status:Int = Lua.pcall(lua, args.length, 1, 0);
+			scriptDiagnostics.finish('lua', scriptName, func, started);
+			started = -1;
 
 			// Checks if it's not successful, then show a error.
 			if (status != Lua.LUA_OK) {
@@ -1870,6 +1874,7 @@ class FunkinLua {
 			return result;
 		}
 		catch (e:Dynamic) {
+			scriptDiagnostics.finish('lua', scriptName, func, started);
 			scriptDiagnostics.report('lua', scriptName, func, e);
 			trace(e);
 		}

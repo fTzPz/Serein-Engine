@@ -50,7 +50,15 @@ class SScript24Adapter extends HScript
     override public function call(name:String, ?args:Array<Dynamic>):IrisCall
     {
         if (modern == null || name == null || !modern.exists(name) || failed.exists(name)) return null;
-        var result = modern.call(name, args == null ? [] : args);
+        var started = HScript.scriptDiagnostics.begin();
+        var result = try modern.call(name, args == null ? [] : args) catch (error:Dynamic) {
+            HScript.scriptDiagnostics.finish('sscript24', filePath, name, started);
+            failed.set(name, true);
+            HScript.scriptDiagnostics.report('sscript24', filePath, name, error);
+            trace('[sscript24] ' + filePath + ' / ' + name + ': ' + Std.string(error));
+            return null;
+        }
+        HScript.scriptDiagnostics.finish('sscript24', filePath, name, started);
         if (!result.succeeded)
         {
             failed.set(name, true);

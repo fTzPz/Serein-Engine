@@ -889,7 +889,7 @@ class HScript extends Iris
 	}
 	#end
 
-	public static final scriptDiagnostics = new serein.scripting.ScriptDiagnostics();
+	public static final scriptDiagnostics = serein.scripting.ScriptDiagnostics.session;
 	override function call(funcToRun:String, ?args:Array<Dynamic>):IrisCall {
 		if (funcToRun == null || interp == null) return null;
 
@@ -898,12 +898,15 @@ class HScript extends Iris
 			return null;
 		}
 
+		var started = scriptDiagnostics.begin();
 		try {
 			var func:Dynamic = interp.variables.get(funcToRun); // function signature
 			final ret = Reflect.callMethod(null, func, args ?? []);
+			scriptDiagnostics.finish('iris', origin, funcToRun, started);
 			return {funName: funcToRun, signature: func, returnValue: ret};
 		}
 		catch(e:IrisError) {
+			scriptDiagnostics.finish('iris', origin, funcToRun, started);
 			scriptDiagnostics.report('iris', origin, funcToRun, e);
 			if (interp == null) return null;
 			var pos:HScriptInfos = cast this.interp.posInfos();
@@ -918,6 +921,7 @@ class HScript extends Iris
 			Iris.error(Printer.errorToString(e, false), pos);
 		}
 		catch (e:ValueException) {
+			scriptDiagnostics.finish('iris', origin, funcToRun, started);
 			scriptDiagnostics.report('iris', origin, funcToRun, e);
 			if (interp == null) return null;
 			var pos:HScriptInfos = cast this.interp.posInfos();
@@ -932,6 +936,7 @@ class HScript extends Iris
 			Iris.error('$e', pos);
 		}
 		catch(e:Dynamic) {
+			scriptDiagnostics.finish('iris', origin, funcToRun, started);
 			scriptDiagnostics.report('iris', origin, funcToRun, e);
 			if (interp == null) return null;
 			var pos:HScriptInfos = cast this.interp.posInfos();

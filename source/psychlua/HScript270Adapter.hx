@@ -52,11 +52,16 @@ class HScript270Adapter extends HScript
         if (modernInterp == null || name == null || failed.exists(name)) return null;
         var method:Dynamic = modernInterp.variables.get(name);
         if (method == null || !Reflect.isFunction(method)) return null;
-        try return {funName:name, signature:method,
-                    returnValue:Reflect.callMethod(null, method, args == null ? [] : args)};
+        var started = HScript.scriptDiagnostics.begin();
+        try {
+            var value = Reflect.callMethod(null, method, args == null ? [] : args);
+            HScript.scriptDiagnostics.finish('hscript270', filePath, name, started);
+            return {funName:name, signature:method, returnValue:value};
+        }
         catch (error:Dynamic)
         {
             failed.set(name, true);
+            HScript.scriptDiagnostics.finish('hscript270', filePath, name, started);
             HScript.scriptDiagnostics.report('hscript270', filePath, name, error);
             trace('[hscript270] ' + filePath + ' / ' + name + ': ' + Std.string(error));
             return null;

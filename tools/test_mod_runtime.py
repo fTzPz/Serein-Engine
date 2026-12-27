@@ -138,6 +138,7 @@ class GameOverSubstate extends Scene { public static var instance:GameOverSubsta
 "psychlua/HScript.hx": """package psychlua;
 import crowplexus.iris.Iris;import crowplexus.iris.IrisConfig;
 class HScript extends Iris {
+ public static final scriptDiagnostics = new serein.scripting.ScriptDiagnostics();
  public var filePath:String;public var origin:String;public var returnValue:Dynamic;
  public var variables(get,never):Map<String,Dynamic>;function get_variables():Map<String,Dynamic> return interp.variables;
  public function new(?parent:Dynamic,?file:String,?vars:Dynamic,manual:Bool=false){
@@ -293,6 +294,9 @@ class PlayState extends Scene {
  public function startCountdown():Void starts++;public function endSong():Void ends++;
  public function moveCameraSection():Void{}public function addTextToDebug(message:String,color:Int):Void errors.push(message);
 """ + video + logging + "\n}\n")
+        diagnostics = Path("serein/scripting/ScriptDiagnostics.hx")
+        (dest / diagnostics).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / "shared" / diagnostics, dest / diagnostics)
         for relative in ["backend/LegacyCompat.hx", "backend/video/LegacyVideoHandler.hx",
                          "backend/video/LegacyVideoSprite.hx", "hxcodec/flixel/FlxVideoSprite.hx",
                          "hxcodec/openfl/Video.hx", "psychlua/SScriptAdapter.hx", "objects/VideoSprite.hx"]:

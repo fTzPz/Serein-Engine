@@ -8,7 +8,7 @@ import sys.io.File;
 import sys.thread.Mutex;
 import serein.chart.ChartGenerator.GeneratorResult;
 
-typedef SavedGeneratedSong = { var name:String; var chartPath:String; var audioPath:String; var weekPath:String; }
+typedef SavedGeneratedSong = { var name:String; var chartPath:String; var audioPath:String; var weekPath:String; var difficulty:String; }
 
 /** Creates a uniquely named song, serializing saves within this application.
  * Destination checks also preserve files appearing during source reads. The
@@ -82,7 +82,15 @@ class GeneratedSongWriter {
         }
         var audio=Path.join([root,'song',name]),data=Path.join([root,'data',name]);
         var week=Path.join([root,'weeks','generated-'+name+'.json']);
-        var chart=Path.join([data,name+'.json']);
+        var info:Dynamic = Reflect.field(result.song, 'sereinGenerator');
+        var difficulty = switch(info == null ? null : Reflect.field(info, 'difficulty')) {
+            case 'easy': 'Easy';
+            case 'hard': 'Hard';
+            case 'normal', null: 'Normal';
+            default: throw 'Unknown generated difficulty.';
+        };
+        var suffix = difficulty == 'Normal' ? '' : '-' + difficulty.toLowerCase();
+        var chart=Path.join([data,name+suffix+'.json']);
         var files:Array<String>=[],createdDirs:Array<String>=[];
         var song:Dynamic=Json.parse(Json.stringify(result.song));song.song=name;
         try {
@@ -98,12 +106,12 @@ class GeneratedSongWriter {
             var counts:Dynamic={};for(role in result.counts.keys())Reflect.setField(counts,role,result.counts.get(role));
             var report=Path.join([data,'generator-report.txt']);
             writeNew(report,Bytes.ofString(Json.stringify({generator:'Serein Engine',method:'multiband-onsets',noteCount:result.noteCount,
-                counts:counts,durationMs:result.durationMs,warnings:result.warnings,requiresManualReview:true},null,'\t')),files);
+                difficulty:difficulty,bpm:song.bpm,offsetMs:song.offset,counts:counts,durationMs:result.durationMs,warnings:result.warnings,requiresManualReview:true},null,'\t')),files);
             FileSystem.createDirectory(Path.join([root,'weeks']));
             var weekSong:Array<Dynamic>=[name,'face',[146,113,253]];
             writeNew(week,Bytes.ofString(Json.stringify({songs:[weekSong],weekCharacters:['dad','bf','gf'],
                 weekBackground:'stage',weekBefore:'',storyName:'Generated songs',weekName:name,startUnlocked:true,
-                hiddenUntilUnlocked:false,hideStoryMode:true,hideFreeplay:false,difficulties:'Normal'},null,'\t')),files);
+                hiddenUntilUnlocked:false,hideStoryMode:true,hideFreeplay:false,difficulties:difficulty},null,'\t')),files);
         }catch(e:Dynamic) {
             // Only files registered after the last destination check belong to this save.
             files.reverse();for(file in files)try {if(FileSystem.exists(file))FileSystem.deleteFile(file);}catch(_:Dynamic){}
@@ -111,6 +119,6 @@ class GeneratedSongWriter {
             throw e;
         }
         result.song=song;
-        return {name:name,chartPath:chart,audioPath:audio,weekPath:week};
+        return {name:name,chartPath:chart,audioPath:audio,weekPath:week,difficulty:difficulty};
     }
 }

@@ -331,6 +331,15 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 		return overlap;
 	}
 
+	/** Pre-update action sampling must respect fingers cancelled by a modal or pause. */
+	public function acceptsHeldTouch(touch:flixel.input.touch.FlxTouch):Bool
+	{
+		if (!exists || !active || !visible || !touch.pressed) return false;
+		if (!touch.justPressed && cancelledTouchIds.contains(touch.touchPointID)) return false;
+		for (camera in cameras) if (acceptsPointer(touch, camera)) return true;
+		return false;
+	}
+
 	function updateTouchHold():Void
 	{
 		var held = false;

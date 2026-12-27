@@ -3,6 +3,17 @@ package backend;
 /** Resolve both stages of a runtime shader using the same mod precedence as assets. */
 class RuntimeShaderSource
 {
+	static function part(base:String,extension:String,codename:Bool):String {
+		function read(path:String):String
+			return AssetLoader.loadText(codename ? backend.codename.CodenameCompat.assetPath(path) : path);
+		#if android
+		// Prefer a device-specific stage within this mod. Never borrow another mod's vertex shader.
+		var overrideSource = read(base + '.gles.' + extension);
+		if (overrideSource != null && StringTools.trim(overrideSource) != '') return overrideSource;
+		#end
+		return read(base + '.' + extension);
+	}
+
 	public static function load(name:String):Array<String>
 	{
 		if(name == null || StringTools.trim(name).length == 0) return null;
@@ -11,8 +22,8 @@ class RuntimeShaderSource
 		if(name.indexOf(':') >= 0) return null;
 		if(backend.codename.CodenameCompat.active)
 		{
-			var fragment = AssetLoader.loadText(backend.codename.CodenameCompat.assetPath('shaders/$name.frag'));
-			var vertex = AssetLoader.loadText(backend.codename.CodenameCompat.assetPath('shaders/$name.vert'));
+			var fragment = part('shaders/$name','frag',true);
+			var vertex = part('shaders/$name','vert',true);
 			return fragment == null && vertex == null ? null : [fragment, vertex];
 		}
 
@@ -37,8 +48,8 @@ class RuntimeShaderSource
 		{
 			// AssetLoader also reads packaged APK resources, which do not have a
 			// filesystem directory. Do not gate this lookup on FileSystem.exists.
-			var fragment = AssetLoader.loadText(folder + name + '.frag');
-			var vertex = AssetLoader.loadText(folder + name + '.vert');
+			var fragment = part(folder + name,'frag',false);
+			var vertex = part(folder + name,'vert',false);
 			if(fragment != null || vertex != null)
 				return [fragment, vertex];
 		}

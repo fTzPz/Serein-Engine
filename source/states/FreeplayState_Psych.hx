@@ -273,10 +273,10 @@ class FreeplayState_Psych extends MusicBeatState
 			NativeSong.load(row.nativeMix, curDifficulty);
 			return;
 		}
+		NativeSong.clear();
 		var key = Paths.formatToSongPath(row.songName);
 		if (Song.loadFromJson(Highscore.formatSong(key, curDifficulty), key) == null)
 			throw 'No chart is available for this difficulty.';
-		NativeSong.clear();
 		PlayState.customAudioPath = null;
 	}
 
@@ -519,7 +519,7 @@ class FreeplayState_Psych extends MusicBeatState
 		if (selection == null || !PlayState.SONG.needsVoices) return;
 		var paths = selection.mode == 'mixed' ? [selection.mixed, null, null]
 			: selection.vocalPaths();
-		var tracks:Array<FlxSound> = [null, null, null];
+		// Assign each role before loading the next, so a failed load can clean up.
 		for (i in 0...paths.length)
 		{
 			var resource = backend.SongAudio.load(paths[i]);
@@ -531,9 +531,13 @@ class FreeplayState_Psych extends MusicBeatState
 			var role = i < 3 ? i : (i - 3 < selection.extraPlayer.length ? 0 : 1);
 			track.volume = 0.8 * [ClientPrefs.data.playerVoiceVolume,ClientPrefs.data.opponentVoiceVolume,ClientPrefs.data.backingVoiceVolume][role];
 			FlxG.sound.list.add(track);
-			if (i < 3) tracks[i] = track; else extraVocals.push(track);
+			switch(i) {
+				case 0: vocals = track;
+				case 1: opponentVocals = track;
+				case 2: girlfriendVocals = track;
+				default: extraVocals.push(track);
+			}
 		}
-		vocals = tracks[0]; opponentVocals = tracks[1]; girlfriendVocals = tracks[2];
 	}
 
 	public static function destroyFreeplayVocals():Void

@@ -8,19 +8,17 @@ import flixel.addons.display.FlxBackdrop;
 import flixel.addons.display.FlxGridOverlay;
 import flixel.util.FlxDestroyUtil;
 
-import openfl.net.FileReference;
 
-import openfl.events.Event;
-import openfl.events.IOErrorEvent;
 
 import psychlua.ModchartSprite;
-import flash.net.FileFilter;
 
 import states.editors.content.Prompt;
 import states.editors.content.PreloadListSubState;
 import backend.ui.SereinEditorTheme;
 import backend.ui.SereinEditorChrome;
 import backend.EditorFilePicker;
+import backend.EditorFilePicker.EditorPickedFile;
+import backend.StageImageImport;
 
 class StageEditorState extends MusicBeatState implements PsychUIEventHandler.PsychUIEvent
 {
@@ -114,7 +112,7 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		workspace = new EditorWorkspace('Stage Editor',
 			'1. Choose a stage, or create a template in the Stage inspector.
 
-2. Add sprites and choose a layer in Sprite List.
+2. Add a PNG. For animated layers select the matching XML, JSON or TXT when prompted.
 
 3. Object edits position, scale, scroll factor and visibility.
 
@@ -475,6 +473,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 
 			stageSprites.remove(spr);
 			spr.sprite = FlxDestroyUtil.destroy(spr.sprite);
+			unsavedProgress = true;
 
 			updateSpriteListRadio();
 		});
@@ -1846,7 +1845,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 
 	function saveData()
 	{
-		if(editorPicker == null || editorPicker.busy || _file != null) return;
+		if(editorPicker == null || editorPicker.busy) return;
 		PsychUIInputText.focusOn = null;
 
 		saveObjectsToJson();
@@ -1860,230 +1859,58 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		}
 	}
 
-	var _file:FileReference;
-	function onSaveComplete(_):Void
-	{
-		if(_file == null) return;
-		_file.removeEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onSaveComplete);
-		_file.removeEventListener(Event.CANCEL, onSaveCancel);
-		_file.removeEventListener(IOErrorEvent.IO_ERROR, onSaveError);
-		_file = null;
-		unsavedProgress = false;
-		FlxG.log.notice('Successfully saved file.');
-	}
-
-	/**
-		* Called when the save file dialog is cancelled.
-		*/
-	function onSaveCancel(_):Void
-	{
-		if(_file == null) return;
-		_file.removeEventListener(Event.COMPLETE, onSaveComplete);
-		_file.removeEventListener(Event.CANCEL, onSaveCancel);
-		_file.removeEventListener(IOErrorEvent.IO_ERROR, onSaveError);
-		_file = null;
-	}
-
-	/**
-		* Called if there is an error while saving the gameplay recording.
-		*/
-	function onSaveError(_):Void
-	{
-		if(_file == null) return;
-		_file.removeEventListener(Event.COMPLETE, onSaveComplete);
-		_file.removeEventListener(Event.CANCEL, onSaveCancel);
-		_file.removeEventListener(IOErrorEvent.IO_ERROR, onSaveError);
-		_file = null;
-		FlxG.log.error('Problem saving file');
-	}
-
-	var _makeNewSprite = null;
-	public function loadImage(onNewSprite:String = null) {
-		if(_file != null) return;
-
-		_makeNewSprite = onNewSprite;
-		_file = new FileReference();
-		_file.addEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onLoadComplete);
-		_file.addEventListener(Event.CANCEL, onLoadCancel);
-		_file.addEventListener(IOErrorEvent.IO_ERROR, onLoadError);
-
-		final filters = [new FileFilter('PNG (Image)', '*.png'), new FileFilter('XML (Sparrow)', '*.xml'), new FileFilter('JSON (Aseprite)', '*.json'), new FileFilter('TXT (Packer)', '*.txt')];
-		_file.browse(#if !mac filters #else [] #end);
-	}
-	
-	private function onLoadComplete(_):Void
-	{
-		if(_file == null) return;
-		_file.removeEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onLoadComplete);
-		_file.removeEventListener(Event.CANCEL, onLoadCancel);
-		_file.removeEventListener(IOErrorEvent.IO_ERROR, onLoadError);
-
-		#if sys
-		var fullPath:String = null;
-		@:privateAccess
-		if(_file.__path != null) fullPath = _file.__path;
-
-		function loadSprite(imageToLoad:String)
-		{
-			if(_makeNewSprite != null)
-			{
-				if(_makeNewSprite == 'animatedSprite' && !Paths.fileExists('images/$imageToLoad.xml', TEXT) &&
-					!Paths.fileExists('images/$imageToLoad.json', TEXT) && !Paths.fileExists('images/$imageToLoad.txt', TEXT))
-				{
-					showOutput('No Animation file found with the same name of the image!', true);
-					_makeNewSprite = null;
-					_file = null;
+	public function loadImage(onNewSprite:String = null):Void {
+		if (editorPicker == null || editorPicker.busy) return;
+		var target = onNewSprite == null ? getSelected() : null;
+		if (onNewSprite == null && (target == null || (target.type != 'sprite' && target.type != 'animatedSprite'))) {
+			showOutput('Choose an image layer first.', true);
+			return;
+		}
+		var animated = (target == null ? onNewSprite : target.type) == 'animatedSprite';
+		createPopup.visible = createPopup.active = false;
+		var cancelled = function() showOutput('Image selection cancelled.');
+		var fail = function(error:String) showOutput('Image not changed. ' + error, true);
+		function apply(key:String):Void {
+			Paths.retryImage(key);
+			if (target != null && stageSprites.indexOf(target) < 0) throw 'The selected layer changed.';
+			var layer = target;
+			if (layer == null) layer = new StageEditorMetaSprite({type:onNewSprite, name:findUnoccupiedName()}, new ModchartSprite());
+			layer.image = key;
+			if (layer.imageError != null) {
+				if (target == null) layer.sprite.destroy();
+				throw layer.imageError;
+			}
+			if (target == null) {
+				layer.sprite.x = Math.round(FlxG.camera.scroll.x + (FlxG.width-layer.sprite.width)/2);
+				layer.sprite.y = Math.round(FlxG.camera.scroll.y + (FlxG.height-layer.sprite.height)/2);
+				insertMeta(layer);
+			}
+			unsavedProgress = true;
+			updateSelectedUI();
+			showOutput('Loaded ' + key);
+		}
+		function confirmCopy(png:EditorPickedFile, atlas:EditorPickedFile):Void {
+			openSubState(new Prompt('Import a copy into the selected mod?\nExisting images stay unchanged.', function() {
+				try StageImageImport.copy(png,atlas,apply) catch (error:Dynamic) fail(Std.string(error));
+			}, cancelled, 'Import'));
+		}
+		editorPicker.openImage(function(png) {
+			try {
+				StageImageImport.checkImage(png);
+				var key = StageImageImport.installed(png);
+				if (key != null && (!animated || Paths.fileExists('images/'+key+'.xml',TEXT)
+					|| Paths.fileExists('images/'+key+'.json',TEXT) || Paths.fileExists('images/'+key+'.txt',TEXT))) {
+					apply(key);
 					return;
 				}
-				insertMeta(new StageEditorMetaSprite({type: _makeNewSprite, name: findUnoccupiedName()}, new ModchartSprite()));
-			}
-			var selected = getSelected();
-			tryLoadImage(selected, imageToLoad);
-			
-			if(_makeNewSprite != null)
-			{
-				selected.sprite.x = Math.round(FlxG.camera.scroll.x + FlxG.width/2 - selected.sprite.width/2);
-				selected.sprite.y = Math.round(FlxG.camera.scroll.y + FlxG.height/2 - selected.sprite.height/2);
-				posTxt.visible = true;
-				posTxt.text = 'X: ${selected.sprite.x}\nY: ${selected.sprite.y}';
-			}
-			_makeNewSprite = null;
-		}
-		_file = null;
-
-		if(fullPath != null)
-		{
-			fullPath = fullPath.replace('\\', '/');
-			var exePath = Sys.getCwd().replace('\\', '/');
-			#if android
-			var externalPath = StorageUtil.getExternalStorageDirectory();
-			#end
-			if(fullPath.startsWith(exePath))
-			{
-				fullPath = fullPath.substr(exePath.length);
-				if((fullPath.startsWith('assets/') #if MODS_ALLOWED || fullPath.startsWith('mods/') #end) && fullPath.contains('/images/'))
-				{
-					loadSprite(fullPath.substring(fullPath.indexOf('/images/') + '/images/'.length, fullPath.lastIndexOf('.')));
-					//trace('Inside Psych Engine Folder');
-					return;
+				var sidecar = animated ? StageImageImport.sibling(png) : null;
+				if (!animated || sidecar != null) confirmCopy(png,sidecar);
+				else {
+					showOutput('Choose the matching XML, JSON or TXT atlas.');
+					editorPicker.openAtlas(atlas -> confirmCopy(png,atlas), cancelled, fail);
 				}
-			}
-			#if android
-			else if(fullPath.startsWith(externalPath))
-			{
-				fullPath = fullPath.substr(externalPath.length);
-				if((fullPath.startsWith('assets/') #if MODS_ALLOWED || fullPath.startsWith('mods/') #end) && fullPath.contains('/images/'))
-				{
-					loadSprite(fullPath.substring(fullPath.indexOf('/images/') + '/images/'.length, fullPath.lastIndexOf('.')));
-					//trace('Inside Psych Engine Folder');
-					return;
-				}
-			}
-			#end
-
-			createPopup.visible = createPopup.active = false;
-			#if MODS_ALLOWED
-			var modFolder:String = (Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0) ? Paths.mods('${Mods.currentModDirectory}/images/') : Paths.mods('images/');
-			openSubState(new BasePrompt(480, 160, 'This file is not inside Psych Engine.', function(state:BasePrompt)
-			{
-				var txt:FlxText = new FlxText(0, state.bg.y + 60, 460, 'Copy to: "$modFolder"?', 11);
-				txt.alignment = CENTER;
-				txt.screenCenter(X);
-				txt.cameras = state.cameras;
-				state.add(txt);
-				
-				var btnY = 390;
-				var btn:PsychUIButton = new PsychUIButton(0, btnY, 'OK', function() {
-					var fileName:String = fullPath.substring(fullPath.lastIndexOf('/') + 1, fullPath.lastIndexOf('.'));
-					var pathNoExt:String = fullPath.substring(0, fullPath.lastIndexOf('.'));
-					function saveFile(ext:String)
-					{
-						var p1:String = '$pathNoExt.$ext';
-						var p2:String = modFolder + '$fileName.$ext';
-						trace(p1, p2);
-						if(FileSystem.exists(p1))
-							File.saveBytes(p2, File.getBytes(p1));
-					}
-
-					FileSystem.createDirectory(modFolder);
-					saveFile('png');
-					saveFile('xml');
-					saveFile('txt');
-					saveFile('json');
-					loadSprite(fileName);
-					state.close();
-				});
-				btn.normalStyle.bgColor = FlxColor.GREEN;
-				btn.normalStyle.textColor = FlxColor.WHITE;
-				btn.screenCenter(X);
-				btn.x -= 100;
-				btn.cameras = state.cameras;
-				state.add(btn);
-
-				var btn:PsychUIButton = new PsychUIButton(0, btnY, 'Cancel', function()
-				{
-					_makeNewSprite = null;
-					state.close();
-				});
-				btn.screenCenter(X);
-				btn.x += 100;
-				btn.cameras = state.cameras;
-				state.add(btn);
-			}));
-			#else
-			showOutput('ERROR! File cannot be used, move it to "assets" and recompile.', true);
-			#end
-		}
-		_file = null;
-		#else
-		trace('File couldn\'t be loaded! You aren\'t on Desktop, are you?');
-		#end
-	}
-
-	function tryLoadImage(spr:StageEditorMetaSprite, imgPath:String)
-	{
-		if(spr == null || StageData.reservedNames.contains(spr.type) || spr.type == 'square' || imgPath == null) return;
-
-		spr.image = imgPath;
-		updateSelectedUI();
-	}
-
-	/**
-		* Called when the save file dialog is cancelled.
-		*/
-	private function onLoadCancel(_):Void
-	{
-		if(_file == null) return;
-		_file.removeEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onLoadComplete);
-		_file.removeEventListener(Event.CANCEL, onLoadCancel);
-		_file.removeEventListener(IOErrorEvent.IO_ERROR, onLoadError);
-		_file = null;
-		
-		if(_makeNewSprite != null)
-		{
-			createPopup.visible = createPopup.active = false;
-			_makeNewSprite = null;
-		}
-		trace('Cancelled file loading.');
-	}
-
-	/**
-		* Called if there is an error while saving the gameplay recording.
-		*/
-	private function onLoadError(_):Void
-	{
-		if(_file == null) return;
-		_file.removeEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onLoadComplete);
-		_file.removeEventListener(Event.CANCEL, onLoadCancel);
-		_file.removeEventListener(IOErrorEvent.IO_ERROR, onLoadError);
-		_file = null;
-
-		if(_makeNewSprite != null)
-		{
-			createPopup.visible = createPopup.active = false;
-			_makeNewSprite = null;
-		}
-		trace('Problem loading file');
+			} catch (error:Dynamic) fail(Std.string(error));
+		}, cancelled, fail);
 	}
 
 	override function destroy()
@@ -2130,21 +1957,28 @@ class StageEditorMetaSprite
 		return (color = v);
 	}
 	public var image(default, set):String = 'unknown';
-	function set_image(v:String)
+	public var imageError(default, null):String;
+	function set_image(v:String):String
 	{
-		try
-		{
-			switch(type)
-			{
+		imageError = null;
+		try {
+			switch(type) {
 				case 'sprite':
-					sprite.loadGraphic(Paths.image(v));
+					var graphic = Paths.image(v);
+					if (graphic == null) throw 'Cannot decode PNG.';
+					sprite.loadGraphic(graphic);
 				case 'animatedSprite':
-					sprite.frames = Paths.getAtlas(v);
+					var sheet = Paths.getAtlas(v);
+					if (sheet == null || sheet.frames == null || sheet.frames.length == 0) throw 'Atlas has no frames.';
+					sprite.frames = sheet;
 			}
+			sprite.updateHitbox();
+			return image = v;
+		} catch (error:Dynamic) {
+			imageError = v + ' / ' + Std.string(error);
+			trace('[Stage Editor] ' + imageError);
+			return image;
 		}
-		catch (e:Dynamic) {}
-		sprite.updateHitbox();
-		return (image = v);
 	}
 
 	public var scroll:Array<Float> = [1, 1];
@@ -2200,7 +2034,7 @@ class StageEditorMetaSprite
 
 				if(this.type == 'animatedSprite')
 				{
-					this.animations = data.animations;
+					this.animations = data.animations == null ? [] : data.animations;
 					this.firstAnimation = data.firstAnimation;
 				}
 		}

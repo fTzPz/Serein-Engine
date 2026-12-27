@@ -462,11 +462,17 @@ class Paths
         return AssetLoader.exists(getPath(key,type,parentFolder,!ignoreMods),type);
     }
 
+	public static function retryImage(key:String, ?parentFolder:String):Void {
+		var translated = Language.getFileTranslation('images/$key') + '.png';
+		missingBitmapCache.remove(getPath(translated, IMAGE, parentFolder, true));
+	}
+
 	static public function getAtlas(key:String, ?parentFolder:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
 		var useMod = false;
 		var imageLoaded:FlxGraphic = image(key, parentFolder, allowGPU);
 
+		if (imageLoaded == null) return null;
 		var myXml:Dynamic = getPath('images/$key.xml', TEXT, parentFolder, true);
 		if (OpenFlAssets.exists(myXml) #if MODS_ALLOWED || (safeModPathExists(myXml) && (useMod = true)) #end)
 		{
@@ -488,12 +494,14 @@ class Paths
 				#end
 			}
 		}
-		return getPackerAtlas(key, parentFolder);
+		return getPackerAtlas(key, parentFolder, allowGPU);
 	}
 
 	static public function getMultiAtlas(keys:Array<String>, ?parentFolder:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
-		var parentFrames:FlxAtlasFrames = Paths.getAtlas(keys[0].trim());
+		if (keys == null || keys.length == 0 || keys[0] == null || keys[0].trim() == '') return null;
+		var parentFrames:FlxAtlasFrames = Paths.getAtlas(keys[0].trim(), parentFolder, allowGPU);
+		if (parentFrames == null) return null;
 		if (keys.length > 1)
 		{
 			var original:FlxAtlasFrames = parentFrames;
@@ -501,6 +509,7 @@ class Paths
 			parentFrames.addAtlas(original, true);
 			for (i in 1...keys.length)
 			{
+				if (keys[i] == null || keys[i].trim() == '') continue;
 				var extraFrames:FlxAtlasFrames = Paths.getAtlas(keys[i].trim(), parentFolder, allowGPU);
 				if (extraFrames != null)
 					parentFrames.addAtlas(extraFrames, true);

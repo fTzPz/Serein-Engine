@@ -106,13 +106,15 @@ function Ensure-Git {
   $w=Get-Command 'winget.exe' -ErrorAction SilentlyContinue
   if (!$w) { throw 'Git is missing. Install Git for Windows from https://git-scm.com/download/win then rerun.' }
   Note 'Installing Git for Windows using winget.'
-  Run -Exe $w.Source -Argv @('install','--exact','--id','Git.Git','--accept-package-agreements','--accept-source-agreements')
+  Run -Exe $w.Source -Argv @('install','--exact','--id','Git.Git','--accept-package-agreements','--accept-source-agreements') | Out-Host
   foreach($p in $candidates) { if (Test-Path $p) { return $p } }
   throw 'Git was installed but was not found; restart Windows and rerun.'
 }
 function Ensure-ProjectLibraries {
   Require-Project
   $git=Ensure-Git
+  if (!(Get-Command 'python.exe' -ErrorAction SilentlyContinue)) { throw 'Python 3.9 or newer is required for library preparation.' }
+  Run -Exe 'python' -Argv @('-c','import sys; sys.exit(int(sys.version_info < (3,9)))')
   $lockFile=Join-Path $ProjectRoot 'tools\dependency-lock.json'
   if (!(Test-Path $lockFile)) { throw 'Missing tools/dependency-lock.json. Use the Serein source ZIP.' }
   $lock = Get-Content -LiteralPath $lockFile -Raw | ConvertFrom-Json
@@ -124,8 +126,13 @@ function Ensure-ProjectLibraries {
     if (!(Test-Path (Join-Path $checkout '.git'))) {
       Run -Exe $git -Argv @('clone','--filter=blob:none','--no-checkout',$url,$checkout)
     }
-    Run -Exe $git -Argv @('-C',$checkout,'fetch','--depth','1','origin',$sha)
-    Run -Exe $git -Argv @('-C',$checkout,'checkout','--detach',$sha)
+    $actual = (& $git -C $checkout rev-parse --verify --quiet HEAD | Out-String).Trim()
+    if ($actual -ne $sha) {
+      Run -Exe $git -Argv @('-C',$checkout,'fetch','--depth','1','origin',$sha)
+      Run -Exe $git -Argv @('-c','core.autocrlf=false','-C',$checkout,'checkout','--detach',$sha)
+      $actual = (& $git -C $checkout rev-parse --verify HEAD | Out-String).Trim()
+      if ($actual -ne $sha) { throw "Git revision mismatch for $name" }
+    }
     if ($name -eq 'hxdiscord_rpc') {
       Run -Exe $git -Argv @('-C',$checkout,'submodule','update','--init','--recursive','--depth','1','--','project/rapidjson')
       if (!(Test-Path (Join-Path $checkout 'project/rapidjson/include/rapidjson/document.h'))) { throw 'Missing pinned RapidJSON headers for Discord RPC.' }
@@ -148,7 +155,13 @@ function Ensure-ProjectLibraries {
     if ($v.source_subdir -and [string]$v.source_subdir -ne '.') {
       $libSource=Join-Path $checkout ([string]$v.source_subdir)
     }
-    if (!(Test-Path $libSource)) { throw "Missing library directory: $libSource" }
+    $manifest = Join-Path $libSource 'haxelib.json'
+    if (!(Test-Path -LiteralPath $manifest)) { throw "Missing library manifest: $manifest" }
+    $installed = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($installed.name -ne $name -or $installed.version -ne $v.version) { throw "Library metadata mismatch for $name" }
+    if ($name -eq 'lime') {
+      Run -Exe 'python' -Argv @((Join-Path $ProjectRoot 'tools/setup_deps.py'),'--lime-native',$checkout,'--archive-cache',(Join-Path $Downloads 'lime-8.1.2-native.zip'))
+    }
     Run -Exe $HaxelibExe -Argv @('dev',$name,$libSource)
     Note "Locked library available: $name ($($sha.Substring(0,10)))"
   }
@@ -237,7 +250,7 @@ function Ensure-Jdk17 {
   Note "JDK 17 verified at: $jdkRoot"
 }
 function Ensure-Gradle {
-  # The source Project.xml explicitly pins gradle-version="8.11.1".
+  # source/mobile/include_android.xml explicitly pins gradle-version="8.11.1".
   $GradleHome=Join-Path $Store 'gradle-8.11.1'
   $GradleBat=Join-Path $GradleHome 'bin\gradle.bat'
   if(!(Test-Path $GradleBat)) {
@@ -327,6 +340,16 @@ function Verify-Setup {
   if(Test-Path (Join-Path $ProjectRoot 'Project.xml')){Note 'Project.xml found'}else{Note 'MISSING: Project.xml (copy installer into source root)'}
   Note 'This check does not prove that the game compiles or launches.'
 }
+# Only entered from the explicit BuildWindows / BuildAndroid commands.
+function Build-PinnedTools {
+  foreach ($step in @(@{folder='hxcpp\tools\hxcpp'; file='compile.hxml'}, @{folder='lime\tools'; file='tools.hxml'})) {
+    $location = Join-Path $LibSources $step.folder
+    if (!(Test-Path (Join-Path $location $step.file))) { throw "Missing tool sources in $location. Run INSTALL_BOTH.cmd first." }
+    Push-Location $location
+    try { Run -Exe $HaxeExe -Argv @($step.file) }
+    finally { Pop-Location }
+  }
+}
 function Build-Target([string]$Target) {
   Require-Project
   if (!(Test-Path $HaxelibExe)) { throw 'Haxe not installed. Run INSTALL_BOTH.cmd first.' }
@@ -343,6 +366,7 @@ function Build-Target([string]$Target) {
     if(!(Test-Path $env:ANDROID_NDK_ROOT)){throw 'Android SDK/NDK missing. Run INSTALL_ANDROID.cmd first.'}
     Ensure-DebugKeystore
   }
+  Build-PinnedTools
   $started=Get-Date
   Push-Location $ProjectRoot
   try {

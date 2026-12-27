@@ -164,7 +164,12 @@ class Character extends backend.codename.CodenameSkewedSprite
 			var rawJson:String = AssetLoader.loadText(path);
 			if(rawJson == null || rawJson.length == 0)
 				throw 'Missing character file: $path';
-			loadCharacterFile(Json.parse(rawJson));
+			var parsed:Dynamic = Json.parse(Paths.stripBOM(rawJson));
+			if (nativePath != null) {
+				try parsed = backend.NativeSong.character(parsed,character,isPlayer)
+				catch (error:Dynamic) trace('[V-Slice] Character conversion failed: ' + Std.string(error));
+			}
+			loadCharacterFile(parsed);
 		}
 		catch(e:Dynamic)
 		{

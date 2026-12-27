@@ -107,7 +107,7 @@ import crowplexus.hscript.Printer;
 **/
 class PlayState extends MusicBeatState
 {
-	public final vsliceEvents = new serein.scripting.VSliceEventBus();
+	public final vsliceEvents = new serein.scripting.VSliceEventBus(serein.scripting.ScriptDiagnostics.session);
 
  public static var opponentMode:Bool=false;
  public static var coopMode:Bool=false;
@@ -484,7 +484,30 @@ class PlayState extends MusicBeatState
 	var isStepManiaChart:Bool = false;
 
 	// TPS/NPS System
-	var notesHitArray:Array<Date> = [];
+	var recentHits = new backend.HitWindow();
+	var presses:Int = 0;
+	var ghostPresses:Int = 0;
+	var emptyPresses:Int = 0;
+	var recoveredNotes:Int = 0;
+	var lastReplayMs:Float = 0;
+	var lastDelta:Float = Math.NaN;
+	public final extraInput = new mobile.input.ExtraActionBuffer();
+
+	inline function updateProfiling():Void {
+		serein.scripting.ScriptDiagnostics.session.profiling = Main.fpsVar != null && Main.fpsVar.debugLevel >= 4;
+	}
+
+	public function inputSummary():String {
+		var text = 'Press ' + presses + ' | Ghost ' + ghostPresses + ' | Empty ' + emptyPresses
+			+ '\nMisses ' + songMisses + ' | Last hit ' + (Math.isFinite(lastDelta) ? Math.round(lastDelta * 10) / 10 + ' ms' : '--');
+		#if android
+		var expired = taps.droppedExpired + extraInput.queue.droppedExpired;
+		var overflow = taps.droppedOverflow + extraInput.queue.droppedOverflow;
+		text += '\nTouches ' + FlxG.touches.list.length + ' | Replayed ' + recoveredNotes + ' + ' + extraInput.recovered
+			+ '\nQueue age ' + Math.round(lastReplayMs * 10) / 10 + ' ms | Expired ' + expired + ' | Full ' + overflow;
+		#end
+		return text;
+	}
 	public var nps:Int = 0;
 	public var maxNPS:Int = 0;
 	var npsCheck:Int = 0;
@@ -687,6 +710,8 @@ class PlayState extends MusicBeatState
 
 		// for lua
 		instance = this;
+		serein.scripting.ScriptDiagnostics.session.clear();
+		updateProfiling();
 
 		PauseSubState.songName = null; //Reset to default
 		configureGameplay();
@@ -700,7 +725,7 @@ class PlayState extends MusicBeatState
 		];
 
 		// Initialize TPS/NPS system
-		notesHitArray = [];
+		recentHits.clear();
 		nps = 0;
 		maxNPS = 0;
 		npsCheck = 0;
@@ -836,7 +861,8 @@ class PlayState extends MusicBeatState
 		boyfriendGroup = new FlxSpriteGroup(BF_X, BF_Y);
 		dadGroup = new FlxSpriteGroup(DAD_X, DAD_Y);
 		gfGroup = new FlxSpriteGroup(GF_X, GF_Y);
-		if(!backend.codename.CodenameCompat.active || backend.codename.CodenameCompat.stageFile(curStage)==null)
+		if(Reflect.field(stageData,'sereinNativeLayout') != true &&
+			(!backend.codename.CodenameCompat.active || backend.codename.CodenameCompat.stageFile(curStage)==null))
 		{
 			switch (curStage)
 			{
@@ -3133,7 +3159,7 @@ class PlayState extends MusicBeatState
 	override function openSubState(SubState:FlxSubState)
 	{
 		#if android
-		taps.clear();
+		clearTouchQueues();
 		#end
 		if (videoCutscene != null) videoCutscene.pause();
 		stagesFunc(function(stage:BaseStage) stage.openSubState(SubState));
@@ -3211,7 +3237,7 @@ class PlayState extends MusicBeatState
 	{
 		super.onFocusLost();
 		#if android
-		taps.clear();
+		clearTouchQueues();
 		#end
 		#if DISCORD_ALLOWED
 		if (!paused && health > 0 && autoUpdateRPC)
@@ -3296,6 +3322,15 @@ class PlayState extends MusicBeatState
 			}
 		}
 		else FlxG.camera.followLerp = 0;
+		updateProfiling();
+		#if mobile
+		if (!paused && !inCutscene && startedCountdown && !endingSong && !isDead && !transitioning && subState == null) {
+			if (extraInput.dodge > 0) callOnScripts('onExtraAction', ['dodge', extraInput.dodge]);
+			if (extraInput.attack > 0 && !paused && subState == null) callOnScripts('onExtraAction', ['attack', extraInput.attack]);
+			if ((extraInput.released & 1) != 0) callOnScripts('onExtraActionReleased', ['dodge']);
+			if ((extraInput.released & 2) != 0) callOnScripts('onExtraActionReleased', ['attack']);
+		}
+		#end
 		callOnScripts('onUpdate', [elapsed]);
 		if (!paused) vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('UPDATE', false, {elapsed: elapsed}));
 
@@ -3438,18 +3473,7 @@ class PlayState extends MusicBeatState
 
 		// TPS/NPS System Update
 		{
-			var i = notesHitArray.length - 1;
-			var nowTime:Float = Date.now().getTime();
-			while (i >= 0)
-			{
-				var time:Date = notesHitArray[i];
-				if (time != null && time.getTime() + 1000 < nowTime)
-					notesHitArray.remove(time);
-				else
-					i = -1; // break the loop
-				i--;
-			}
-			nps = notesHitArray.length;
+			nps = recentHits.sample(Timer.stamp());
 			if (nps > maxNPS)
 				maxNPS = nps;
 
@@ -5891,19 +5915,24 @@ class PlayState extends MusicBeatState
 		if (!Math.isFinite(ageMs) || ageMs < 0) ageMs = 0;
 		if (ageMs > 0 && Math.isFinite(playbackRate) && playbackRate > 0)
 			Conductor.songPosition -= ageMs * playbackRate;
+		presses++;
 		var funnyNote:Note = findBestHitNoteForKey(key,ageMs > 0);
 		if (funnyNote != null) {
 			// Register note hit for TPS/NPS calculation
-			notesHitArray.unshift(Date.now());
+			lastDelta = Conductor.songPosition - funnyNote.strumTime;
+			recentHits.add(Timer.stamp());
 			goodNoteHit(funnyNote);
 			if (backend.codename.CodenameCompat.active) for(other in notes.members.copy()) if(other!=null && other!=funnyNote && !other.isSustainNote && other.mustPress && !other.wasGoodHit && other.canBeHit && !other.blockHit && other.noteData==key && other.codenameLine!=funnyNote.codenameLine && Math.abs(other.strumTime-funnyNote.strumTime)<1 && backend.codename.CodenameRuntime.inputPlayer(other.codenameLine)==1) goodNoteHit(other);
 		}
 		else
 		{
-			if (allowedGhost())
+			if (allowedGhost()) {
+				ghostPresses++;
 				callOnScripts('onGhostTap', [key]);
-			else
+			} else {
+				emptyPresses++;
 				noteMissPress(key);
+			}
 		}
 
 		// Needed for the  "Just the Two of Us" achievement.
@@ -5992,6 +6021,11 @@ class PlayState extends MusicBeatState
 	#if android
 	var taps = new mobile.input.QuickTapQueue();
 
+	function clearTouchQueues():Void {
+		taps.clear();
+		extraInput.clear();
+	}
+
 	function acceptsTaps():Bool {
 		return FlxG.state == this && subState == null && !paused && !cpuControlled && startedCountdown
 			&& !endingSong && !inCutscene && !isDead && !transitioning && Std.isOfType(mobileControls, mobile.objects.Hitbox)
@@ -6000,19 +6034,26 @@ class PlayState extends MusicBeatState
 	}
 
 	function rememberTouch(event:openfl.events.TouchEvent):Void {
-		if (!acceptsTaps()) { taps.clear(); return; }
+		if (!acceptsTaps()) { clearTouchQueues(); return; }
 		var touch = FlxG.touches.getByID(event.touchPointID);
 		var box:mobile.objects.Hitbox = cast mobileControls;
 		// An off-lane begin also invalidates a stale entry for a recycled touch ID.
-		taps.begin(event.touchPointID, touch == null ? -1 : box.laneAt(touch), Timer.stamp());
+		var now = Timer.stamp();
+		var lane = touch == null ? -1 : box.laneAt(touch);
+		taps.begin(event.touchPointID, lane, now);
+		extraInput.queue.begin(event.touchPointID, touch == null || lane >= 0 ? -1 : box.extraAt(touch), now);
 	}
 
 	function finishTouch(event:openfl.events.TouchEvent):Void {
-		if (acceptsTaps()) taps.end(event.touchPointID); else taps.clear();
+		if (!acceptsTaps()) { clearTouchQueues(); return; }
+		taps.end(event.touchPointID);
+		extraInput.queue.end(event.touchPointID);
 	}
 
 	function replayTap(lane:Int,age:Float):Void {
 		if (!acceptsTaps() || lane < 0 || lane >= keysArray.length) return;
+		recoveredNotes++;
+		lastReplayMs = age;
 		callOnScripts('onButtonPressPre',[lane]);
 		if (!acceptsTaps()) return;
 		keyPressed(lane,age);
@@ -6160,23 +6201,20 @@ class PlayState extends MusicBeatState
 			}
 		});
 
+		// A mod can remove the sustain head or the last segment before a miss.
+		var head = daNote.isSustainNote && daNote.parent != null ? daNote.parent : daNote;
+		var end:Note = head.tail != null && head.tail.length > 0 ? head.tail[head.tail.length - 1] : null;
 		var shouldApplyMiss = true;
 		if (daNote.isSustainNote && daNote.parent != null) {
-			var parent = daNote.parent;
-			if (!parent.holdMissed) {
-				parent.holdMissed = true;
-				var lastTail = parent.tail[parent.tail.length - 1];
-				missedHoldEndTime = lastTail.strumTime;
-				missedHoldParent = parent;
-			} else {
-				shouldApplyMiss = false;
+			shouldApplyMiss = !head.holdMissed;
+			if (shouldApplyMiss) {
+				head.holdMissed = true;
+				missedHoldEndTime = end != null && Math.isFinite(end.strumTime) ? end.strumTime : daNote.strumTime;
+				missedHoldParent = head;
 			}
 		}
-
-		final end:Note = daNote.isSustainNote ? daNote.parent.tail[daNote.parent.tail.length - 1] : daNote.tail[daNote.tail.length - 1];
-		if (end != null && end.extraData['holdSplash'] != null) {
+		if (end != null && end.extraData != null && end.extraData['holdSplash'] != null)
 			end.extraData['holdSplash'].visible = false;
-		}
 
 		if (shouldApplyMiss && !(isSlice() && daNote.isSustainNote)) {
 			noteMissCommon(daNote.noteData, daNote, true);
@@ -6212,9 +6250,10 @@ class PlayState extends MusicBeatState
 
 		// GUITAR HERO SUSTAIN CHECK LOL!!!!
 		if (note != null && guitarHeroSustains && note.parent == null) {
-			if(note.tail.length > 0) {
+			if(note.tail != null && note.tail.length > 0) {
 				note.alpha = 0.35;
 				for(childNote in note.tail) {
+					if (childNote == null) continue;
 					childNote.alpha = note.alpha;
 					childNote.missed = true;
 					childNote.canBeHit = false;
@@ -6238,8 +6277,8 @@ class PlayState extends MusicBeatState
 				return;
 
 			var parentNote:Note = note.parent;
-			if (parentNote.wasGoodHit && parentNote.tail.length > 0) {
-				for (child in parentNote.tail) if (child != note) {
+			if (parentNote.wasGoodHit && parentNote.tail != null && parentNote.tail.length > 0) {
+				for (child in parentNote.tail) if (child != null && child != note) {
 					child.missed = true;
 					child.canBeHit = false;
 					child.ignoreNote = true;
@@ -6676,7 +6715,7 @@ class PlayState extends MusicBeatState
 		#if android
 		FlxG.stage.removeEventListener(openfl.events.TouchEvent.TOUCH_BEGIN, rememberTouch);
 		FlxG.stage.removeEventListener(openfl.events.TouchEvent.TOUCH_END, finishTouch);
-		taps.clear();
+		clearTouchQueues();
 		#end
 		#if SEREIN_3D unload3DScene(); #end
 		#if HSCRIPT_ALLOWED backend.codename.CodenameScripting.endGameplay(); #end
@@ -6816,6 +6855,8 @@ class PlayState extends MusicBeatState
 		vocals = opponentVocals = girlfriendVocals = null;
 		extraPlayer.resize(0); extraOpponent.resize(0);
 
+	serein.scripting.ScriptDiagnostics.session.profiling = false;
+	serein.scripting.ScriptDiagnostics.session.clear();
 	instance = null;
 	shutdownThread = true;
 	FlxG.signals.preUpdate.remove(checkForResync);
@@ -7188,6 +7229,7 @@ class PlayState extends MusicBeatState
 		}
 		catch(e:IrisError)
 		{
+			serein.scripting.ScriptDiagnostics.session.report(psychlua.SereinScriptRuntime.engineFor(file),file,'load',e);
 			var pos:HScriptInfos = cast {fileName: file, showLine: false};
 			Iris.error(Printer.errorToString(e, false), pos);
 			if(newScript != null)
@@ -7195,6 +7237,7 @@ class PlayState extends MusicBeatState
 		}
 		catch(e:Dynamic)
 		{
+			serein.scripting.ScriptDiagnostics.session.report(psychlua.SereinScriptRuntime.engineFor(file),file,'load',e);
 			trace('Script load failed (' + psychlua.SereinScriptRuntime.engineFor(file) + '): ' + file + ': ' + Std.string(e));
 			if(newScript != null)
 				newScript.destroy();

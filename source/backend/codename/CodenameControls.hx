@@ -4,6 +4,9 @@ import flixel.input.keyboard.FlxKey;
 import flixel.FlxG;
 import backend.ClientPrefs;
 import backend.Controls;
+#if mobile
+import mobile.input.MobileInputManager.ButtonsStates;
+#end
 
 /** Live script controls: P1 includes touch/gamepad; P2 has separate saved keyboard binds. */
 @:keep class CodenameControls
@@ -48,6 +51,18 @@ import backend.Controls;
   if(keys==null) keys=[];
   var result=state==1 ? FlxG.keys.anyJustPressed(keys) : state==2 ? FlxG.keys.anyJustReleased(keys) : FlxG.keys.anyPressed(keys);
   if(result || player==2 || Controls.instance==null) return result;
+  var alias = name.toLowerCase();
+  if (alias == 'space' || alias == 'dodge' || alias == 'attack') {
+   // Respect explicit controls.xml bindings, including separate P2 keys.
+   if (key.indexOf('codename_p1_') == 0) {
+    #if mobile
+    return mobile.backend.MobileControls.check(alias,state == 1 ? JUST_PRESSED : state == 2 ? JUST_RELEASED : PRESSED);
+    #else
+    return false;
+    #end
+   }
+   return state == 1 ? Controls.instance.justPressed(alias) : state == 2 ? Controls.instance.justReleased(alias) : Controls.instance.pressed(alias);
+  }
   var ordinary=CodenameControlData.action(name);
   if(!ClientPrefs.mobileBinds.exists(ordinary) || !ClientPrefs.gamepadBinds.exists(ordinary)) return result;
   return state==1 ? Controls.instance.justPressed(ordinary) : state==2 ? Controls.instance.justReleased(ordinary) : Controls.instance.pressed(ordinary);

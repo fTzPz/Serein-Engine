@@ -41,11 +41,17 @@ class ChartGenerator {
         if (['alternate','player','opponent'].indexOf(config.sharedMode) < 0) throw 'Choose how to assign shared vocals.';
     }
 
-    public static function estimateTempo(f:AudioFeatures, reference:Float):Float {
-        if (f == null || f.flux == null || !finite(f.hopMs) || f.hopMs <= 0) return reference;
+    public static function estimateTempo(f:AudioFeatures, reference:Float):Float
+        return tempoReport(f,reference).bpm;
+
+    /** A fallback is not a detection. Group neighbouring bins to tolerate hop rounding. */
+    public static function tempoReport(f:AudioFeatures, reference:Float):{bpm:Float,detected:Bool,intervals:Int} {
+        if (!finite(reference) || reference < 30 || reference > 400) reference = 120;
+        var fallback = {bpm:reference,detected:false,intervals:0};
+        if (f == null || f.flux == null || !finite(f.hopMs) || f.hopMs <= 0) return fallback;
         var peak = 0.0;
         for (v in f.flux) if (finite(v)) peak = Math.max(peak,v);
-        if (peak <= 0) return reference;
+        if (peak <= 0) return fallback;
         var times:Array<Float> = [];
         for (i in 1...f.flux.length-1) {
             var v = f.flux[i];
@@ -56,16 +62,34 @@ class ChartGenerator {
         var total = 0;
         for (i in 1...times.length) {
             var gap = times[i]-times[i-1];
-            if (gap > 2000) continue;
+            if (!finite(gap) || gap < 100 || gap > 2000) continue;
             var bpm = 60000/gap;
             while (bpm < reference*0.7071) bpm *= 2;
             while (bpm > reference*1.4142) bpm /= 2;
             var bin = Math.round(bpm);
             if (bin >= 30 && bin <= 400) {votes[bin]++;total++;}
         }
-        var best = Math.round(reference), score = 0;
-        for (i in 30...401) if (votes[i]>score) {best=i;score=votes[i];}
-        return total>=4 && score>=total*0.2 ? best : reference;
+        fallback.intervals = total;
+        if (total < 4) return fallback;
+        var best = reference, score = 0;
+        for (i in 30...401) {
+            if (votes[i] == 0) continue;
+            var radius = Std.int(Math.max(1, Math.min(8, Math.ceil(i*i*f.hopMs/60000))));
+            var first = Std.int(Math.max(30,i-radius));
+            var end = Std.int(Math.min(401,i+radius+1));
+            var hits = 0, weighted = 0.0;
+            for (bin in first...end) {
+                hits += votes[bin];
+                weighted += bin*votes[bin];
+            }
+            var candidate = weighted / hits;
+            if (hits > score || (hits == score && Math.abs(candidate-reference) < Math.abs(best-reference))) {
+                best = candidate;
+                score = hits;
+            }
+        }
+        if (score < Math.max(3, total*0.25)) return fallback;
+        return {bpm:Math.round(best*10)/10,detected:true,intervals:total};
     }
 
     public static function generate(config:GeneratorConfig, tracks:Array<GeneratorTrack>, durationMs:Float,

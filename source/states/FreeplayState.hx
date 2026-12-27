@@ -240,7 +240,6 @@ class FreeplayState extends MusicBeatState
     public var _pendingSongCardIndex:Int = -1;
     public var _songCardMutex:Mutex = new Mutex();
     #end
-	public var _prevInstSongName:String = null;
 	public var currentBPM:Float = 102;
 	public var previewTimer:FlxTimer = null;
 	public var previewLoadToken:Int = 0;
@@ -1044,17 +1043,11 @@ class FreeplayState extends MusicBeatState
         if(pendingSound != null) _pendingInstSound = null;
         _instLoadMutex.release();
 
-        if(pendingSound != null && pendingToken == previewLoadToken && pendingIndex == curSelected) {
+        if(pendingSound != null && pendingToken == previewLoadToken && pendingIndex == curSelected
+            && songs != null && pendingIndex >= 0 && pendingIndex < songs.length && !player.playingMusic && !stopMusicPlay) {
             try {
-                // Register in Paths cache so it gets cleaned up correctly later
-                var cacheKey:String = Paths.getPath(
-                    Language.getFileTranslation('${Paths.formatToSongPath(songs[pendingIndex].songName)}/Inst') + '.${Paths.SOUND_EXT}',
-                    openfl.utils.AssetType.SOUND, 'songs', true
-                );
-                if(!Paths.currentTrackedSounds.exists(cacheKey))
-                    Paths.currentTrackedSounds.set(cacheKey, pendingSound);
-                Paths.localTrackedAssets.push(cacheKey);
-
+                // Private preview data must never shadow the base song in Paths.
+                // The music channel owns this sound until the next preview.
 				FlxG.sound.playMusic(pendingSound, 0, true);
 				applySongPreviewStart(songs[pendingIndex]);
 				FlxG.sound.music.fadeIn(1.0, 0, 0.7);
@@ -1354,7 +1347,7 @@ class FreeplayState extends MusicBeatState
 			if(!player.playingMusic)
 			{
 				destroyFreeplayVocals();
-				FlxG.sound.music.volume = 0;
+				if (FlxG.sound.music != null) FlxG.sound.music.volume = 0;
 
 				Mods.currentModDirectory = songs[curSelected].folder;
 				
@@ -1394,16 +1387,17 @@ class FreeplayState extends MusicBeatState
 						if (!selectedAudio.ready) throw selectedAudio.warnings.join('\n');
 						var resource = backend.SongAudio.load(selectedAudio.instrumental, 'inst');
 						if (resource == null || resource.length <= 0) throw 'The instrumental could not be decoded.';
+						if (PlayState.SONG.needsVoices) loadFreeplayVocals(selectedAudio);
 						FlxG.sound.playMusic(resource, 0.8 * ClientPrefs.data.instrumentalVolume);
 					}
 				}
 				catch(e:Dynamic)
 				{
+					destroyFreeplayVocals();
 					showMissingCard(Std.string(e));
-					FlxG.sound.music.volume = 0.7;
+					if (FlxG.sound.music != null) FlxG.sound.music.volume = 0.7;
 					return;
 				}
-				if (PlayState.SONG.needsVoices) loadFreeplayVocals(selectedAudio);
 
 				FlxG.sound.music.pause();
 				instPlaying = curSelected;
@@ -1498,6 +1492,8 @@ class FreeplayState extends MusicBeatState
 			NativeSong.load(selected.mix(),difficulty);
 			return;
 		}
+		NativeSong.clear();
+		Mods.currentModDirectory = selected.folder;
 		var songKey = Paths.formatToSongPath(selected.songName);
 		if(selected.isStepMania)
 		{
@@ -1553,7 +1549,7 @@ class FreeplayState extends MusicBeatState
 		if (selection == null || !PlayState.SONG.needsVoices) return;
 		var paths = selection.mode == 'mixed' ? [selection.mixed, null, null]
 			: selection.vocalPaths();
-		var tracks:Array<FlxSound> = [null, null, null];
+		// Assign each role before loading the next, so a failed load can clean up.
 		for (i in 0...paths.length)
 		{
 			var resource = backend.SongAudio.load(paths[i]);
@@ -1565,9 +1561,13 @@ class FreeplayState extends MusicBeatState
 			var role = i < 3 ? i : (i - 3 < selection.extraPlayer.length ? 0 : 1);
 			track.volume = 0.8 * [ClientPrefs.data.playerVoiceVolume,ClientPrefs.data.opponentVoiceVolume,ClientPrefs.data.backingVoiceVolume][role];
 			FlxG.sound.list.add(track);
-			if (i < 3) tracks[i] = track; else extraVocals.push(track);
+			switch(i) {
+				case 0: vocals = track;
+				case 1: opponentVocals = track;
+				case 2: girlfriendVocals = track;
+				default: extraVocals.push(track);
+			}
 		}
-		vocals = tracks[0]; opponentVocals = tracks[1]; girlfriendVocals = tracks[2];
 	}
 
 	public static function destroyFreeplayVocals():Void
@@ -1773,7 +1773,7 @@ class FreeplayState extends MusicBeatState
 		_songCardMutex.release();
 		#end
 
-		if (instPlaying != -1 || instSound != null || _prevInstSongName != null)
+		if (instPlaying != -1 || instSound != null)
 			stopInstPreview(false);
 
 		var selectedSong:SongMetadata = (songs != null && curSelected >= 0 && curSelected < songs.length) ? songs[curSelected] : null;
@@ -2035,7 +2035,7 @@ class FreeplayState extends MusicBeatState
 
 	inline function getSongInfoCardCacheKey(song:SongMetadata):String
 	{
-		return song == null ? '' : getSongInfoCardCacheKeyByName(song.recordName());
+		return song == null ? '' : haxe.Json.stringify([song.folder, song.recordName(), song.isStepMania ? song.smFolder : null]);
 	}
 
 	inline function getSongInfoCardCacheKeyByName(songName:String):String
@@ -2074,6 +2074,7 @@ class FreeplayState extends MusicBeatState
 
 			var diffNames:Array<String> = getSongDifficultyNames(song);
 			var bpmSnapshot:Float = currentBPM;
+			var mixSnapshot = song.mix();
 
 			#if (target.threaded && sys)
 			_songCardMutex.acquire();
@@ -2083,7 +2084,7 @@ class FreeplayState extends MusicBeatState
 			ThreadUtil.execAsync(function() {
 				try
 				{
-					var cardData:FreeplaySongCardData = buildSongInfoCardData(song, diffNames, bpmSnapshot);
+					var cardData:FreeplaySongCardData = buildSongInfoCardData(song, diffNames, bpmSnapshot, mixSnapshot);
 					_songCardMutex.acquire();
 					if (requestToken == songInfoCardLoadToken)
 					{
@@ -2121,14 +2122,14 @@ class FreeplayState extends MusicBeatState
 				}
 			});
 			#else
-			applySongInfoCardData(buildSongInfoCardData(song, diffNames, bpmSnapshot));
+			applySongInfoCardData(buildSongInfoCardData(song, diffNames, bpmSnapshot, mixSnapshot));
 			#end
 		});
 	}
 
 	function applySongInfoCardData(data:FreeplaySongCardData):Void
 	{
-		if (data == null)
+		if (data == null || songs == null || curSelected < 0 || curSelected >= songs.length)
 			return;
 
 		songInfoCardData = data;
@@ -2657,11 +2658,10 @@ class FreeplayState extends MusicBeatState
 		return [Difficulty.getDefault()];
 	}
 
-	function buildSongInfoCardData(song:SongMetadata, diffNames:Array<String>, capturedBpm:Float):FreeplaySongCardData
+	function buildSongInfoCardData(song:SongMetadata, diffNames:Array<String>, capturedBpm:Float, selected:NativeMix):FreeplaySongCardData
 	{
 		var totalNotes:Int = 0;
 		var longestDuration:Float = 0;
-		var selected = song.mix();
 		if (selected != null) {
 			var chart:Dynamic = serein.converter.ChartConverter.parse(sys.io.File.getContent(selected.chartPath));
 			for (name in diffNames) {
@@ -3063,7 +3063,9 @@ class FreeplayState extends MusicBeatState
         previewLoadToken++;
         var requestToken:Int = previewLoadToken;
         var requestedIndex:Int = curSelected;
-        var songName:String = Paths.formatToSongPath(songs[requestedIndex].songName);
+        var row = songs[requestedIndex];
+        var mix = row.mix();
+        var songName:String = Paths.formatToSongPath(row.songName);
 
         if(previewLoadTimer != null)
             previewLoadTimer.cancel();
@@ -3071,22 +3073,16 @@ class FreeplayState extends MusicBeatState
         if(previewLoadTimer == null)
             previewLoadTimer = new FlxTimer();
         previewLoadTimer.start(PREVIEW_LOAD_DELAY, function(_:FlxTimer) {
-            if(requestToken != previewLoadToken || songs.length == 0 || requestedIndex != curSelected)
-                return;
+            if(requestToken != previewLoadToken || songs == null || requestedIndex != curSelected
+                || requestedIndex >= songs.length || songs[requestedIndex] != row || row.mix() != mix
+                || player.playingMusic || stopMusicPlay) return;
 
-            // Free old preview cache before requesting a different song preview.
-            if(_prevInstSongName != null && _prevInstSongName != songName)
-                releasePreviewSoundCache(_prevInstSongName);
-
-            _prevInstSongName = songName;
-
-            #if (target.threaded && sys)
-            // Resolve the file path on the main thread (safe, read-only) to avoid
-            // touching shared Paths data from inside the worker thread.
             var filePath:String = null;
-            try filePath = songs[requestedIndex].mix() != null ? songs[requestedIndex].mix().instrumental : backend.SongAudio.resolve(songs[requestedIndex].songName).instrumental
+            try filePath = mix != null ? mix.instrumental : backend.SongAudio.resolve(row.songName).instrumental
             catch (error:Dynamic) { trace('[FreePlay] Audio resolution failed: ' + Std.string(error)); }
             if (filePath == null) return;
+
+            #if (target.threaded && sys)
             var capturedBpm:Float = currentBPM;
             var capturedToken:Int = requestToken;
             var capturedIndex:Int = requestedIndex;
@@ -3122,7 +3118,9 @@ class FreeplayState extends MusicBeatState
             #else
             // Fallback for single-threaded targets (web, etc.): load synchronously.
             try {
-                FlxG.sound.playMusic(songs[requestedIndex].mix() == null ? Paths.inst(songName) : backend.SongAudio.load(songs[requestedIndex].mix().instrumental), 0, true);
+                var preview = AssetLoader.loadSound(filePath);
+                if (preview == null) return;
+                FlxG.sound.playMusic(preview, 0, true);
                 applySongPreviewStart(songs[requestedIndex]);
                 FlxG.sound.music.fadeIn(1.0, 0, 0.7);
                 instSound = FlxG.sound.music;
@@ -3169,22 +3167,6 @@ class FreeplayState extends MusicBeatState
         
         Conductor.bpm = 102;
         currentBPM = 102;
-    }
-
-	function releasePreviewSoundCache(songPath:String):Void {
-        if(songPath == null || songPath.length == 0) return;
-
-        var toRemove:Array<String> = [];
-        for(key in Paths.currentTrackedSounds.keys()) {
-            if(key.contains('/' + songPath + '/'))
-                toRemove.push(key);
-        }
-
-        for(key in toRemove) {
-            openfl.Assets.cache.clear(key);
-            Paths.currentTrackedSounds.remove(key);
-            while(Paths.localTrackedAssets.remove(key)) {}
-        }
     }
 
 	var _drawDistance:Int = 4;
@@ -3525,6 +3507,19 @@ class FreeplayState extends MusicBeatState
 	
 	override function destroy():Void
 	{
+		// Invalidate delayed and in-flight work before tearing down its UI.
+		previewLoadToken++;
+		songInfoCardLoadToken++;
+		selectedSongDataLoadToken++;
+		destroyFreeplayVocals();
+		#if (target.threaded && sys)
+		_instLoadMutex.acquire();
+		_pendingInstSound = null;
+		_instLoadMutex.release();
+		_songCardMutex.acquire();
+		_pendingSongCardData = null;
+		_songCardMutex.release();
+		#end
 		#if (MODS_ALLOWED && sys && !mobile)
 		FlxG.stage.window.onDropFile.remove(onDropFile);
 		#end
@@ -3584,10 +3579,11 @@ class FreeplayState extends MusicBeatState
 		Conductor.bpm = 102;
 		FlxG.mouse.visible = false;
 
+		if (instance == this) instance = null;
 		super.destroy();
 
 		FlxG.autoPause = ClientPrefs.data.autoPause;
-		if (!FlxG.sound.music.playing && !stopMusicPlay)
+		if (!stopMusicPlay && (FlxG.sound.music == null || !FlxG.sound.music.playing))
 			FlxG.sound.playMusic(Paths.music('freakyMenu'));
 	}	
 }

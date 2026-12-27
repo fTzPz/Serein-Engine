@@ -93,6 +93,14 @@ class GeneratedSongWriterTest {
         var week:Dynamic=Json.parse(File.getContent(saved.weekPath));
         check(week.songs[0][0]==saved.name && !week.hideFreeplay && week.hideStoryMode,'Generated song is discoverable in Freeplay');
         check(week.difficulties=='Normal','Freeplay advertises the difficulty matching the unsuffixed chart');
+        for (level in ['Easy','Hard']) {
+            var draft = generated('Draft '+level);
+            draft.song.sereinGenerator.difficulty = level.toLowerCase();
+            var variant = GeneratedSongWriter.save(root,draft,paths(),File.getBytes);
+            check(StringTools.endsWith(variant.chartPath, '-'+level.toLowerCase()+'.json'), 'Suffix for '+level);
+            check(variant.difficulty == level && haxe.Json.parse(File.getContent(variant.weekPath)).difficulties == level,
+                'Reopen generated difficulty in the editor and Freeplay');
+        }
         var report:Dynamic=Json.parse(File.getContent(root+'/data/'+saved.name+'/generator-report.txt'));
         check(report.noteCount==result.noteCount && report.requiresManualReview,'Keep generation provenance and the manual-review flag');
         check(report.generator=='Serein Engine','Use the requested Serein Engine name in generated files');

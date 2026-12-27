@@ -99,6 +99,11 @@ class Controls
 		 var p2=keyboardBinds.get("p2_"+key);
 		 if(p2!=null) return result.filter(k->!p2.contains(k));
 		}
+		if (result == null) return switch (key) {
+			case 'space', 'dodge': [FlxKey.SPACE];
+			case 'attack': [FlxKey.SHIFT];
+			default: [];
+		};
 		return result;
 	}
 

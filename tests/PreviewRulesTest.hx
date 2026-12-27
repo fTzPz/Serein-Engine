@@ -1,6 +1,7 @@
 import serein.play.GameplayRules as Rules;
 import serein.play.GameplayRules.HoldScoring;
 import serein.play.VSliceLibrary;
+import serein.play.PackLayout;
 import mobile.input.QuickTapQueue;
 import sys.io.File;
 import sys.FileSystem;
@@ -80,6 +81,18 @@ class PreviewRulesTest {
 		write('pulse-metadata-invalid.json',meta('bad','../other'));
 		write('pulse-chart-invalid.json',chart);
 		for (file in ['Inst','Inst-alt','Voices-voice-alt','Voices-echo']) File.saveContent(dir+'/'+file+'.ogg','');
+		var artDir = dir + '/pack/gameplay/characters/lead';
+		sys.FileSystem.createDirectory(artDir);
+		File.saveContent(artDir+'/lead.json','{}');
+		File.saveContent(artDir+'/lead.png','');
+		var rootPath = dir + '/pack';
+		check(PackLayout.definition(rootPath,'characters','lead') == artDir+'/lead.json','nested character definition');
+		var artKey = PackLayout.art(rootPath,'owner','characters','lead','characters/lead');
+		var fileKey = 'images/'+artKey+'.png';
+		check(PackLayout.resolve(rootPath,'owner',fileKey) == artDir+'/lead.png','nested character texture');
+		check(PackLayout.resolve(rootPath,'other',fileKey) == null,'different owner cannot reuse texture');
+		check(PackLayout.definition(rootPath,'stages','../lead') == null,'invalid stage ID');
+		check(PackLayout.resolve(rootPath,'owner','images/'+artKey+'/../other.png') == null,'invalid atlas path');
 		var first = new VSliceLibrary();
 		first.scan(root,'pack');
 		check(first.songs.length==1 && first.songs[0].mixes.length==1 && first.issues.length==3,'no fallback to default chart');

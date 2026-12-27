@@ -89,11 +89,40 @@ class Hitbox extends MobileInputManager implements IMobileControls
                 if(!preview) button.touchRegion = {x:area.x+rect.x,y:area.y+rect.y,width:rect.width,height:rect.height};
                 setup(button);
                 button.repeatTouchPresses = false;
+                var caption = i == 0 ? 'DODGE' : 'ATTACK';
+                var key = i == 0 ? ClientPrefs.data.mobileExtra1Key : ClientPrefs.data.mobileExtra2Key;
+                var size = Std.int(Math.max(10, Math.min(24, Math.min(rect.height * 0.42, rect.width / 12))));
+                var label = new FlxText(0, 0, rect.width, caption + '  [' + key + ']', size);
+                label.setFormat(Paths.font('vcr.ttf'), size, FlxColor.WHITE, CENTER);
+                label.setBorderStyle(OUTLINE, FlxColor.BLACK, 1.5);
+                button.label = label;
                 add(button);
             }
         }
         updateTrackedButtons();
         #end
+    }
+
+    public function extraAt(pointer:flixel.input.FlxPointer):Int
+    {
+        if (preview || extraMode == NONE) return -1;
+        for (i in 0...2) {
+            var button = i == 0 ? buttonExtra : buttonExtra2;
+            if (button == null || !button.exists || !button.visible || !button.active || members.indexOf(button) < 0) continue;
+            for (camera in button.cameras) if (button.acceptsPointer(pointer,camera)) return i;
+        }
+        return -1;
+    }
+
+    public function heldExtras():Int
+    {
+        if (preview || extraMode == NONE) return 0;
+        var mask = 0;
+        for (touch in FlxG.touches.list) {
+            if (buttonExtra != null && buttonExtra.acceptsHeldTouch(touch)) mask |= 1;
+            if (extraMode == DOUBLE && buttonExtra2 != null && buttonExtra2.acceptsHeldTouch(touch)) mask |= 2;
+        }
+        return mask;
     }
 
     /** Extra actions never participate in note replay. */

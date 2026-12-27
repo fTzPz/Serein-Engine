@@ -2,6 +2,7 @@ package backend;
 
 import backend.Song.SwagSong;
 import backend.SongAudioResolver.SongAudioSelection;
+import serein.play.PackLayout;
 import serein.play.VSliceLibrary;
 import serein.play.VSliceLibrary.NativeMix;
 import states.PlayState;
@@ -77,13 +78,38 @@ class NativeSong {
 		#if MODS_ALLOWED
 		if (mix == null || mix.owner != Mods.currentModDirectory || id == null ||
 			!~/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.match(id) || id.indexOf('..') >= 0) return null;
-		var root = Paths.getModDirectory(mix.owner);
-		for (prefix in ['data','gameplay']) {
-			var file = Path.join([root,prefix,kind,id+'.json']);
-			if (FileSystem.exists(file) && !FileSystem.isDirectory(file)) return file;
-		}
-		#end
+		return PackLayout.definition(Paths.getModDirectory(mix.owner),kind,id);
+		#else
 		return null;
+		#end
+	}
+
+	/** Use the same offset conversion for pack-local characters as the converter. */
+	public static function character(raw:Dynamic,id:String,asPlayer:Bool):Dynamic {
+		#if MODS_ALLOWED
+		if (mix == null || raw == null || raw.assetPath == null || mix.owner != Mods.currentModDirectory) return raw;
+		var root = Paths.getModDirectory(mix.owner);
+		var warnings:Array<String> = [];
+		function art(key:String):String return PackLayout.art(root,mix.owner,'characters',id,key);
+		var image = art(serein.converter.ModContent.image(raw.assetPath));
+		var atlas:String = null;
+		if (!serein.converter.ModContent.usesAnimate(raw)) {
+			var ext = raw.renderType == 'packer' ? '.txt' : '.xml';
+			atlas = Paths.getTextFromFile('images/'+image+ext);
+			if (atlas != null) atlas = Paths.stripBOM(atlas);
+		}
+		var role = asPlayer ? 'player' : (current != null && current.gfVersion == id ? 'gf' : 'opponent');
+		var converted = serein.converter.ModContent.character(raw,role,atlas,warnings);
+		converted.image = image;
+		for (entry in (cast converted.animations:Array<Dynamic>))
+			if (entry.atlasPath != null) entry.atlasPath = art(entry.atlasPath);
+		for (key in ['shadow','shadows','reflection','sereinShadow','sereinReflection'])
+			if (Reflect.hasField(raw,key)) Reflect.setField(converted,key,Reflect.field(raw,key));
+		for (warning in warnings) trace('[V-Slice] ' + id + ' / ' + warning);
+		return converted;
+		#else
+		return raw;
+		#end
 	}
 
 	public static function stage(id:String):Dynamic {
@@ -95,6 +121,24 @@ class NativeSong {
 		var warnings:Array<String> = [];
 		var raw = serein.converter.ChartConverter.parse(File.getContent(file));
 		var stage = serein.converter.ModContent.stage(raw,warnings);
+		#if MODS_ALLOWED
+		var root = Paths.getModDirectory(mix.owner);
+		var artCount = 0;
+		for (prop in (cast stage.objects:Array<Dynamic>)) {
+			if (prop.image == null) continue;
+			prop.image = PackLayout.art(root,mix.owner,'stages',authored,prop.image);
+			artCount++;
+		}
+		// Avoid drawing two full backgrounds. Keep the scripted Tank and Weekend
+		// stages in control of their built-in video/intro sequences.
+		if (artCount > 0) {
+			switch(id) {
+				case 'phillyStreets','phillyStreetsErect','phillyBlazin','tank','tankmanBattlefieldErect':
+					stage.objects = [];
+				default: Reflect.setField(stage,'sereinNativeLayout',true);
+			}
+		}
+		#end
 		for (warning in warnings) trace('[V-Slice] ' + warning);
 		return stage;
 	}

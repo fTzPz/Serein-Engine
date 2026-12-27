@@ -220,6 +220,33 @@ class GlslCompat
   return source;
  }
 
+ /** Accept basic desktop core shaders with explicit stage inputs/outputs.
+  * Keep ES 3, multiple outputs, uniform blocks and unsupported features intact. */
+ static function basicCore(source:String,fragment:Bool):String {
+  var clean=masked(source);
+  var version=~/^[ \t]*#version[ \t]+(?:150|330)[ \t]+core[ \t]*\r?$/m;
+  if(!version.match(clean)) return source;
+  var pos=version.matchedPos();
+  if(~/\b(?:flat|noperspective|centroid|sample|uint|uvec[234]|dvec[234]|double|sampler3D|[iu]sampler\w+|sampler\w+(?:Array|Shadow|MS)|texelFetch\w*|texture(?:Size|Lod|Grad|Offset|Proj)\w*|gl_VertexID|gl_InstanceID|gl_FragData|image\w*Store|buffer|atomic\w+)\b/.match(clean)) return source;
+  if(~/\b(?:in|out|uniform)\s+\w+\s*\{/.match(clean) || ~/#\s*(?:extension|define\s+(?:in|out|texture))\b/.match(clean)) return source;
+  var candidate=source.substr(0,pos.pos)+source.substr(pos.pos+pos.len);
+  clean=masked(candidate);
+  if(fragment) {
+   var location=~/\blayout\s*\(\s*location\s*=\s*0\s*\)\s*(?=out\s+(?:(?:lowp|mediump|highp)\s+)?vec4\b)/;
+   if(location.match(clean)) {
+    var p=location.matchedPos();
+    candidate=candidate.substr(0,p.pos)+candidate.substr(p.pos+p.len);
+   }
+  }
+  if(~/\blayout\s*\(/.match(masked(candidate))) return source;
+  var lowered=legacyTextureCalls(stageInterface(candidate,fragment));
+  var result=masked(lowered);
+  if(~/\btexture\s*\(/.match(result) || ~/\b(?:in|out)\s+\w+\s+\w+\s*(?:;|\[|,)/.match(result)) return source;
+  if(fragment && !~/\bgl_FragColor\b/.match(result)) return source;
+  if(!fragment && !~/\bgl_Position\b/.match(result)) return source;
+  return lowered;
+ }
+
  public static function hasPrecision(source:String):Bool
   return ~/\bprecision\s+(?:lowp|mediump|highp)\s+float\s*;/.match(masked(source));
 
@@ -230,12 +257,27 @@ class GlslCompat
   var version=~/^[ \t]*#version[ \t]+(\d+)/m;
   if(version.match(clean) && Std.parseInt(version.matched(1))>=140) return source;
   if(!~/\b(?:dFdx|dFdy|fwidth)\s*\(/.match(clean)) return source;
+  var existing=~/^[ \t]*#\s*extension\s+GL_OES_standard_derivatives\s*:\s*(?:enable|require|warn|disable)[ \t]*\r?$/m;
+  if(existing.match(clean)) {
+   var pos=existing.matchedPos();
+   var prefix=clean.substr(0,pos.pos);
+   // A conditional directive belongs to its original #if block.
+   var depth=0;
+   ~/^[ \t]*#\s*(if|ifdef|ifndef|endif)\b/gm.map(prefix,r->{
+    depth+=r.matched(1)=='endif'?-1:1;
+    return r.matched(0);
+   });
+   if(depth==0 && ~/\bprecision\b/.match(prefix))
+    return source.substr(pos.pos,pos.len)+'\n'+source.substr(0,pos.pos)+source.substr(pos.pos+pos.len);
+   return source;
+  }
   if(~/^[ \t]*#\s*extension\s+(?:GL_OES_standard_derivatives|all)\s*:/m.match(clean)) return source;
   return '#ifdef GL_OES_standard_derivatives\n#extension GL_OES_standard_derivatives : enable\n#endif\n'+source;
  }
 
  public static function prepare(source:String,fragment:Bool=true):String {
   if(source==null) return null;
+  source=basicCore(source,fragment);
   var version=~/^[ \t]*#version[ \t]+(\d+)/m;
   if(version.match(masked(source)) && Std.parseInt(version.matched(1))>=140) return source;
   return scalars(globals(legacyTextureCalls(stageInterface(source,fragment))));

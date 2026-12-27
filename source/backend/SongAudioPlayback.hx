@@ -40,9 +40,10 @@ class SongAudioPlayback
 
 	public static function needsSync(tracks:Array<FlxSound>, timeMs:Float, tolerance:Float = 40):Bool
 	{
-		if (!Math.isFinite(timeMs) || timeMs < 0) return false;
-		for (track in unique(tracks))
-			if (track.length > 0 && timeMs < track.length && (!track.playing || Math.abs(track.time - timeMs) > tolerance)) return true;
+		if (tracks == null || !Math.isFinite(timeMs) || timeMs < 0) return false;
+		// Read-only predicate. Duplicate references cannot change the answer.
+		for (track in tracks)
+			if (track != null && track.length > 0 && timeMs < track.length && (!track.playing || Math.abs(track.time - timeMs) > tolerance)) return true;
 		return false;
 	}
 }

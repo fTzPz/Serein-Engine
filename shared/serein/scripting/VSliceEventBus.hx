@@ -9,10 +9,12 @@ private typedef VSliceListener = {
 class VSliceEventBus {
     var listeners:Map<String, Array<VSliceListener>> = [];
     var disposed:Bool = false;
-    public final diagnostics = new ScriptDiagnostics();
+    public final diagnostics:ScriptDiagnostics;
     public var onError:String->Dynamic->Void;
 
-    public function new() {}
+    public function new(?collector:ScriptDiagnostics) {
+        diagnostics = collector == null ? new ScriptDiagnostics() : collector;
+    }
 
     public function subscribe(type:String, callback:VSliceScriptEvent->Void):Void->Void {
         if (disposed || type == null || type.length == 0 || callback == null)

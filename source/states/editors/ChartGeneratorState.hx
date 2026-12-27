@@ -210,7 +210,10 @@ class ChartGeneratorState extends MusicBeatState {
             var found:Map<String,String>=new Map();
             var selectedMode = PlayState.SONG != null && Paths.formatToSongPath(PlayState.SONG.song) == Paths.formatToSongPath(song)
                 ? SongAudio.modeOf(PlayState.SONG) : 'auto';
-            var selected = SongAudio.resolve(song, {mode: selectedMode});
+            var selected = backend.NativeSong.active(PlayState.SONG) && Paths.formatToSongPath(PlayState.SONG.song) == Paths.formatToSongPath(song)
+                ? backend.NativeSong.audio() : SongAudio.resolve(song, {mode: selectedMode});
+            if (selected.extraPlayer.length > 0 || selected.extraOpponent.length > 0)
+                throw 'Multiple vocals per singer. Import one combined track per role to avoid losing a stem.';
             if (selected.instrumental != null) found.set('inst', selected.instrumental);
             if (selected.mode == 'mixed') {
                 if (selected.mixed != null) found.set('shared', selected.mixed);
@@ -294,7 +297,7 @@ class ChartGeneratorState extends MusicBeatState {
         #end
         if(snapshot.error!=null){fail(snapshot.error);return;}
         result=snapshot.result;
-        status.text='Generated '+result.noteCount+' notes. Listen, then adjust the draft in Chart Editor.';
+        status.text='Generated '+result.noteCount+' notes at '+result.song.bpm+' BPM. Review the draft before saving.';
         var count=function(role:String):Int return result.counts.exists(role)?result.counts.get(role):0;
         summary.text='BF '+count('player')+'  |  Opponent '+count('opponent')+'  |  GF '+count('gf')+'  |  '+Math.round(result.durationMs/1000)+' seconds';
         if(result.warnings.length>0)summary.text+='  |  '+result.warnings[0];
@@ -340,14 +343,15 @@ class ChartGeneratorState extends MusicBeatState {
                 var root=mod==null||mod.length==0?Paths.mods():Path.join([Paths.mods(),mod]);
                 saved=GeneratedSongWriter.save(root,result,generatedPaths,SongGeneratorJob.readBytes);
             }
-            status.text='Saved new song: '+saved.name+' (Normal difficulty).';
+            status.text='Saved new song: '+saved.name+' ('+saved.difficulty+').';
             summary.text=saved.chartPath;
         }catch(e:Dynamic)fail(e);
     }
     function openInEditor():Void {
         saveSong();if(saved==null)return;
         stopPreview();PlayState.SONG=cast result.song;Song.chartPath=saved.chartPath;
-        Difficulty.list=['Normal'];PlayState.storyDifficulty=0;PlayState.isStoryMode=false;
+        backend.NativeSong.clear();PlayState.customAudioPath=null;Song.loadedSongName=saved.name;
+        Difficulty.list=[saved.difficulty];PlayState.storyDifficulty=0;PlayState.isStoryMode=false;
         Conductor.songPosition=0;leaving=true;
         LoadingState.loadAndSwitchState(new ChartingState(),false);
     }
@@ -394,6 +398,7 @@ class ChartGeneratorState extends MusicBeatState {
         #end
         if(controls.BACK) {
             if(PsychUIInputText.focusOn!=null)PsychUIInputText.focusOn=null;else leave();
+            return;
         }
         if(FlxG.keys.justPressed.TAB&&PsychUIInputText.focusOn==null) {
             for(_ in 0...buttons.length) {keyboardFocus=(keyboardFocus+1)%buttons.length;if(buttons[keyboardFocus].shown()&&buttons[keyboardFocus].enabled())break;}
@@ -435,7 +440,7 @@ class ChartGeneratorState extends MusicBeatState {
         #end
         if(preview.length>0&&result!=null&&x>=28&&x<1252&&y>=478&&y<560) {
             var time=(x-28)/1224*result.durationMs,playing=preview[0].playing;
-            for(channel in preview) {channel.pause();if(time<channel.length){channel.time=time;if(playing)channel.play(true,time);}}
+            backend.SongAudioPlayback.sync(preview,time,playing);
         }
     }
     #if android

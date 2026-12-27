@@ -15,6 +15,11 @@ class AssetResolver
 		#if MODS_ALLOWED
 		if (modsAllowed)
 		{
+			if (serein.play.PackLayout.scoped(file)) {
+				var owner = Mods.currentModDirectory;
+				var resolved = serein.play.PackLayout.resolve(Paths.getModDirectory(owner),owner,file);
+				return resolved == null ? 'assets/shared/__missing_native_art__' : resolved;
+			}
 			var customFile:String = file;
 			if (parentFolder != null)
 				customFile = '$parentFolder/$file';

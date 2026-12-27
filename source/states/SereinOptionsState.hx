@@ -111,7 +111,7 @@ class SereinOptionsState extends MusicBeatState
                 #if mobile
                 choices('Shader Precision', 'mobileShaderPrecision', ['High', 'Medium'], 'High preserves effect precision. Medium can improve compatibility on older GPUs. Reopen the song to apply.'),
                 #end
-                choices('FPS Counter', 'fpsCounterMode', ['Hidden', 'Visible No Background', 'Visible with Background', 'Basic Debug', 'Extended Debug'], 'Choose the frame counter display.'),
+                choices('FPS Counter', 'fpsCounterMode', ['Hidden', 'Visible No Background', 'Visible with Background', 'Basic Debug', 'Extended Debug'], 'Extended Debug shows input, dropped taps and the two most costly script callbacks. Profiling is off in lighter modes.'),
                 choices('Frame Pacing', 'framerateMode', ['Psych', 'Fixed', 'Interpolated'], 'Choose how updates and rendering are scheduled.'),
                 slider('Framerate', 'framerate', 'Update rate. Applied immediately; rendering also follows the frame pacing setting.', 30, 240, 15, true),
                 action('All Graphics Settings', 'Graphics', 'Open every graphics setting, including display and color accessibility.')
