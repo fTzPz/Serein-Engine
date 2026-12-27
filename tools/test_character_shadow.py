@@ -52,6 +52,10 @@ class ShadowTests {
   var old:Dynamic={image:"characters/BOYFRIEND",scale:1};var off=Data.read(old);
   check(!off.enabled,"existing characters do not gain shadows automatically");
   check(off.reflection==false && Data.opacity(off)==0.35,"legacy silhouette defaults remain unchanged");
+  var ground=Data.preset("ground"),mirror=Data.preset("mirror");
+  check(ground.enabled && !ground.reflection && mirror.enabled && mirror.reflection,"distinct projection presets");
+  check(Data.component(null,0,1,0,10)==1 && Data.component([Math.NaN],0,5,-10,10)==5,"invalid script components tolerated");
+  check(Data.component([100],0,0,-89,89)==89,"no singular skews");
   var colored=Data.read({shadow:true,shadow_reflection:true,shadow_alpha:0.65});
   check(colored.reflection==true,"reflection mode is opt-in");
   close(Data.opacity(colored),0.65,"custom opacity reads");

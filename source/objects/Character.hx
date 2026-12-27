@@ -751,7 +751,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 		#if flxanimate
 		if(isAnimateAtlas)
 		{
-			if(atlas.anim.curInstance != null)
+			if(atlas != null && atlas.anim != null && atlas.anim.curInstance != null)
 			{
 				copyAtlasValues();
 				if(shadowSettings.enabled) atlas.drawShadow(shadowSettings);
@@ -764,6 +764,10 @@ class Character extends backend.codename.CodenameSkewedSprite
 					missingText.y = getMidpoint().y - 10;
 					missingText.draw();
 				}
+			}
+			else {
+				alpha = lastAlpha;
+				color = lastColor;
 			}
 			return;
 		}

@@ -3,6 +3,9 @@ package serein.scripting;
 private typedef VSliceListener = {
     var callback:VSliceScriptEvent->Void;
     var active:Bool;
+    var runtime:String;
+    var file:String;
+    var method:String;
 }
 
 /** Runtime-independent dispatch foundation. Does not execute HXC source. */
@@ -16,7 +19,12 @@ class VSliceEventBus {
         diagnostics = collector == null ? new ScriptDiagnostics() : collector;
     }
 
-    public function subscribe(type:String, callback:VSliceScriptEvent->Void):Void->Void {
+    public function listening(type:String):Bool {
+        var group = disposed ? null : listeners.get(type);
+        return group != null && group.length != 0;
+    }
+
+    public function subscribe(type:String, callback:VSliceScriptEvent->Void, ?runtime:String, ?file:String, ?method:String):Void->Void {
         if (disposed || type == null || type.length == 0 || callback == null)
             throw 'Invalid V-Slice subscription';
         var group = listeners.get(type);
@@ -24,7 +32,9 @@ class VSliceEventBus {
             group = [];
             listeners.set(type, group);
         }
-        var entry:VSliceListener = {callback: callback, active: true};
+        var entry:VSliceListener = {callback: callback, active: true,
+            runtime:runtime == null ? 'vslice-event' : runtime,
+            file:file == null ? '' : file, method:method == null ? type : method};
         group.push(entry);
         return function() {
             entry.active = false;
@@ -45,13 +55,14 @@ class VSliceEventBus {
                 try {
                     entry.callback(event);
                 } catch (error:Dynamic) {
-                    diagnostics.report('vslice-event', '', event.type, error);
+                    diagnostics.report(entry.runtime, entry.file, entry.method, error);
                     entry.active = false;
                     group.remove(entry);
-                    if (onError != null) onError(event.type, error);
-                    else trace(error);
+                    if (onError != null) {
+                        try onError(event.type, error) catch (failed:Dynamic) trace(failed);
+                    } else trace(error);
                 }
-                diagnostics.finish('vslice-event', '', event.type, start);
+                diagnostics.finish(entry.runtime, entry.file, entry.method, start);
             }
         }
         return !event.eventCanceled;

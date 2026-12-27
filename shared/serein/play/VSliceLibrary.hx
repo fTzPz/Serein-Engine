@@ -150,6 +150,14 @@ class VSliceLibrary {
 		return 'vs-$owner-' + m.id.length + '-' + m.id + '-' + m.variation.length + '-' + m.variation;
 	}
 
+	public static function songScript(m:NativeMix):String {
+		if (m == null || !idOk(m.id) || m.variation == null || (m.variation != '' && !idOk(m.variation))
+			|| m.chartPath == null) return null;
+		var suffix = m.variation == '' ? '' : '-' + m.variation;
+		if (Path.withoutDirectory(m.chartPath) != m.id + '-chart' + suffix + '.json') return null;
+		return Path.join([Path.directory(m.chartPath),m.id + suffix + '.hxc']);
+	}
+
 	public static function open(m:NativeMix, difficulty:String):Dynamic {
 		if (!m.difficulties.contains(difficulty)) throw 'Undeclared difficulty: ' + difficulty;
 		var raw:Dynamic = read(m.chartPath);

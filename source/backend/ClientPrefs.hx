@@ -10,6 +10,7 @@ import states.TitleState;
 @:structInit class SaveVariables {
 	public var restartStyle:String = 'V-Slice';
 	public var freeplayPackVideos:Bool = false;
+	public var trustedSongClasses:Bool = false;
 	public var strumlineBackgroundOpacity:Float = 0;
 	public var cameraMovement:Bool = false;
 	public var cameraMovementAmount:Int = 20;

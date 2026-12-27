@@ -33,6 +33,15 @@ class Paths
 	 */
 	static var tempFramesCache:Map<String, FlxAtlasFrames> = [];
 
+	static var animateScope:String;
+	static function resetAnimateCache():Void
+	{
+		animateAtlasExistenceCache.clear();
+		animateAtlasAnimationCache.clear();
+		animateAtlasSpriteJsonCache.clear();
+		animateAtlasPageKeysCache.clear();
+	}
+
 	static var animateAtlasExistenceCache:Map<String, Bool> = [];
 	static var animateAtlasAnimationCache:Map<String, String> = [];
 	static var animateAtlasSpriteJsonCache:Map<String, Array<String>> = [];
@@ -112,6 +121,15 @@ class Paths
 		if (key.length == 0)
 			return false;
 
+		var scope = Std.string(currentLevel);
+		#if MODS_ALLOWED
+		scope += ':' + Mods.currentModDirectory;
+		#end
+		if (scope != animateScope) {
+			resetAnimateCache();
+			animateScope = scope;
+		}
+
 		if (animateAtlasExistenceCache.exists(key))
 			return animateAtlasExistenceCache.get(key);
 
@@ -136,8 +154,11 @@ class Paths
 			}
 
 			var pageKey:String = '$key/spritemap$suffix';
-			if (!fileExists('images/$pageKey.png', IMAGE))
-				continue;
+			if (!fileExists('images/$pageKey.png', IMAGE)) {
+				trace('[Animate] Missing matching PNG for ' + pageKey);
+				animateAtlasExistenceCache.set(key, false);
+				return false;
+			}
 
 			spriteJsons.push(spriteJson);
 			pageKeys.push(pageKey);
@@ -210,6 +231,7 @@ class Paths
 	@:access(flixel.system.frontEnds.BitmapFrontEnd._cache)
 	public static function clearStoredMemory()
 	{
+		resetAnimateCache();
 		// clear anything not in the tracked assets list
 		for (key in FlxG.bitmap._cache.keys())
 		{
@@ -1019,13 +1041,15 @@ class Paths
 		if (spriteJson != null)
 		{
 			changedAtlasJson = true;
-			spriteJson = File.getContent(spriteJson);
+			spriteJson = AssetLoader.loadText(spriteJson);
+			if (spriteJson == null) throw 'Missing Animate description';
 		}
 
 		if (animationJson != null)
 		{
 			changedAnimJson = true;
-			animationJson = File.getContent(animationJson);
+			animationJson = AssetLoader.loadText(animationJson);
+			if (animationJson == null) throw 'Missing Animate description';
 		}
 
 		// Folder/path-based auto-detection with full multi-page support
@@ -1082,6 +1106,11 @@ class Paths
 				changedAnimJson = (animationJson != null);
 			}
 
+			if (spritePages.length > 1)
+			{
+				spr.loadAtlasPages(spriteImgs, spritePages, animationJson);
+				return;
+			}
 			if (spritePages.length == 1)
 			{
 				folderOrImg = spriteImgs[0];
@@ -1091,6 +1120,8 @@ class Paths
 				folderOrImg = spriteImgs[0];
 		}
 
+		if (folderOrImg == null || spriteJson == null || animationJson == null)
+			throw 'Incomplete Animate atlas. Expected a sprite image, a matching map and Animation.json.';
 		spr.loadAtlasEx(folderOrImg, spriteJson, animationJson);
 	}
 	#end

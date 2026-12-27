@@ -49,6 +49,34 @@ class CharacterShadowData
   return Math.max(min, Math.min(max, n));
  }
 
+ /** Read a single live component without allocating a temporary pair per draw. */
+ public static inline function component(values:Array<Float>, axis:Int, fallback:Float, low:Float, high:Float):Float
+ {
+  return values == null || values.length <= axis ? fallback : scalar(values[axis],fallback,low,high);
+ }
+
+ public static function preset(kind:String):CharacterShadowSettings {
+  var value = defaults();
+  switch (kind) {
+   case 'ground':
+    value.enabled = true;
+    value.flipX = false;
+    value.scale = [1,0.22];
+    value.skew = [28,0];
+    value.opacity = 0.42;
+   case 'mirror':
+    value.enabled = true;
+    value.flipX = false;
+    value.reflection = true;
+    value.scale = [1,1];
+    value.skew = [0,0];
+    value.opacity = 0.32;
+   case 'off':
+   default: throw 'Unknown projection preset';
+  }
+  return value;
+ }
+
  public static function pair(value:Dynamic, fallback:Array<Float>, min:Float, max:Float):Array<Float>
  {
   var source:Array<Dynamic> = Std.isOfType(value, Array) ? cast value : [];

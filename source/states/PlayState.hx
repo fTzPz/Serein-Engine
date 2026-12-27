@@ -109,6 +109,19 @@ class PlayState extends MusicBeatState
 {
 	public final vsliceEvents = new serein.scripting.VSliceEventBus(serein.scripting.ScriptDiagnostics.session);
 
+	#if (HSCRIPT_ALLOWED && MODS_ALLOWED)
+	var songClass:serein.scripting.SongClassAdapter;
+	#end
+	var sentSongEnd = false;
+
+	// Avoid creating an event and payload every frame when no mod subscribes.
+	function emitSongEvent(kind:String, elapsed:Float = 0, ?note:Note, opponent:Bool = false):Void {
+		if (!vsliceEvents.listening(kind)) return;
+		vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent(kind,false,{
+			beat:curBeat, step:curStep, elapsed:elapsed, note:note, isOpponent:opponent
+		}));
+	}
+
  public static var opponentMode:Bool=false;
  public static var coopMode:Bool=false;
  public var camNotes:FlxCamera;
@@ -1312,6 +1325,10 @@ class PlayState extends MusicBeatState
 			prepareScrollVelocity();
 		}
 
+		#if (HSCRIPT_ALLOWED && MODS_ALLOWED)
+		songClass = backend.NativeSong.loadSongClass(this);
+		#end
+		emitSongEvent('CREATE');
 		// Play the chart's configured video intro or the supplied fallback video.
 		// Missing assets and disabled codecs fall back to the normal countdown.
 		if (!trySereinVideoIntro()) startCallback();
@@ -2348,6 +2365,7 @@ class PlayState extends MusicBeatState
 							paused = false;
 							resumingWithCountdown = false;
 							callOnScripts('onResume');
+							emitSongEvent('RESUME');
 							resetRPC(startTimer != null && startTimer.finished);
 							runSongSyncThread();
 						}
@@ -2373,6 +2391,7 @@ class PlayState extends MusicBeatState
 				paused = false;
 				resumingWithCountdown = false;
 				callOnScripts('onResume');
+				emitSongEvent('RESUME');
 				resetRPC(startTimer != null && startTimer.finished);
 				runSongSyncThread();
 			}
@@ -2768,7 +2787,7 @@ class PlayState extends MusicBeatState
 		#end
 		setOnScripts('songLength', songLength);
 		callOnScripts('onSongStart');
-		vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('SONG_START'));
+		emitSongEvent('SONG_START');
 
 		runSongSyncThread();
 	}
@@ -3218,6 +3237,8 @@ class PlayState extends MusicBeatState
 			#end
 
 			callOnScripts('onResume');
+
+			emitSongEvent('RESUME');
 			resetRPC(startTimer != null && startTimer.finished);
 			runSongSyncThread();
 		}
@@ -3336,7 +3357,7 @@ class PlayState extends MusicBeatState
 		}
 		#end
 		callOnScripts('onUpdate', [elapsed]);
-		if (!paused) vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('UPDATE', false, {elapsed: elapsed}));
+		if (!paused) emitSongEvent('UPDATE',elapsed);
 
 		super.update(elapsed);
 		updateGameplayPerformanceTracker(elapsed);
@@ -3361,6 +3382,7 @@ class PlayState extends MusicBeatState
 		{
 			var ret:Dynamic = callOnScripts('onPause', null, true);
 			if(ret != LuaUtils.Function_Stop) {
+				emitSongEvent('PAUSE');
 				openPauseMenu();
 			}
 		}
@@ -3986,6 +4008,7 @@ class PlayState extends MusicBeatState
 			var ret:Dynamic = callOnScripts('onGameOver', null, true);
 			if(ret != LuaUtils.Function_Stop)
 			{
+				emitSongEvent('GAME_OVER');
 				FlxG.animationTimeScale = 1;
 				boyfriend.stunned = true;
 				deathCounter++;
@@ -4927,6 +4950,7 @@ class PlayState extends MusicBeatState
 		var ret:Dynamic = callOnScripts('onEndSong', null, true);
 		if(ret != LuaUtils.Function_Stop && !transitioning)
 		{
+			if (!sentSongEnd) { sentSongEnd = true; emitSongEvent('SONG_END'); }
 			#if !switch
 			var percent:Float = ratingPercent;
 			if(Math.isNaN(percent)) percent = 0;
@@ -6223,6 +6247,7 @@ class PlayState extends MusicBeatState
 			end.extraData['holdSplash'].visible = false;
 
 		if (shouldApplyMiss && !(isSlice() && daNote.isSustainNote)) {
+			emitSongEvent('NOTE_MISS',0,daNote);
 			noteMissCommon(daNote.noteData, daNote, true);
 		}
 
@@ -6425,6 +6450,7 @@ class PlayState extends MusicBeatState
 		if (opponentDrain && !note.isSustainNote && !practiceMode && health > OPPONENT_DRAIN_FLOOR)
 			health = Math.max(OPPONENT_DRAIN_FLOOR, health - note.hitHealth * healthLoss);
 
+		emitSongEvent('NOTE_HIT',0,note,true);
 		stagesFunc(function(stage:BaseStage) stage.opponentNoteHit(note));
 		var result:Dynamic = callOnLuas('opponentNoteHit', [noteIndex, Math.abs(note.noteData), note.noteType, note.isSustainNote]);
 		if(result != LuaUtils.Function_Stop && result != LuaUtils.Function_StopHScript && result != LuaUtils.Function_StopAll) callOnHScript('opponentNoteHit', [note]);
@@ -6640,6 +6666,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 
+		if (!note.hitCausesMiss) emitSongEvent('NOTE_HIT',0,note);
 		stagesFunc(function(stage:BaseStage) stage.goodNoteHit(note));
 		var result:Dynamic = callOnLuas('goodNoteHit', [noteIndex, note.noteData, note.noteType, note.isSustainNote]);
 		if(result != LuaUtils.Function_Stop && result != LuaUtils.Function_StopHScript && result != LuaUtils.Function_StopAll) callOnHScript('goodNoteHit', [note]);
@@ -6716,7 +6743,10 @@ class PlayState extends MusicBeatState
 	}
 
 	override function destroy() {
-		vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('DESTROY'));
+		emitSongEvent('DESTROY');
+		#if (HSCRIPT_ALLOWED && MODS_ALLOWED)
+		if (songClass != null) { songClass.destroy(); songClass = null; }
+		#end
 		vsliceEvents.destroy();
 		#if android
 		FlxG.stage.removeEventListener(openfl.events.TouchEvent.TOUCH_BEGIN, rememberTouch);
@@ -6888,7 +6918,7 @@ class PlayState extends MusicBeatState
 	}
 	setOnScripts('curStep', curStep);
 	callOnScripts('onStepHit');
-	vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('SONG_STEP_HIT', false, {step: curStep, beat: curBeat}));
+	emitSongEvent('SONG_STEP_HIT');
 }	var lastBeatHit:Int = -1;
 
 	override function beatHit()
@@ -6979,7 +7009,7 @@ class PlayState extends MusicBeatState
 
 		setOnScripts('curBeat', curBeat);
 		callOnScripts('onBeatHit');
-		vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('SONG_BEAT_HIT', false, {step: curStep, beat: curBeat}));
+		emitSongEvent('SONG_BEAT_HIT');
 			backend.codename.CodenameRuntime.beat(curBeat);
 	}
 

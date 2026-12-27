@@ -419,7 +419,18 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			unsavedProgress = true;
 		};
 		menu.add(shadowOpacity);
-		menu.add(new PsychUIButton(15, 320, 'Save Character', saveCharacter));
+		function preset(kind:String):Void {
+			if (character == null) return;
+			// Retain the artist's ground contact point for every character size.
+			var anchor = character.shadowSettings.offset.copy();
+			character.shadowSettings = backend.CharacterShadowData.preset(kind);
+			character.shadowSettings.offset = anchor;
+			reloadShadowOptions();
+			unsavedProgress = true;
+		}
+		menu.add(new PsychUIButton(145, 266, 'Ground', () -> preset('ground'), 83, 25));
+		menu.add(new PsychUIButton(236, 266, 'Mirror', () -> preset('mirror'), 83, 25));
+		menu.add(new PsychUIButton(15, 313, 'Save Character', saveCharacter, 128, 24));
 		UI_characterbox.getTab('Shadow').text.text = 'Shadows';
 		reloadShadowOptions();
 	}
@@ -468,7 +479,13 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 					var atlasPath = character.animationAtlasPath(myAnim);
 					if(animateGhostImage != atlasPath)
 					{
-						Paths.loadAnimateAtlas(animateGhost, atlasPath);
+						try Paths.loadAnimateAtlas(animateGhost, atlasPath) catch (error:Dynamic) {
+							animateGhostImage = null;
+							animateGhost.visible = false;
+							trace('[Character Editor] Ghost atlas: ' + Std.string(error));
+							FlxG.sound.play(Paths.sound('cancelMenu'));
+							return;
+						}
 						animateGhostImage = atlasPath;
 					}
 					if(!Character.registerAnimateAnimation(animateGhost, myAnim, 'anim')) return;

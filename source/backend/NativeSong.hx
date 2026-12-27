@@ -59,6 +59,37 @@ class NativeSong {
 	public static function scoreName():String
 		return active(PlayState.SONG) ? VSliceLibrary.key(mix) : Song.loadedSongName;
 
+	#if (HSCRIPT_ALLOWED && MODS_ALLOWED)
+	/** Load exactly one class belonging to the selected native variation. */
+	public static function loadSongClass(game:PlayState):serein.scripting.SongClassAdapter {
+		if (!ClientPrefs.data.trustedSongClasses || !ScriptRuntimeProfile.allowHaxe()
+			|| !active(PlayState.SONG) || mix == null || Mods.currentModDirectory != mix.owner
+			|| backend.codename.CodenameCompat.active || PlayState.chartingMode || game.stagePreviewMode) return null;
+		var file = VSliceLibrary.songScript(mix);
+		if (file == null) return null;
+		try {
+			if (!FileSystem.exists(file) || FileSystem.isDirectory(file)) return null;
+			if (FileSystem.stat(file).size > 1024 * 1024) throw 'Song class exceeds 1 MiB';
+			var code = Paths.stripBOM(File.getContent(file));
+			var bindings:Map<String,Dynamic> = [];
+			bindings.set('game',game);
+			bindings.set('funkin.play.PlayState',PlayState);
+			bindings.set('funkin.Conductor',Conductor);
+			bindings.set('flixel.FlxG',flixel.FlxG);
+			bindings.set('flixel.FlxSprite',flixel.FlxSprite);
+			bindings.set('flixel.tweens.FlxTween',flixel.tweens.FlxTween);
+			bindings.set('flixel.math.FlxMath',flixel.math.FlxMath);
+			bindings.set('flixel.util.FlxTimer',flixel.util.FlxTimer);
+			return serein.scripting.SongClassAdapter.bind(game.vsliceEvents,file,code,mix.id,bindings);
+		} catch (error:Dynamic) {
+			var message = '[HXC] ' + file + ' / ' + Std.string(error);
+			trace(message);
+			game.addTextToDebug(message,flixel.util.FlxColor.RED);
+			return null;
+		}
+	}
+	#end
+
 	public static function tankIntro(song:String,cursing:Bool):String {
 		if (mix != null && active(PlayState.SONG))
 			return serein.play.PackVideos.tankIntro(mix.id,mix.variation,cursing);
@@ -111,7 +142,9 @@ class NativeSong {
 		converted.image = image;
 		for (entry in (cast converted.animations:Array<Dynamic>))
 			if (entry.atlasPath != null) entry.atlasPath = art(entry.atlasPath);
-		for (key in ['shadow','shadows','reflection','sereinShadow','sereinReflection'])
+		for (key in ['shadow','shadows','reflection','sereinShadow','sereinReflection',
+			'shadow_offset','shadow_scale','shadow_skew','shadow_flip_x','shadow_flip_y',
+			'shadow_alpha','shadow_reflection'])
 			if (Reflect.hasField(raw,key)) Reflect.setField(converted,key,Reflect.field(raw,key));
 		for (warning in warnings) trace('[V-Slice] ' + id + ' / ' + warning);
 		return converted;

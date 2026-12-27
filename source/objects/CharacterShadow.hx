@@ -23,17 +23,14 @@ class CharacterShadow extends FlxSkewedSprite
    visible = false;
    return;
   }
-  var safeOffset = CharacterShadowData.pair(settings.offset, [5,240], -9000, 9000);
-  var safeScale = CharacterShadowData.pair(settings.scale, [1,0.4], 0, 10);
-  var safeSkew = CharacterShadowData.pair(settings.skew, [50,0], -89, 89);
   if (frames != owner.frames) frames = owner.frames;
   frame = owner.frame;
-  x = owner.x + safeOffset[0];
-  y = owner.y + safeOffset[1];
+  x = owner.x + CharacterShadowData.component(settings.offset,0,5,-9000,9000);
+  y = owner.y + CharacterShadowData.component(settings.offset,1,240,-9000,9000);
   origin.copyFrom(owner.origin);
   offset.copyFrom(owner.offset);
-  scale.set(owner.scale.x * safeScale[0], owner.scale.y * safeScale[1]);
-  skew.set(safeSkew[0], safeSkew[1]);
+  scale.set(owner.scale.x * CharacterShadowData.component(settings.scale,0,1,0,10), owner.scale.y * CharacterShadowData.component(settings.scale,1,0.4,0,10));
+  skew.set(CharacterShadowData.component(settings.skew,0,0,-89,89), CharacterShadowData.component(settings.skew,1,0,-89,89));
   flipX = owner.flipX != settings.flipX;
   flipY = owner.flipY != settings.flipY;
   angle = owner.angle;
@@ -41,7 +38,7 @@ class CharacterShadow extends FlxSkewedSprite
   // Never reuse the owner's transform object by reference.
   color = settings.reflection == true ? owner.color : 0xFF000000;
   alpha = owner.alpha * CharacterShadowData.opacity(settings);
-  visible = owner.visible && settings.enabled;
+  visible = owner.visible && settings.enabled && alpha > 0 && scale.x != 0 && scale.y != 0;
   cameras = owner.cameras;
   scrollFactor.copyFrom(owner.scrollFactor);
   antialiasing = owner.antialiasing;

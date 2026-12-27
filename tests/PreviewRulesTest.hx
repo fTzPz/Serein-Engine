@@ -103,6 +103,8 @@ class PreviewRulesTest {
 		var mixes = lib.songs[0].mixes;
 		check(mixes.length==2 && mixes[0].variation=='' && mixes[1].variation=='alt','default first');
 		check(mixes[1].instrumental==dir+'/Inst-alt.ogg' && mixes[1].playerVoices[0]==dir+'/Voices-voice-alt.ogg','local stems');
+		check(VSliceLibrary.songScript(mixes[0]) == dir+'/pulse.hxc','base class path');
+		check(VSliceLibrary.songScript(mixes[1]) == dir+'/pulse-alt.hxc','variation class path');
 		check(mixes[1].opponentVoices[0]==dir+'/Voices-echo.ogg','shared voice');
 		check(VSliceLibrary.key(mixes[0])!=VSliceLibrary.key(mixes[1]) && VSliceLibrary.key(mixes[1])!=VSliceLibrary.key(lib.songs[1].mixes[1]),'score isolation');
 		write('pulse-metadata-alt.json',meta('voice',null));

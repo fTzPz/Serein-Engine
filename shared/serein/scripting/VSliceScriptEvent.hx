@@ -3,7 +3,13 @@ package serein.scripting;
 /** Serein-side event envelope. Not a replacement for Polymod's typed events.
  * Cancellation must be explicitly honored by the gameplay integration.
  */
+@:keep
 class VSliceScriptEvent {
+    public var elapsed(default, null):Float = 0;
+    public var beat(default, null):Int = 0;
+    public var step(default, null):Int = 0;
+    public var note(default, null):Dynamic;
+    public var isOpponent(default, null):Bool = false;
     public var type(default, null):String;
     public var cancelable(default, null):Bool;
     public var eventCanceled(default, null):Bool = false;
@@ -16,6 +22,13 @@ class VSliceScriptEvent {
         this.type = type;
         this.cancelable = cancelable;
         this.payload = payload;
+        if (payload != null && Reflect.isObject(payload)) {
+            if (Reflect.hasField(payload,'elapsed')) elapsed = payload.elapsed;
+            if (Reflect.hasField(payload,'beat')) beat = payload.beat;
+            if (Reflect.hasField(payload,'step')) step = payload.step;
+            if (Reflect.hasField(payload,'note')) note = payload.note;
+            isOpponent = Reflect.field(payload,'isOpponent') == true;
+        }
     }
 
     public function cancelEvent():Void {
