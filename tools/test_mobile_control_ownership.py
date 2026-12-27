@@ -11,6 +11,8 @@ suspension = block_after(source, r'function\s+syncNativeVisibility\s*\(')
 leaf = block_after(source, r'function\s+currentLeaf\s*\(')
 menu = block_after((ROOT/'source/backend/ui/MenuTouchStyle.hx').read_text(), r'function\s+ownsPoint\s*\(')
 button = (ROOT/'source/mobile/objects/TouchButton.hx').read_text()
+pointer = block_after(button, r'function\s+acceptsPointer\s*\(')
+lane_at = block_after((ROOT/'source/mobile/objects/Hitbox.hx').read_text(), r'function\s+laneAt\s*\(')
 hold = block_after(button, r'function\s+updateTouchHold\s*\(')
 cancel = block_after(button, r'function\s+cancelPress\s*\(')
 files = {
@@ -92,6 +94,8 @@ class OwnershipTests {
 }'''
 }
 files['holds/HoldTests.hx'] = '''
+import serein.ui.MobileLayout;
+typedef Point = {x:Float, y:Float};
 class Touch {
  public var touchPointID:Int;
  public var x:Float;
@@ -99,7 +103,8 @@ class Touch {
  public var justPressed=true;
  public var justReleased=false;
  public function new(id:Int,x:Float) {touchPointID=id;this.x=x;}
- public function getScreenPosition(camera:Int,point:Float):Float return x;
+ public var y:Float=50;
+ public function getScreenPosition(camera:Int,point:Float):Point return {x:x,y:y};
  public function getWorldPosition(camera:Int,point:Float):Float return x;
  public function lift():Void {pressed=false;justPressed=false;justReleased=true;}
 }
@@ -118,12 +123,16 @@ class HitboxButton {
  var cancelledTouchIds:Array<Int>=[];
  var repeatTouchPresses=false;
  var laneTouches=new mobile.input.LaneTouchTracker();
- var exists=true;var active=true;var visible=true;
+ public var exists=true;public var active=true;public var visible=true;
+ final currentTouches:Array<Int>=[];
+ final freshTouches:Array<Int>=[];
  var onDown={fire:function() {}};
- var cameras=[0];
+ public var cameras=[0];
  var _point=0.;
  var start:Float;
- public var inputAllowed:Float->Bool;
+ public var inputAllowed:Point->Bool;
+ public var touchRegion:serein.ui.MobileLayout.TouchRect;
+ public function acceptsPointer(pointer:Touch,camera:Int):Bool {'''+pointer+'''}
  public var events:Array<String>=[];
  public function new(start:Float) {this.start=start;}
  function overlapsPoint(point:Float,screen:Bool,camera:Int):Bool return point>=start && point<start+100;
@@ -134,6 +143,8 @@ class HitboxButton {
  public function cancelPress():Void {'''+cancel+'''}
 }
 class HoldTests {
+ static var lanes:Array<HitboxButton>=[];
+ static function laneAt(pointer:Touch):Int {'''+lane_at+'''}
  static var count=0;
  static function check(button:HitboxButton,events:String):Void {
   button.updateTouchHold();
@@ -151,7 +162,7 @@ class HoldTests {
    check(lane,'down,up');
   }
   var left=new HitboxButton(0), right=new HitboxButton(100);
-  right.inputAllowed=x -> x<180;
+  right.inputAllowed=p -> p.x<180;
   var finger=new Touch(4,99), chord=new Touch(12,150);
   FlxG.touches.list=[finger,chord];check(left,'down');check(right,'down');
   finger.justPressed=chord.justPressed=false;
@@ -162,7 +173,32 @@ class HoldTests {
   right.cancelPress();check(right,'down,out,down');
   finger.lift();check(right,'down,out,down');
   FlxG.touches.list=[new Touch(4,165)];check(right,'down,out,down,down');
-  Sys.println('PASS: '+count+' Android hitbox hold, swipe and pause checks');
+  for(bottom in [false,true]) {
+   lanes=[];
+   for(rect in MobileLayout.lanes(1601,720,2,bottom)) {
+    var button=new HitboxButton(rect.x+150);
+    button.touchRegion=rect;
+    button.inputAllowed=p -> p.x>=20;
+    lanes.push(button);
+   }
+   var tap=new Touch(1,21);
+   tap.y=360;
+   if(laneAt(tap)!=0) throw 'lost tap outside the arrow art';
+   FlxG.touches.list=[tap];check(lanes[0],'down');
+   tap.x=19;
+   if(laneAt(tap)!=-1) throw 'UI tap leaked';
+   check(lanes[0],'down,out');
+   tap.x=400;
+   if(laneAt(tap)!=1) throw 'lane boundary';
+   tap.x=1600;
+   if(laneAt(tap)!=3) throw 'odd width last pixel';
+   lanes[3].active=false;
+   if(laneAt(tap)!=-1) throw 'inactive lane';
+   tap.x=155;
+   tap.y=bottom ? 719 : 0;
+   if(laneAt(tap)!=-1) throw 'extra action hit a note';
+  }
+  Sys.println('PASS: '+count+' Android hitbox hold, swipe and pause checks plus tap geometry');
  }
 }
 '''
@@ -176,4 +212,4 @@ with tempfile.TemporaryDirectory(prefix='serein-mobile-owner-') as temporary:
     tracker=root/'holds/mobile/input/LaneTouchTracker.hx'
     tracker.parent.mkdir(parents=True,exist_ok=True)
     tracker.write_text((ROOT/'source/mobile/input/LaneTouchTracker.hx').read_text())
-    subprocess.run(['haxe','-cp',str(root/'holds'),'--run','HoldTests'],check=True)
+    subprocess.run(['haxe','-cp',str(ROOT/'shared'),'-cp',str(root/'holds'),'--run','HoldTests'],check=True)

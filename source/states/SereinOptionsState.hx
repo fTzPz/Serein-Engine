@@ -21,7 +21,7 @@ class SereinOptionsState extends MusicBeatState
     final categories = ['Gameplay', 'Video', 'Customize', 'Accessibility'];
     final categorySections = [[2, 3, 6], [0], [1, 4, 5], [7]];
     final sectionNames = ['Video', 'Customize', 'Gameplay', 'Controls', 'Note Skins', 'Audio', 'Serein', 'Accessibility'];
-    final categoryCharacters = ['pico-player', 'bf', 'gf', 'senpai'];
+    final categoryCharacters = ['bf', 'senpai', 'gf', 'dad'];
     final categoryDescriptions = [
         'Input, play rules and engine compatibility.',
         'Display, shaders, 3D and framerate.',
@@ -70,6 +70,8 @@ class SereinOptionsState extends MusicBeatState
     var pickerOpen:Bool;
     final pickerElements:Array<FlxSprite> = [];
     final pickerPortraits:Array<MenuCharacter> = [];
+    var videoMonitor:FlxSprite;
+    var monitorSlot:Int = -1;
     final portraitCenters = [211, 640, 1069];
     var pickerShift:Float = 0;
     var pickerPrevious:FlxText;
@@ -226,6 +228,8 @@ class SereinOptionsState extends MusicBeatState
     {
         for (layer in buildBackdrop(0xFF091728)) pickerElements.push(layer);
         pickerElements.push(label(368, 58, 544, 'Options', 70, 0xFFE9F6FF, true));
+        videoMonitor = buildVideoMonitor();
+        pickerElements.push(videoMonitor);
         for (i in 0...3)
         {
             var portrait = new MenuCharacter(0, '');
@@ -242,6 +246,27 @@ class SereinOptionsState extends MusicBeatState
         pickerElements.push(solid(480, 573, 320, 3, 0xFF4FADCC));
         pickerElements.push(label(340, 656, 600, #if mobile 'Swipe to choose · Tap the center to open' #else 'Left / Right to choose · Enter to open' #end, 17, 0xFF94B7D6, true));
         pickerElements.push(label(99, 637, 176, '< Back', 22, 0xFFDCEFFF, false));
+    }
+
+    // One cached bezel follows the Video portrait through all three slots.
+    function buildVideoMonitor():FlxSprite
+    {
+        var bitmap = new openfl.display.BitmapData(420, 340, true, 0);
+        function rect(x:Int, y:Int, w:Int, h:Int, color:UInt):Void
+            bitmap.fillRect(new openfl.geom.Rectangle(x, y, w, h), color);
+        rect(10, 12, 410, 320, 0xFF030915);
+        rect(0, 0, 412, 322, 0xFF030915);
+        rect(7, 7, 398, 308, 0xFF397AC5);
+        rect(7, 7, 398, 6, 0xFF91F8FF);
+        rect(16, 16, 380, 274, 0xFF091728);
+        rect(22, 22, 368, 262, 0xFF18305A);
+        for (i in 0...32) rect(22, 24 + i * 8, 368, 2, 0xFF213E69);
+        for (i in 0...7) rect(22 + i * 11, 298, 6, 10, 0xFF091728);
+        rect(361, 298, 25, 9, 0xFF9AFFD3);
+        var bezel = new FlxSprite().loadGraphic(bitmap);
+        bezel.scrollFactor.set();
+        add(bezel);
+        return bezel;
     }
 
     function buildBackdrop(color:Int):Array<FlxSprite>
@@ -279,18 +304,34 @@ class SereinOptionsState extends MusicBeatState
         pickerDescription.text = categoryDescriptions[category];
 
         var entries = [previous, category, next];
+        monitorSlot = -1;
+        videoMonitor.visible = false;
         for (i => portrait in pickerPortraits)
         {
             portrait.changeCharacter(categoryCharacters[entries[i]]);
-            portrait.visible = portrait.animation.getByName('idle') != null;
+            portrait.visible = portrait.animation.getByName('idle') != null && portrait.frameWidth > 0 && portrait.frameHeight > 0;
             portrait.active = portrait.visible && !ClientPrefs.data.lowQuality;
             if (!portrait.visible) continue;
             var height = i == 1 ? 340 : 205;
             var width = i == 1 ? 490 : 262;
+            var baseline:Float = i == 1 ? 484 : 465;
+            var isVideo = portrait.character == 'senpai';
+            if (isVideo)
+            {
+                monitorSlot = i;
+                var zoom = height / 340.0;
+                videoMonitor.scale.set(zoom, zoom);
+                videoMonitor.updateHitbox();
+                videoMonitor.y = baseline - videoMonitor.height;
+                videoMonitor.visible = true;
+                videoMonitor.alpha = i == 1 ? 1 : 0.58;
+                width = Std.int(360 * zoom);
+                height = Std.int(256 * zoom);
+            }
             var fit = Math.min(width, portrait.frameWidth * height / portrait.frameHeight);
-            portrait.setGraphicSize(Std.int(fit), 0);
+            portrait.setGraphicSize(Std.int(Math.max(1, fit)), 0);
             portrait.updateHitbox();
-            portrait.y = (i == 1 ? 484 : 465) - portrait.height;
+            portrait.y = isVideo ? videoMonitor.y + 153 * videoMonitor.scale.y - portrait.height / 2 : baseline - portrait.height;
             portrait.alpha = i == 1 ? 1 : 0.58;
         }
         layoutPicker();
@@ -298,6 +339,8 @@ class SereinOptionsState extends MusicBeatState
 
     function layoutPicker():Void
     {
+        if (monitorSlot >= 0)
+            videoMonitor.x = portraitCenters[monitorSlot] + pickerShift - 206 * videoMonitor.scale.x;
         for (i => portrait in pickerPortraits)
             portrait.x = portraitCenters[i] + pickerShift - portrait.width / 2;
         pickerPrevious.x = 55 + pickerShift;

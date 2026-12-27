@@ -5,23 +5,28 @@ package mobile.input;
 class LaneTouchTracker
 {
     var previous:Array<Int> = [];
+    var scratch:Array<Int> = [];
     public function new() {}
 
     public function update(current:Array<Int>, fresh:Array<Int>):Int
     {
-        if(current == null) current = [];
-        if(fresh == null) fresh = [];
-        var unique:Array<Int> = [];
+        if(current == null || current.length == 0) {
+            previous.resize(0);
+            return 0;
+        }
+        scratch.resize(0);
         var count = 0;
         for(id in current)
         {
-            if(unique.contains(id)) continue;
-            unique.push(id);
-            if(!previous.contains(id) || fresh.contains(id)) count++;
+            if(scratch.contains(id)) continue;
+            scratch.push(id);
+            if(!previous.contains(id) || (fresh != null && fresh.contains(id))) count++;
         }
-        previous = unique;
+        var old = previous;
+        previous = scratch;
+        scratch = old;
         return count;
     }
 
-    public function clear():Void previous = [];
+    public function clear():Void previous.resize(0);
 }

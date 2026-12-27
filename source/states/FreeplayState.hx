@@ -72,6 +72,7 @@ class FreeplayState extends MusicBeatState
 			library.scan(root,owner);
 		}
 		for (entry in library.songs) {
+			if (entry == null || entry.mixes == null || entry.mixes.length == 0) continue;
 			var row = new SongMetadata(entry.id,0,'bf',0xFF4387DF);
 			row.mixes = entry.mixes;
 			row.folder = entry.mixes[0].owner;
@@ -100,15 +101,33 @@ class FreeplayState extends MusicBeatState
 		if (mixButton.text != caption) mixButton.text = caption;
 	}
 
+	function mixStepAt(pointer:flixel.input.FlxPointer):Int {
+		var point = pointer.getScreenPosition(mixButton.camera, mixPoint);
+		var x = point.x - mixButton.x;
+		var y = point.y - mixButton.y;
+		if (x < 0 || x >= mixButton.width || y < 0 || y >= mixButton.height) return 0;
+		return x < mixButton.width / 2 ? -1 : 1;
+	}
+
+	final mixPoint = new FlxPoint();
+
 	function handleMixButton():Bool {
 		updateMixButton();
 		if (mixButton == null || !mixButton.visible || songs == null || curSelected < 0 || curSelected >= songs.length) return false;
 		var selected = songs[curSelected];
 		if (selected == null || selected.mixes == null || selected.mixes.length < 2) return false;
 		var step = FlxG.keys.justPressed.Q ? -1 : FlxG.keys.justPressed.E ? 1 : 0;
-		if (FlxG.mouse.justPressed && FlxG.mouse.overlaps(mixButton)) step = 1;
+		if (FlxG.mouse.justPressed) {
+			var click = mixStepAt(FlxG.mouse);
+			if (click != 0) step = click;
+		}
 		#if mobile
-		for (touch in FlxG.touches.list) if (touch.justPressed && touch.overlaps(mixButton)) step = 1;
+		for (touch in FlxG.touches.list) if (touch.justPressed) {
+			var tap = mixStepAt(touch);
+			if (tap == 0) continue;
+			step = tap;
+			break;
+		}
 		#end
 		if (step == 0) return false;
 		var row = songs[curSelected];
@@ -938,7 +957,15 @@ class FreeplayState extends MusicBeatState
 		try
 		{
 			if (selectedSong != null && selectedSong.mix() != null)
-				resolvedBpm = selectedSong.mix().metadata.timeChanges[0].bpm;
+			{
+				var metadata = selectedSong.mix().metadata;
+				if (metadata != null && Std.isOfType(metadata.timeChanges, Array))
+				{
+					var changes:Array<Dynamic> = metadata.timeChanges;
+					if (changes.length > 0 && changes[0] != null && Std.isOfType(changes[0].bpm, Float))
+						resolvedBpm = changes[0].bpm;
+				}
+			}
 			else if (selectedSong != null && selectedSong.isStepMania)
 			{
 				#if sys
@@ -970,7 +997,7 @@ class FreeplayState extends MusicBeatState
 			trace('[FreePlay] BPM resolve failed: $e');
 		}
 
-		currentBPM = resolvedBpm;
+		currentBPM = Math.isFinite(resolvedBpm) && resolvedBpm > 0 ? resolvedBpm : 102;
 		Conductor.bpm = currentBPM;
 	}
 

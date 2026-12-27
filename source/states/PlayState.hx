@@ -3130,6 +3130,9 @@ class PlayState extends MusicBeatState
 
 	override function openSubState(SubState:FlxSubState)
 	{
+		#if android
+		taps.clear();
+		#end
 		if (videoCutscene != null) videoCutscene.pause();
 		stagesFunc(function(stage:BaseStage) stage.openSubState(SubState));
 		if (paused)
@@ -3199,16 +3202,23 @@ class PlayState extends MusicBeatState
 		shutdownThread = false;
 		runSongSyncThread();
 	}
+	#end
 
+	#if (DISCORD_ALLOWED || android)
 	override public function onFocusLost():Void
 	{
 		super.onFocusLost();
+		#if android
+		taps.clear();
+		#end
+		#if DISCORD_ALLOWED
 		if (!paused && health > 0 && autoUpdateRPC)
 		{
 			var iconChar:String = (iconP2 != null) ? iconP2.getCharacter() : 'dad';
 			DiscordClient.changePresence(detailsPausedText, SONG.song + " (" + storyDifficultyText + ")", iconChar);
 		}
 		shutdownThread = true;
+		#end
 	}
 	#end
 
@@ -5982,27 +5992,17 @@ class PlayState extends MusicBeatState
 
 	function acceptsTaps():Bool {
 		return FlxG.state == this && subState == null && !paused && !cpuControlled && startedCountdown
-			&& !endingSong && !inCutscene && mobileControls != null && mobileControls.instance != null
+			&& !endingSong && !inCutscene && !isDead && !transitioning && Std.isOfType(mobileControls, mobile.objects.Hitbox)
+			&& mobileControls.instance != null
 			&& mobileControls.instance.visible && mobileControls.instance.active;
 	}
 
 	function rememberTouch(event:openfl.events.TouchEvent):Void {
 		if (!acceptsTaps()) { taps.clear(); return; }
 		var touch = FlxG.touches.getByID(event.touchPointID);
-		if (touch == null) return;
 		var box:mobile.objects.Hitbox = cast mobileControls;
-		var index = 0;
-		for (button in [box.buttonLeft,box.buttonDown,box.buttonUp,box.buttonRight]) {
-			if (button != null && button.visible && button.active && button.exists)
-				for (camera in button.cameras) {
-					if (button.inputAllowed != null && !button.inputAllowed(touch.getScreenPosition(camera,FlxPoint.weak()))) continue;
-					if (button.overlapsPoint(touch.getWorldPosition(camera,FlxPoint.weak()),true,camera)) {
-						taps.begin(event.touchPointID,index,Timer.stamp());
-						return;
-					}
-				}
-			index++;
-		}
+		// An off-lane begin also invalidates a stale entry for a recycled touch ID.
+		taps.begin(event.touchPointID, touch == null ? -1 : box.laneAt(touch), Timer.stamp());
 	}
 
 	function finishTouch(event:openfl.events.TouchEvent):Void {
@@ -6012,14 +6012,18 @@ class PlayState extends MusicBeatState
 	function replayTap(lane:Int,age:Float):Void {
 		if (!acceptsTaps() || lane < 0 || lane >= keysArray.length) return;
 		callOnScripts('onButtonPressPre',[lane]);
+		if (!acceptsTaps()) return;
 		keyPressed(lane,age);
+		if (!acceptsTaps()) return;
 		callOnScripts('onButtonPress',[lane]);
+		if (!acceptsTaps()) return;
 		// A second finger can tap the same lane during a sustained hold.
-		var mobileLane = [MobileInputID.NOTE_LEFT, MobileInputID.NOTE_DOWN, MobileInputID.NOTE_UP, MobileInputID.NOTE_RIGHT][lane];
+		var mobileLane:MobileInputID = lane; // NOTE_LEFT through NOTE_RIGHT are 0...4.
 		if (!controls.pressed(keysArray[lane]) && !mobileControls.instance.buttonPressed(mobileLane)) {
 			callOnScripts('onButtonReleasePre',[lane]);
+			if (!acceptsTaps()) return;
 			keyReleased(lane);
-			callOnScripts('onButtonRelease',[lane]);
+			if (acceptsTaps()) callOnScripts('onButtonRelease',[lane]);
 		}
 	}
 	#end

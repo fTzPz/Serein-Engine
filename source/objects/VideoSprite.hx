@@ -23,6 +23,11 @@ class VideoSprite extends FlxSpriteGroup {
 	public var waiting:Bool = false;
 	public var loaded(default, null):Bool = false;
 	var finished:Bool = false;
+	var formatReady:Bool = false;
+	var layoutWidth:Int = 0;
+	var layoutHeight:Int = 0;
+	var sourceWidth:Int = 0;
+	var sourceHeight:Int = 0;
 
 	public function new(videoName:String, isWaiting:Bool, canSkip:Bool = false, shouldLoop:Dynamic = false) {
 		super();
@@ -54,18 +59,10 @@ class VideoSprite extends FlxSpriteGroup {
 	
 			videoSprite.bitmap.onFormatSetup.add(function()
 			{
-				if(alreadyDestroyed || videoSprite == null) return;
-				/*
-				#if hxvlc
-				var wd:Int = videoSprite.bitmap.formatWidth;
-				var hg:Int = videoSprite.bitmap.formatHeight;
-				trace('Video Resolution: ${wd}x${hg}');
-				videoSprite.scale.set(FlxG.width / wd, FlxG.height / hg);
-				#end
-				*/
-				videoSprite.setGraphicSize(FlxG.width);
-				videoSprite.updateHitbox();
-				videoSprite.screenCenter();
+				if(alreadyDestroyed || finished || videoSprite == null) return;
+				formatReady = true;
+				layoutWidth = 0;
+				layoutVideo();
 			});
 	
 			// start video and adjust resolution to screen size
@@ -86,6 +83,42 @@ class VideoSprite extends FlxSpriteGroup {
 			trace('Video initialization error: ' + Std.string(error));
 		}
 
+	}
+
+	/** Contain the whole cutscene. Keep script-positioned mid-song videos under mod control. */
+	function layoutVideo():Void
+	{
+		if (!formatReady || videoSprite == null || FlxG.width <= 0 || FlxG.height <= 0) return;
+		var w = videoSprite.frameWidth;
+		var h = videoSprite.frameHeight;
+		if (w <= 0 || h <= 0) return;
+		if (layoutWidth == FlxG.width && layoutHeight == FlxG.height && sourceWidth == w && sourceHeight == h) return;
+		layoutWidth = FlxG.width;
+		layoutHeight = FlxG.height;
+		sourceWidth = w;
+		sourceHeight = h;
+		if (waiting)
+			videoSprite.setGraphicSize(layoutWidth);
+		else
+		{
+			var fit = Math.min(layoutWidth / w, layoutHeight / h);
+			videoSprite.scale.set(fit, fit);
+		}
+		videoSprite.updateHitbox();
+		videoSprite.screenCenter();
+		if (cover != null)
+		{
+			cover.scale.set(layoutWidth + 100, layoutHeight + 100);
+			cover.screenCenter();
+		}
+		positionSkip();
+	}
+
+	function positionSkip():Void
+	{
+		if (skipSprite == null) return;
+		skipSprite.x = Math.max(0, FlxG.width - skipSprite.width - Math.min(80, FlxG.width * 0.0625));
+		skipSprite.y = Math.max(0, FlxG.height - skipSprite.height - Math.min(72, FlxG.height * 0.1));
 	}
 
 	var alreadyDestroyed:Bool = false;
@@ -118,12 +151,14 @@ class VideoSprite extends FlxSpriteGroup {
 		super.destroy();
 		videoSprite = null;
 	}
-	function finishVideo()
+	function finishVideo():Void completeVideo(false);
+
+	function completeVideo(skipped:Bool):Void
 	{
 		if (!alreadyDestroyed && !finished)
 		{
 			finished = true;
-			var callback = finishCallback;
+			var callback = skipped && onSkip != null ? onSkip : finishCallback;
 			finishCallback = null;
 			onSkip = null;
 			if(callback != null) callback();
@@ -134,6 +169,8 @@ class VideoSprite extends FlxSpriteGroup {
 
 	override function update(elapsed:Float)
 	{
+		if (alreadyDestroyed || finished) return;
+		if (!waiting || layoutWidth == 0) layoutVideo();
 		if(canSkip)
 		{
 			if(Controls.instance.pressed('accept'))
@@ -148,11 +185,7 @@ class VideoSprite extends FlxSpriteGroup {
 
 			if(holdingTime >= _timeToSkip)
 			{
-				var callback = onSkip;
-				onSkip = null;
-				finishCallback = null;
-				if(callback != null) callback();
-				finishVideo();
+				completeVideo(true);
 				trace('Skipped video');
 				return;
 			}
@@ -163,15 +196,17 @@ class VideoSprite extends FlxSpriteGroup {
 	public function canSkipFromPause():Bool
 	{
 		return canSkip
+			&& !finished
 			&& !alreadyDestroyed
 			&& videoSprite != null
 			&& videoSprite.bitmap != null;
 	}
-	public function skipFromPause():Bool {
-        if(!canSkipFromPause()) return false;
-        var callback=onSkip;onSkip=null;finishCallback=null;
-        if(callback!=null) callback();finishVideo();return true;
-    }
+	public function skipFromPause():Bool
+	{
+		if (!canSkipFromPause()) return false;
+		completeVideo(true);
+		return true;
+	}
 	function set_canSkip(newValue:Bool)
 	{
 		canSkip = newValue;
@@ -181,8 +216,7 @@ class VideoSprite extends FlxSpriteGroup {
 			{
 				skipSprite = new FlxPieDial(0, 0, 40, FlxColor.WHITE, 40, true, 24);
 				skipSprite.replaceColor(FlxColor.BLACK, FlxColor.TRANSPARENT);
-				skipSprite.x = FlxG.width - (skipSprite.width + 80);
-				skipSprite.y = FlxG.height - (skipSprite.height + 72);
+				positionSkip();
 				skipSprite.amount = 0;
 				add(skipSprite);
 			}

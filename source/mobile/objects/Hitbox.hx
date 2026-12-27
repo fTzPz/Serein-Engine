@@ -96,6 +96,18 @@ class Hitbox extends MobileInputManager implements IMobileControls
         #end
     }
 
+    /** Extra actions never participate in note replay. */
+    public function laneAt(pointer:flixel.input.FlxPointer):Int
+    {
+        for (index => button in lanes)
+        {
+            if (button == null || !button.exists || !button.visible || !button.active) continue;
+            for (camera in button.cameras)
+                if (button.acceptsPointer(pointer, camera)) return index;
+        }
+        return -1;
+    }
+
     function setup(button:TouchButton):Void
     {
         button.statusIndicatorType = NONE;

@@ -100,6 +100,8 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	/** Rhythm lanes only: another finger can tap while the lane remains held. */
 	public var repeatTouchPresses:Bool = false;
 	var laneTouches = new LaneTouchTracker();
+	final currentTouches:Array<Int> = [];
+	final freshTouches:Array<Int> = [];
 	var cancelledTouchIds:Array<Int> = [];
 
 	/**
@@ -111,7 +113,18 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	public var inputAllowed:FlxPoint->Bool = null;
 	/** Optional logical screen-space touch region, independent of the graphic. */
 	public var touchRegion:serein.ui.MobileLayout.TouchRect = null;
-	function containsTouch(screen:FlxPoint):Bool return serein.ui.MobileLayout.contains(touchRegion, screen.x, screen.y);
+	/** Use identical UI exclusions and logical bounds for sampled holds and sub-frame taps. */
+	public function acceptsPointer(pointer:FlxPointer, camera:FlxCamera):Bool
+	{
+		if (inputAllowed != null || touchRegion != null)
+		{
+			var screen = pointer.getScreenPosition(camera, _point);
+			if (inputAllowed != null && !inputAllowed(screen)) return false;
+			if (touchRegion != null)
+				return serein.ui.MobileLayout.contains(touchRegion, screen.x, screen.y);
+		}
+		return overlapsPoint(pointer.getWorldPosition(camera, _point), true, camera);
+	}
 
 	/**
 	 * The properties of this button's `onUp` event (callback function, sound).
@@ -322,8 +335,8 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	{
 		var held = false;
 		var releasedInside = false;
-		var current:Array<Int> = [];
-		var fresh:Array<Int> = [];
+		currentTouches.resize(0);
+		freshTouches.resize(0);
 		for (touch in FlxG.touches.list)
 		{
 			var id = touch.touchPointID;
@@ -336,19 +349,18 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 			}
 			for (camera in cameras)
 			{
-				if (inputAllowed != null && !inputAllowed(touch.getScreenPosition(camera, _point))) continue;
-				if (touchRegion != null ? !containsTouch(touch.getScreenPosition(camera, _point)) : !overlapsPoint(touch.getWorldPosition(camera, _point), true, camera)) continue;
+				if (!acceptsPointer(touch, camera)) continue;
 				held = held || touch.pressed;
 				if(repeatTouchPresses && touch.pressed) {
-					current.push(id);
-					if(touch.justPressed) fresh.push(id);
+					currentTouches.push(id);
+					if(touch.justPressed) freshTouches.push(id);
 				}
 				releasedInside = releasedInside || touch.justReleased;
 				break;
 			}
 		}
 
-		var entries = repeatTouchPresses ? laneTouches.update(current, fresh) : 0;
+		var entries = repeatTouchPresses ? laneTouches.update(currentTouches, freshTouches) : 0;
 		if (held && !input.pressed)
 		{
 			onDownHandler();
@@ -387,14 +399,14 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 
 	function checkInput(pointer:FlxPointer, input:IFlxInput, justPressedPosition:FlxPoint, camera:FlxCamera):Bool
 	{
-		if (inputAllowed != null && !inputAllowed(pointer.getScreenPosition(camera, _point))) return false;
+		if (!acceptsPointer(pointer, camera)) return false;
 		if (maxInputMovement != Math.POSITIVE_INFINITY
 			&& justPressedPosition.distanceTo(pointer.getScreenPosition(FlxPoint.weak())) > maxInputMovement
 			&& input == currentInput)
 		{
 			currentInput = null;
 		}
-		else if (touchRegion != null ? containsTouch(pointer.getScreenPosition(camera, _point)) : overlapsPoint(pointer.getWorldPosition(camera, _point), true, camera))
+		else
 		{
 			updateStatus(input);
 			return true;
