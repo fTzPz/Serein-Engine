@@ -17,7 +17,7 @@ PRODUCTION = [
     'backend/CoordinatePair.hx', 'backend/StageVisibility.hx', 'backend/MenuSelection.hx',
     'backend/RuntimeShaderSource.hx', 'shaders/ErrorHandledShader.hx',
     'backend/codename/CodenameShaderSource.hx',
-    'backend/SongTiming.hx', 'backend/ChartCameraFocus.hx',
+    'backend/SongTiming.hx', 'backend/ChartCameraFocus.hx', 'backend/ChartBackups.hx',
     'states/ErrorState.hx',
     'mobile/backend/MobileShader.hx', 'mobile/backend/GlslCompat.hx',
 ]
@@ -311,6 +311,26 @@ class SereinRuntimeRegressions {
   }
   check(backend.SongTiming.remapSectionStep(8,oldRows,newRows)==6 && backend.SongTiming.remapSectionStep(18,oldRows,newRows)==14,'hold endpoints keep their local positions');
   check(backend.SongTiming.remapSectionStep(40,oldRows,[0.0,12.0])==36,'unmatched tail survives a shorter section table');
+  check(Song.editorError(typed)==null && Song.editorError(rows)!=null,'only full charts can replace the editor song');
+  check(Song.editorError(Song.parseJSON('{"format":"psych_v1","song":"x","bpm":120,"notes":[{"sectionNotes":[[1,2,"bad"]]}]}'))!=null,'invalid sustain rejected before opening');
+  check(Song.editorError(Song.parseJSON('{"format":"psych_v1","song":"x","bpm":120,"notes":[{"sectionNotes":[],"changeBPM":true,"bpm":0}]}'))!=null,'invalid section BPM rejected before opening');
+  check(backend.ChartBackups.list().length==0,'no backups on first use');
+  var backupName = backend.ChartBackups.save(typed,null,0);
+  check(backupName.endsWith('.bkp') && !backupName.endsWith('..bkp'),'single extension for new backups');
+  var restored = Song.parseJSON(File.getContent('backups/'+backupName),'autosave',null);
+  check(Song.editorError(restored)==null && Reflect.hasField(restored,'__original_path') && Reflect.field(restored,'__original_path')==null,'untitled autosave round trip');
+  check(!Reflect.hasField(typed,'__original_path'),'backup never mutates editor data');
+  var oldName='original_2020-01-01_00-00-00..bkp';
+  FileSystem.rename('backups/'+backupName,'backups/'+oldName);
+  check(backend.ChartBackups.list().indexOf(oldName)>=0,'old double extension still visible');
+  write('backups/manual.bkp','unrelated');
+  write('backups/noise_2020-01-01_00-00-00.bkp','{"notes":[]}');
+  var newest = backend.ChartBackups.save(typed,'content://storage/123',1);
+  check(FileSystem.exists('backups/'+newest) && !FileSystem.exists('backups/'+oldName),'retention keeps the new copy');
+  check(File.getContent('backups/manual.bkp')=='unrelated' && FileSystem.exists('backups/noise_2020-01-01_00-00-00.bkp'),'unrelated files left untouched');
+  var failedBackup=false;
+  try { backend.ChartBackups.save(rows,null,1); } catch (_:Dynamic) { failedBackup=true; }
+  check(failedBackup && FileSystem.exists('backups/'+newest),'invalid chart does not rotate last backup');
 
   var p=CoordinatePair.read([-125.5,0]);check(p[0]==-125.5 && p[1]==0,'authored negative/fractional/zero offset unchanged');
   p=CoordinatePair.read([17]);check(p[0]==17 && p[1]==0,'only missing offset component defaults');

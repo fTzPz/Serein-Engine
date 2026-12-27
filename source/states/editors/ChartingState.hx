@@ -27,6 +27,7 @@ import states.editors.content.Prompt;
 import states.editors.content.*;
 
 import backend.Song;
+import backend.ChartBackups;
 import backend.StageData;
 import backend.Highscore;
 import backend.Difficulty;
@@ -175,7 +176,6 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	var editedStrumline:Int=2;
 	var strumlineFields:Array<Dynamic>=[];
 	var cameraFields:Array<Dynamic>=[];
-	final BACKUP_EXT = '.bkp';
 
 	public var quantizations:Array<Int> = [
 		4,
@@ -1081,7 +1081,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		for (num => key in keysArray)
 			_keysPressedBuffer[num] = FlxG.keys.checkStatus(key, JUST_PRESSED);
 
-		if(autoSaveCap > 0 && !isMovingNotes && !labDragging)
+		if(autoSaveCap > 0 && !isMovingNotes && !labDragging && PsychUIInputText.focusOn == null)
 		{
 			autoSaveTime += elapsed / 60.0;
 			//trace(autoSaveTime);
@@ -1091,70 +1091,18 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				FlxTween.cancelTweensOf(autoSaveIcon);
 				autoSaveTime = 0;
 				autoSaveIcon.alpha = 0;
-				updateChartData();
-				var chartName:String = 'unknown';
-				if(Song.chartPath != null)
+				try
 				{
-					chartName = Song.chartPath.replace('\\', '/');
-					chartName = chartName.substring(chartName.lastIndexOf('/')+1, chartName.lastIndexOf('.'));
+					updateChartData();
+					ChartBackups.save(PlayState.SONG, Song.chartPath, backupLimit);
+					FlxTween.tween(autoSaveIcon, {alpha: 1}, 0.5, {onComplete: function(_)
+						FlxTween.tween(autoSaveIcon, {alpha: 0}, 0.5, {startDelay: 2})
+					});
 				}
-				chartName += DateTools.format(Date.now(), '_%Y-%m-%d_%H-%M-%S');
-				var songCopy:SwagSong = Reflect.copy(PlayState.SONG);
-				Reflect.setField(songCopy, '__original_path', Song.chartPath);
-				var dataToSave:String = haxe.Json.stringify(songCopy);
-				//trace(chartName, dataToSave);
-				if(!FileSystem.isDirectory('backups')) FileSystem.createDirectory('backups');
-				File.saveContent('backups/$chartName.$BACKUP_EXT', dataToSave);
-
-				if(backupLimit > 0)
+				catch (error:Dynamic)
 				{
-					var files:Array<String> = FileSystem.readDirectory('backups/').filter((file:String) -> file.endsWith('.$BACKUP_EXT'));
-					if(files.length > backupLimit)
-					{
-						var incorrect:Array<String> = [];
-						var map:Map<String, Float> = [];
-						for(file in files)
-						{
-							var split:Array<String> = file.split('_');
-							if(split.length > 2) //is properly formatted
-							{
-								try
-								{
-									var timeStr:String = split[split.length-1].replace('-', ':');
-									timeStr = timeStr.substr(0, timeStr.indexOf('.'));
-
-									var fileJoin:String = split[split.length-2] + ' ' + timeStr;
-									var date:Date = Date.fromString(fileJoin);
-									//trace(fileJoin, date.getTime());
-									map.set(file, date.getTime());
-								}
-								catch(e:Exception)
-								{
-									incorrect.push(file);
-								}
-							}
-							else incorrect.push(file);
-						}
-
-						if(incorrect.length > 0) files = files.filter((file:String) -> !incorrect.contains(file));
-						files.sort(function(a:String, b:String) return map.get(a) > map.get(b) ? 1 : -1);
-
-						while(files.length > backupLimit)
-						{
-							var file = files.shift();
-							//trace('removed $file');
-							try
-							{
-								FileSystem.deleteFile('backups/$file');
-							}
-							catch(e:Exception) {}
-						}
-					}
+					showOutput('Autosave failed. Save a copy manually. ' + Std.string(error), true);
 				}
-
-				FlxTween.tween(autoSaveIcon, {alpha: 1}, 0.5, {onComplete: function(_)
-					FlxTween.tween(autoSaveIcon, {alpha: 0}, 0.5, {startDelay: 2})
-				});
 			}
 		}
 
@@ -2123,6 +2071,14 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	var cachedSectionTimes:Array<Float>;
 	var cachedSectionCrochets:Array<Float>;
 	var cachedSectionBPMs:Array<Float>;
+	function canOpenChart(song:SwagSong):Bool
+	{
+		var reason = Song.editorError(song);
+		if (reason == null) return true;
+		showOutput('Kept the open song. ' + reason, true);
+		return false;
+	}
+
 	function loadChart(song:SwagSong)
 	{
 		PlayState.SONG = song;
@@ -4199,11 +4155,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				diff = false;
 				Song.getChart(cur, cur);
 			}
-			if(loadedChart == null || !Reflect.hasField(loadedChart, 'song')) //Check if chart is ACTUALLY a chart and valid
-			{
-				showOutput('Error: File loaded is not a Psych Engine/FNF 0.2.x.x chart.', true);
-				return;
-			}
+			if (!canOpenChart(loadedChart)) return;
 
 			var func:Void->Void = function()
 			{
@@ -4351,11 +4303,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				{
 					var filePath:String = fileDialog.path.replace('\\', '/');
 					var loadedChart:SwagSong = Song.parseJSON(fileDialog.data, filePath.substr(filePath.lastIndexOf('/')));
-					if(loadedChart == null || !Reflect.hasField(loadedChart, 'song')) //Check if chart is ACTUALLY a chart and valid
-					{
-						showOutput('Error: File loaded is not a Psych Engine/FNF 0.2.x.x chart.', true);
-						return;
-					}
+					if (!canOpenChart(loadedChart)) return;
 
 					var func:Void->Void = function()
 					{
@@ -4386,20 +4334,19 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			upperBox.isMinimized = true;
 			upperBox.bg.visible = false;
 
-			if(!FileSystem.exists('backups/'))
+			var fileList:Array<String>;
+			try { fileList = ChartBackups.list(); }
+			catch (error:Dynamic)
 			{
-				showOutput('The "backups" folder does not exist.', true);
+				showOutput('Cannot open backups. ' + Std.string(error), true);
 				return;
 			}
-			
-			var fileList:Array<String> = FileSystem.readDirectory('backups/').filter((file:String) -> file.endsWith('.$BACKUP_EXT'));
-			if(fileList.length < 1)
+			if (fileList.length == 0)
 			{
 				showOutput('No autosave files found.', true);
 				return;
 			}
 
-			fileList.sort((a:String, b:String) -> (a.toUpperCase() < b.toUpperCase()) ? 1 : -1); //Sort alphabetically descending
 			var maxItems:Int = Std.int(Math.min(5, fileList.length));
 			var radioGrp:PsychUIRadioGroup = new PsychUIRadioGroup(0, 0, fileList, 25, maxItems, false, 240);
 			radioGrp.checked = 0;
@@ -4437,17 +4384,19 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	
 								}
 	
-								var originalPath:String = Reflect.field(loadedChart, '__original_path');
+								if (!canOpenChart(loadedChart)) return;
 								Reflect.deleteField(loadedChart, '__original_path');
-	
 								var func:Void->Void = function()
 								{
-									Song.chartPath = FileSystem.exists(originalPath) ? originalPath : null;
+									// A restored document is an unsaved copy. The path in a
+									// backup can be null, stale, or point to a newer chart.
+									Song.chartPath = null;
 									loadChart(loadedChart);
 									reloadNotesDropdowns();
 									prepareReload();
 	
-									showOutput('Opened autosave "$autosaveName" successfully!');
+									cleanChartSnapshot = '';
+									showOutput('Recovered "$autosaveName". Save a copy to keep your changes.');
 								}
 								
 								if(!ignoreProgressCheckBox.checked) openSubState(new Prompt('Warning: Any unsaved progress\nwill be lost.', func));
@@ -4586,6 +4535,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		btnY += 20;
 		var btn:PsychUIButton = new PsychUIButton(btnX, btnY, '  Reload Chart', function()
 		{
+			if (!fileDialog.completed || isMovingNotes || labDragging) return;
 			var func:Void->Void = function()
 			{
 				if(Song.chartPath == null)
@@ -4599,11 +4549,8 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 					try
 					{
 						var reloadedChart:SwagSong = Song.parseJSON(File.getContent(Song.chartPath));
-						if (reloadedChart == null || reloadedChart.notes == null || reloadedChart.song == null)
-						{
-							showOutput('Invalid chart. Kept the open song.', true);
-							return;
-						}
+						if (!canOpenChart(reloadedChart)) return;
+						Song.clearChartCache();
 						loadChart(reloadedChart);
 						reloadNotesDropdowns();
 						prepareReload();

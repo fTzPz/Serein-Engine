@@ -386,6 +386,33 @@ class Song
 		return songJson;
 	}
 
+	/** Check the incoming chart before the editor replaces its live song,
+	 * tears down its notes or changes the save destination. Event-only files
+	 * intentionally use parseJSON without this editor-specific check. */
+	public static function editorError(song:SwagSong):String
+	{
+		if (song == null || !Std.isOfType(song.song, String) || song.song.trim().length == 0)
+			return 'Missing song name or invalid chart data';
+		if (!Std.isOfType(song.notes, Array)) return 'Missing chart sections';
+		if (!SongTiming.validBpm(song.bpm)) return 'Invalid song BPM';
+		for (index => section in song.notes)
+		{
+			var label = 'Section ' + (index + 1);
+			if (section == null || !Std.isOfType(section.sectionNotes, Array)) return label + ' has no notes array';
+			if (section.changeBPM == true && !SongTiming.validBpm(section.bpm)) return label + ' has invalid BPM';
+			for (i => note in section.sectionNotes)
+			{
+				if (!Std.isOfType(note, Array) || note.length < 2 || !serein.chart.ChartEvents.validTime(note[0])
+					|| !serein.chart.ChartEvents.validTime(note[1]) || note[1] < 0 || note[1] != Std.int(note[1])
+					|| (note[2] != null && !serein.chart.ChartEvents.validTime(note[2])))
+					return label + ', invalid note ' + (i + 1);
+			}
+		}
+		try { SongTiming.build(song.bpm, song.notes, song.events); }
+		catch (error:Dynamic) { return Std.string(error); }
+		return null;
+	}
+
 	/**
 	 * Saves a SwagSong to disk as psych_v1 JSON
 	 */
