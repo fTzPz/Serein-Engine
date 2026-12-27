@@ -13,6 +13,7 @@ class PsychUIDropDownMenu extends PsychUIInputText
 	public var list(default, set):Array<String> = [];
 	public var button:FlxSprite;
 	public var onSelect:Int->String->Void;
+	public var searchAnywhere:Bool = false;
 
 	public var selectedIndex(default, set):Int = -1;
 	public var selectedLabel(default, set):String = null;
@@ -72,7 +73,9 @@ class PsychUIDropDownMenu extends PsychUIInputText
 		{
 			if(old != cur)
 			{
-				_curFilter = this.list.filter(function(str:String) return str.startsWith(cur));
+				var query = searchAnywhere ? cur.toLowerCase().trim() : cur;
+				_curFilter = this.list.filter(function(str:String) return searchAnywhere
+					? str.toLowerCase().indexOf(query) >= 0 : str.startsWith(query));
 				showDropDown(true, 0, _curFilter);
 			}
 		}

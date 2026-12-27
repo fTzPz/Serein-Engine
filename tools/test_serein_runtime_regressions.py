@@ -268,6 +268,50 @@ class SereinRuntimeRegressions {
   s=Song.parseJSON('{"song":{"events":[[150,[["Hey!","bf","1"]]]]}}');
   check(s!=null && s.events.length==1 && s.notes.length==0,'events-only legacy JSON loads without notes');
 
+  for(name in FileSystem.readDirectory('event-fixtures')) {
+   var raw=File.getContent('event-fixtures/'+name);
+   var data:Dynamic=haxe.Json.parse(raw);
+   var expected:Array<Dynamic>=data.events==null ? data.song.events : data.events;
+   var parsed=Song.parseJSON(raw,name);
+   check(parsed!=null && parsed.events.length==expected.length,'event file row count '+name);
+   for (i in 0...expected.length) {
+    var row:Array<Dynamic>=expected[i], commands:Array<Dynamic>=[];
+    for (j in 1...row.length) {
+     var block:Array<Dynamic>=row[j];
+     for (item in block) commands.push(item);
+    }
+    check(parsed.events[i][0]==row[0] && haxe.Json.stringify(parsed.events[i][1])==haxe.Json.stringify(commands),'timestamp, order and values '+name+' row '+i);
+   }
+  }
+  var blocks = '{"format":"psych_v1","events":[[56727.2727272728,[["First",1,false]],[["Second","600","490"]],{"mod":1}],[56727.2727272728,[["Second","600","490"]]]]}';
+  var rows=Song.parseJSON(blocks);
+  check(rows!=null && rows.events.length==2 && rows.events[0][1].length==2,'multi-block event row keeps both blocks');
+  check(rows.events[0][1][0][2]==false && rows.events[0][1][1][0]=='Second' && rows.events[0][2].mod==1,'same-time typed values and row metadata retained');
+  var again=Song.parseJSON(haxe.Json.stringify(rows));
+  check(again.events.length==2 && again.events[0][1].length==2 && again.events[1][1].length==1,'round trip preserves intentional duplicates');
+  var cloned=serein.chart.ChartEvents.copyGroup(rows.events[0][1]);
+  cloned[0][1]='changed';
+  check(rows.events[0][1][0][1]==1,'editor command copy isolates field changes');
+  check(Song.parseJSON('{"events":[[1,[["valid"]]],[2,[null]]]}')==null,'reject a broken import before replacing the old chart');
+  check(Song.parseJSON('{"format":"psych_v1","events":[["oops",[["X"]]]]}')==null,'reject nonnumeric event time');
+  check(Song.parseJSON('{"format":"psych_v1","events":[[1,[]]]}')==null,'reject empty command group');
+  var typed=Song.parseJSON('{"format":"psych_v2","song":"typed","bpm":120,"events":[{"t":5,"name":"custom","v":{"target":2}},{"t":5,"name":"flag","v":false},{"t":5,"name":"pair","v":{"val1":7,"val2":true}}]}');
+  check(typed.events[0][1].length==3 && haxe.Json.parse(typed.events[0][1][0][1]).target==2,'custom structured v2 value survives conversion');
+  check(typed.events[0][1][1][1]=='false' && typed.events[0][1][2][1]=='7' && typed.events[0][1][2][2]=='true','scalar and paired v2 values');
+  check(Math.isNaN(serein.chart.ChartEvents.decimal('1bad')) && serein.chart.ChartEvents.decimal(' -2.5e1 ')==-25,'strict decimal input');
+  var tempoRows=Song.parseJSON('{"events":[[500,[["Change BPM",180,""]],[["Change BPM",240,""]]]]}');
+  var points=backend.SongTiming.build(120,[{sectionBeats:4,mustHitSection:true,sectionNotes:[]},{sectionBeats:4,mustHitSection:false,sectionNotes:[],changeBPM:true,bpm:90}],tempoRows.events);
+  check(backend.SongTiming.timeAtStep(points,16,120)==1250,'last same-time BPM wins until a section change');
+  for(ms in [-25.0,0.0,500.0,695.125,1250.0,1749.75])
+   check(Math.abs(backend.SongTiming.timeAtStep(points,backend.SongTiming.stepAt(points,ms,120),120)-ms)<0.000001,'editor round trip at '+ms);
+  var oldRows = [0.0,16.0,32.0], newRows = [0.0,12.0,28.0];
+  for(step in [-1.0,0.0,8.0,15.75,16.0,23.5,32.0,41.25]) {
+   var mapped = backend.SongTiming.remapSectionStep(step,oldRows,newRows);
+   check(Math.abs(backend.SongTiming.remapSectionStep(mapped,newRows,oldRows)-step)<0.000001,'section resize round trip '+step);
+  }
+  check(backend.SongTiming.remapSectionStep(8,oldRows,newRows)==6 && backend.SongTiming.remapSectionStep(18,oldRows,newRows)==14,'hold endpoints keep their local positions');
+  check(backend.SongTiming.remapSectionStep(40,oldRows,[0.0,12.0])==36,'unmatched tail survives a shorter section table');
+
   var p=CoordinatePair.read([-125.5,0]);check(p[0]==-125.5 && p[1]==0,'authored negative/fractional/zero offset unchanged');
   p=CoordinatePair.read([17]);check(p[0]==17 && p[1]==0,'only missing offset component defaults');
   p=CoordinatePair.read([Math.NaN,Math.POSITIVE_INFINITY],3,4);check(p[0]==3 && p[1]==4,'non-finite offsets use finite defaults');
@@ -415,6 +459,10 @@ def main():
             source = dest / 'src'
             fixture = dest / 'fixture'
             fixture.mkdir()
+            event_fixtures = fixture / 'event-fixtures'
+            event_fixtures.mkdir()
+            for events in (ROOT / 'assets/shared/data').glob('*/events.json'):
+                shutil.copy2(events, event_fixtures / (events.parent.name + '.json'))
             for name, content in {**STUBS, 'SereinRuntimeRegressions.hx': HARNESS}.items():
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True)

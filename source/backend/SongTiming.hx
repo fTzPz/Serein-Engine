@@ -158,4 +158,23 @@ class SongTiming
 		var point = atStep(points, step, initialBpm);
 		return point.songTime + (step - point.stepTime) * point.stepCrochet;
 	}
+
+	/** Preserve the fractional position in a section when its beat count changes.
+	 * Both tables end with a boundary after the last section. Beyond the common
+	 * range keep the distance from that boundary rather than dropping the tail. */
+	public static function remapSectionStep(step:Float, previous:Array<Float>, current:Array<Float>):Float
+	{
+		var last = Std.int(Math.min(previous.length, current.length)) - 1;
+		if (last < 1 || step < previous[0]) return step;
+		if (step >= previous[last]) return current[last] + (step - previous[last]);
+		var low = 0, high = last;
+		while (low + 1 < high)
+		{
+			var mid = (low + high) >> 1;
+			if (previous[mid] <= step) low = mid; else high = mid;
+		}
+		var span = previous[high] - previous[low];
+		if (span <= 0) return step;
+		return current[low] + (step - previous[low]) * ((current[high] - current[low]) / span);
+	}
 }

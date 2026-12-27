@@ -28,6 +28,21 @@ def number(value):
     return isinstance(value, (float, int)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def event_commands(row):
+    """Mirror ChartEvents.normalize, including extra blocks and opaque row data."""
+    if not isinstance(row, list) or len(row) < 2 or not number(row[0]) or not isinstance(row[1], list):
+        raise ValueError('Event must contain a finite timestamp and an event list.')
+    commands = list(row[1])
+    for block in row[2:]:
+        if isinstance(block, list) and block and isinstance(block[0], list):
+            commands.extend(block)
+    if not commands:
+        raise ValueError('Empty event group.')
+    if any(not isinstance(cmd, list) or not cmd or not isinstance(cmd[0], str) for cmd in commands):
+        raise ValueError('Event name is missing or not a string.')
+    return commands
+
+
 def vector(value, size=2):
     return isinstance(value, list) and len(value) >= size and all(number(x) for x in value[:size])
 
@@ -120,7 +135,9 @@ def active_haxe_source(text, defines):
                 value = value or right
             return value
         try:
-            return boolean_or(), end
+            # Haxe compound guards are parenthesized. With a bare define in
+            # 'paused #if android || button #end', the || belongs to the game.
+            return primary(), end
         except ValueError:
             stop = text.find('\n', start)
             return True, len(text) if stop < 0 else stop
@@ -545,10 +562,7 @@ class Audit:
                     note_issues['malformed_note'] += 1
                     continue
                 if number(note[1]) and note[1] < 0:
-                    if len(note) >= 5:
-                        events.append([note[0], [[note[2], note[3], note[4]]]])
-                    else:
-                        note_issues['malformed_legacy_event'] += 1
+                    events.append([note[0], [note[2:5]]])
                     continue
                 note_count += 1
                 if not number(note[0]):
@@ -571,13 +585,12 @@ class Audit:
             events.extend(external['events'])
         event_bindings = {}
         for event in events:
-            if not isinstance(event, list) or len(event) < 2 or not number(event[0]) or not isinstance(event[1], list):
-                self.finding('error', 'invalid_event_data', src, 'Event must contain a finite timestamp and an event list.')
+            try:
+                commands = event_commands(event)
+            except ValueError as exc:
+                self.finding('error', 'invalid_event_data', src, str(exc))
                 continue
-            for sub in event[1]:
-                if not isinstance(sub, list) or not sub or not isinstance(sub[0], str):
-                    self.finding('error', 'invalid_event_data', src, 'Event name is missing or not a string.')
-                    continue
+            for sub in commands:
                 name = sub[0]
                 event_counts[name] += 1
                 sources = self.active_event_sources(name, stage, folder, level)

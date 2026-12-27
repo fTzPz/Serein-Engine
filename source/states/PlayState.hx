@@ -2863,19 +2863,21 @@ class PlayState extends MusicBeatState
 		notes = new FlxTypedGroup<Note>();
 		noteGroup.add(notes);
 
+		var eventsChart:SwagSong = null;
 		try
 		{
-			var eventsChart:SwagSong = backend.NativeSong.active(SONG) ? null : Song.getChart('events', songName);
-			if(eventsChart != null)
+			if (!backend.NativeSong.active(SONG)) eventsChart = Song.getChart('events', songName);
+			if (eventsChart != null)
 			{
 				Conductor.mapBPMChanges(SONG, eventsChart.events);
 				Conductor.bpm = Conductor.getBPMFromSeconds(0).bpm;
-				for (event in eventsChart.events) //Event Notes
-					for (i in 0...event[1].length)
-						makeEvent(event, i);
 			}
 		}
-		catch(e:Dynamic) {}
+		catch (error:Dynamic)
+		{
+			FlxG.log.warn('External events for $songName: $error');
+		}
+		if (eventsChart != null) queueChartEvents(eventsChart.events);
 
 		var oldNote:Note = null;
 		var sectionsData:Array<SwagSection> = PlayState.SONG.notes;
@@ -3020,9 +3022,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 		trace('["${SONG.song.toUpperCase()}" CHART INFO]: Ghost Notes Cleared: $ghostNotesCaught');
-		for (event in songData.events) //Event Notes
-			for (i in 0...event[1].length)
-				makeEvent(event, i);
+		queueChartEvents(songData.events);
 
 		unspawnNotes.sort(sortByTime);
 
@@ -3052,7 +3052,7 @@ class PlayState extends MusicBeatState
 		switch(event.event) {
 			case "Change Character":
 				var charType:Int = 0;
-				switch(event.value1.toLowerCase()) {
+				switch(event.value1.toLowerCase().trim()) {
 					case 'gf' | 'girlfriend':
 						charType = 2;
 					case 'dad' | 'opponent':
@@ -3064,17 +3064,17 @@ class PlayState extends MusicBeatState
 				}
 
 				var newCharacter:String = event.value2;
-				addCharacterToList(newCharacter, charType);
+				if (newCharacter.trim() != '') addCharacterToList(newCharacter, charType);
 
 			case 'Play Sound':
-				Paths.sound(event.value1); //Precache sound
+				if (event.value1.trim() != '') Paths.sound(event.value1); //Precache sound
 		}
 		stagesFunc(function(stage:BaseStage) stage.eventPushedUnique(event));
 	}
 
 	function eventEarlyTrigger(event:EventNote):Float {
-		var returnedValue:Null<Float> = callOnScripts('eventEarlyTrigger', [event.event, event.value1, event.value2, event.strumTime], true);
-		if(returnedValue != null && returnedValue != 0) {
+		var returnedValue:Dynamic = callOnScripts('eventEarlyTrigger', [event.event, event.value1, event.value2, event.strumTime], true);
+		if (serein.chart.ChartEvents.validTime(returnedValue) && returnedValue != 0 && Math.isFinite(event.strumTime - returnedValue)) {
 			return returnedValue;
 		}
 
@@ -3088,14 +3088,30 @@ class PlayState extends MusicBeatState
 	public static function sortByTime(Obj1:Dynamic, Obj2:Dynamic):Int
 		return FlxSort.byValues(FlxSort.ASCENDING, Obj1.strumTime, Obj2.strumTime);
 
+	function queueChartEvents(rows:Array<Dynamic>):Void
+	{
+		if (rows == null) return;
+		for (row in rows)
+		{
+			if (row == null || row[1] == null) continue;
+			for (i in 0...row[1].length)
+			{
+				// A missing mod asset must not truncate the remainder of events.json.
+				try { makeEvent(row, i); }
+				catch (error:Dynamic) { FlxG.log.warn('Event at ${row[0]} ms (index $i): $error'); }
+			}
+		}
+	}
+
 	function makeEvent(event:Array<Dynamic>, i:Int)
 	{
 		var fields:Array<Dynamic> = event[1][i];
+		if (fields == null || !Std.isOfType(fields[0], String) || !serein.chart.ChartEvents.validTime(event[0])) return;
 		var subEvent:EventNote = {
 			strumTime: event[0] + ClientPrefs.data.noteOffset,
 			event: fields[0],
-			value1: fields[1] == null ? null : Std.string(fields[1]),
-			value2: fields[2] == null ? null : Std.string(fields[2])
+			value1: serein.chart.ChartEvents.text(fields[1]),
+			value2: serein.chart.ChartEvents.text(fields[2])
 		};
 		if(subEvent.event=='V-Slice Zoom Camera' || subEvent.event=='Zoom Camera')vsliceAuthoredZoom=true;
 		eventNotes.push(subEvent);
@@ -4068,24 +4084,28 @@ class PlayState extends MusicBeatState
 		note.outsideRenderDistance = noteRenderDistance.hides(note.mustPress, note.gfLane, note.strumTime - visualPosition);
 	}
 
-	public function checkEventNote() {
-		while(eventNotes.length > 0) {
-			var leStrumTime:Float = eventNotes[0].strumTime;
-			if(Conductor.songPosition < leStrumTime) {
-				return;
+	var dispatchingEvents:Bool = false;
+
+	public function checkEventNote():Void
+	{
+		// A callback may check the queue again, clear it, or change the song time.
+		// Consume just this event before handing control to script or stage code.
+		if (dispatchingEvents) return;
+		dispatchingEvents = true;
+		try
+		{
+			while (eventNotes.length > 0 && eventNotes[0].strumTime <= Conductor.songPosition)
+			{
+				var next = eventNotes.shift();
+				triggerEvent(next.event, next.value1 ?? '', next.value2 ?? '', next.strumTime);
 			}
-
-			var value1:String = '';
-			if(eventNotes[0].value1 != null)
-				value1 = eventNotes[0].value1;
-
-			var value2:String = '';
-			if(eventNotes[0].value2 != null)
-				value2 = eventNotes[0].value2;
-
-			triggerEvent(eventNotes[0].event, value1, value2, leStrumTime);
-			eventNotes.shift();
 		}
+		catch (error:Dynamic)
+		{
+			dispatchingEvents = false;
+			throw error;
+		}
+		dispatchingEvents = false;
 	}
 
 	public function triggerEvent(eventName:String, value1:String, value2:String, strumTime:Float) {
@@ -4284,7 +4304,7 @@ class PlayState extends MusicBeatState
 				}
 
 
-			case 'Change Character':
+			case 'Change Character' if (value2 != null && value2.trim() != ''):
 				var charType:Int = 0;
 				switch(value1.toLowerCase().trim()) {
 					case 'gf' | 'girlfriend':
@@ -4407,7 +4427,7 @@ class PlayState extends MusicBeatState
 					#end
 				}
 
-			case 'Play Sound':
+			case 'Play Sound' if (value1 != null && value1.trim() != ''):
 				if(flValue2 == null) flValue2 = 1;
 				FlxG.sound.play(Paths.sound(value1), flValue2);
 

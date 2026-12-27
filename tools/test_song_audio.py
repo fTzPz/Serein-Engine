@@ -76,6 +76,15 @@ class SongAudioTests {
  static function file(path:String,?bytes:Bytes):Void {FileSystem.createDirectory(haxe.io.Path.directory(path));File.saveBytes(path,bytes==null?Bytes.ofString('OggS fixture'):bytes);}
  static function rejects(call:Void->Void,message:String):Void {var failed=false;try call() catch(error:Dynamic)failed=true;check(failed,message);}
  static function main():Void {
+  var source:Dynamic = haxe.Json.parse('{"events":[{"time":240,"name":"A","params":[1]}]}');
+  var overlay:Dynamic = haxe.Json.parse('{"events":[{"time":240,"name":"A","params":[1]},{"time":240,"name":"B","params":[false]},{"time":240,"name":"A","params":[1]}]}');
+  backend.codename.CodenameData.combineEvents(source,overlay);
+  backend.codename.CodenameData.combineEvents(source,overlay);
+  check(source.events.length==3 && source.events[0].name=='A' && source.events[1].name=='B' && source.events[2].name=='A',
+   'Codename simultaneous commands remain stable and overlay merges are idempotent');
+  var old:Dynamic = haxe.Json.parse('{"notes":[],"events":[[0,[["First",0,false]],[["Second","arg",3.5]]]]}');
+  var converted:Dynamic = backend.codename.CodenameData.legacyChart(old,{bpm:120},'test');
+  check(converted.events.length==2 && converted.events[1].params[1]==3.5,'Codename legacy input keeps every block and parameter type');
   file('mods/song/hello-world/Inst.ogg');file('mods/song/hello-world/Vocals.ogg');
   var a=Audio.resolve('Hello World');
   check(a.ready && a.mode=='mixed','singular mods/song plus slug resolves');
@@ -245,7 +254,7 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
         (dest/'SongAudioTests.hx').write_text(HARNESS)
-        subprocess.run([os.environ.get('SEREIN_HAXE','haxe'),'-cp',str(dest),'-D','MODS_ALLOWED','-D','FLX_PITCH','--run','SongAudioTests'],cwd=dest,check=True,timeout=90)
+        subprocess.run([os.environ.get('SEREIN_HAXE','haxe'),'-cp',str(dest),'-cp',str(ROOT/'shared'),'-D','MODS_ALLOWED','-D','FLX_PITCH','--run','SongAudioTests'],cwd=dest,check=True,timeout=90)
     with tempfile.TemporaryDirectory(prefix='serein-audio-files-') as temporary:
         dest = Path(temporary)
         for relative in ('backend/AssetFile.hx', 'backend/audio/SongAudioFiles.hx'):

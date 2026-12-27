@@ -90,7 +90,7 @@ class CodenameData
    }
    at+=number(section.sectionBeats,number(section.lengthInSteps,16)/4)*60000/bpm;
   }
-  for(event in list(song.events)) for(detail in list(event[1]))
+  for(event in serein.chart.ChartEvents.normalize(song.events)) for(detail in list(event[1]))
    events.push({time:number(event[0]),name:Std.string(detail[0]),params:list(detail).slice(1)});
   return result;
  }
@@ -140,15 +140,23 @@ class CodenameData
  public static function combineEvents(chart:Dynamic, external:Dynamic):Void
  {
   var all = list(chart.events).copy();
-  var seen = new Map<String, Bool>();
-  for (e in all) seen.set(Json.stringify([e.time, e.name, e.params]), true);
+  // Exclude copies already supplied by an earlier file, but preserve repeated
+  // commands inside a single overlay and their order at the same millisecond.
+  var remaining = new Map<String, Int>();
+  for (e in all)
+  {
+   var key = Json.stringify([e.time, e.name, e.params]);
+   remaining.set(key, (remaining.get(key) ?? 0) + 1);
+  }
   var extra = Std.isOfType(external, Array) ? list(external) : external == null ? [] : list(external.events);
   for (e in extra)
   {
    var key = Json.stringify([e.time, e.name, e.params]);
-   if (!seen.exists(key)) { all.push(e); seen.set(key, true); }
+   var count = remaining.get(key) ?? 0;
+   if (count > 0) remaining.set(key, count - 1);
+   else all.push(e);
   }
-  all.sort((a, b) -> compare(number(a.time), number(b.time)));
+  haxe.ds.ArraySort.sort(all, (a, b) -> compare(number(a.time), number(b.time)));
   chart.events = all;
  }
 
@@ -176,7 +184,7 @@ class CodenameData
   if (errors.length > 0) throw errors.join('\n');
   var bpm = number(meta.bpm, 100), initialBpm = bpm;
   var timeline = list(chart.events).copy();
-  timeline.sort((a, b) -> compare(number(a.time), number(b.time)));
+  haxe.ds.ArraySort.sort(timeline, (a, b) -> compare(number(a.time), number(b.time)));
   var changes:Array<Dynamic> = [];
   var end:Float = 2000;
   for (e in timeline)
@@ -202,7 +210,7 @@ class CodenameData
     end = Math.max(end, number(n.time) + number(n.sLen) + 1000);
    }
   }
-  flattened.sort((a, b) -> compare(a[0], b[0]));
+  haxe.ds.ArraySort.sort(flattened, (a, b) -> compare(a[0], b[0]));
   // Each event keeps all parameters. Native handling happens in CodenameCompat.
   for (e in timeline) events.push([number(e.time), [['Codename Event', Json.stringify(e), '']]]);
   var sections:Array<Dynamic> = [], starts:Array<Float> = [];
@@ -235,7 +243,7 @@ class CodenameData
  {
   var result:Array<Dynamic> = [{stepTime:0, songTime:0.0, bpm:startingBpm, stepCrochet:15000/startingBpm}];
   var changes = list(chart.events).filter(e -> e.name == 'BPM Change' && number(e.time) > 0);
-  changes.sort((a,b) -> compare(number(a.time),number(b.time)));
+  haxe.ds.ArraySort.sort(changes, (a,b) -> compare(number(a.time),number(b.time)));
   var step:Float=0, time:Float=0, bpm=startingBpm;
   for(e in changes)
   {

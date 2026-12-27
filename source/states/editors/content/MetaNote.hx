@@ -54,40 +54,39 @@ class MetaNote extends Note
 		this.strumTime = v;
 	}
 
-	var _lastZoom:Float = -1;
-	public function setSustainLength(v:Float, stepCrochet:Float, zoom:Float = 1)
+	// Loading, zooming and crossing a tempo change are display operations.
+	// Only explicit length edits may write to the author's sustain field.
+	public function loadSustain():Void
 	{
-		_lastZoom = zoom;
-		v = Math.round(v / (stepCrochet / 2)) * (stepCrochet / 2);
-		songData[2] = sustainLength = Math.max(Math.min(v, stepCrochet * 128), 0);
+		var length:Dynamic = songData[2];
+		sustainLength = length != null && Math.isFinite(length) && length > 0 ? length : 0;
+	}
 
-		if(sustainLength > 0)
-		{
-			if(sustainSprite == null)
-			{
-				sustainSprite = new FlxSprite().makeGraphic(1, 1, FlxColor.WHITE);
-				sustainSprite.scrollFactor.x = 0;
-			}
-			sustainSprite.setGraphicSize(8, Math.max(ChartingState.GRID_SIZE/4, (Math.round((v * ChartingState.GRID_SIZE + ChartingState.GRID_SIZE) / stepCrochet) * zoom) - ChartingState.GRID_SIZE/2));
-			sustainSprite.updateHitbox();
-		}
+	public function setSustainLength(v:Float, stepCrochet:Float, zoom:Float = 1):Void
+	{
+		if (!Math.isFinite(v) || !Math.isFinite(stepCrochet) || stepCrochet <= 0) return;
+		songData[2] = sustainLength = Math.max(v, 0);
+		layoutSustain(zoom);
 	}
 
 	public var hasSustain(get, never):Bool;
 	function get_hasSustain() return (!isEvent && sustainLength > 0);
 
-	public function updateSustainToZoom(stepCrochet:Float, zoom:Float = 1)
+	public function layoutSustain(zoom:Float):Void
 	{
-		if(_lastZoom == zoom) return;
-		setSustainLength(sustainLength, stepCrochet, zoom);
+		if (!hasSustain) return;
+		var steps = Conductor.getStep(strumTime + sustainLength) - Conductor.getStep(strumTime);
+		if (!Math.isFinite(steps) || steps <= 0) return;
+		if (sustainSprite == null)
+		{
+			sustainSprite = new FlxSprite().makeGraphic(1, 1, FlxColor.WHITE);
+			sustainSprite.scrollFactor.x = 0;
+		}
+		var pixels = ChartingState.GRID_SIZE * steps * zoom;
+		sustainSprite.setGraphicSize(8, Math.max(ChartingState.GRID_SIZE / 4, pixels - ChartingState.GRID_SIZE / 2));
+		sustainSprite.updateHitbox();
 	}
 
-	public function updateSustainToStepCrochet(stepCrochet:Float)
-	{
-		if(_lastZoom < 0) return;
-		setSustainLength(sustainLength, stepCrochet, _lastZoom);
-	}
-	
 	var _noteTypeText:FlxText;
 	public function findNoteTypeText(num:Int)
 	{
@@ -168,9 +167,18 @@ class EventMetaNote extends MetaNote
 		super.draw();
 	}
 
-	override function setSustainLength(v:Float, stepCrochet:Float, zoom:Float = 1) {}
+	override function setSustainLength(v:Float, stepCrochet:Float, zoom:Float = 1):Void {}
 
-	public var events:Array<Array<String>>;
+	// Stable tie-breaker within the editor only. Never serialized into the chart.
+	public var chartOrder:Int = 0;
+	public var events:Array<Array<Dynamic>>;
+	public function setGroup(group:Array<Array<Dynamic>>):Void
+	{
+		events = group;
+		songData[1] = group;
+		updateEventText();
+	}
+
 	public function updateEventText()
 	{
 		var myTime:Float = Math.floor(this.strumTime);

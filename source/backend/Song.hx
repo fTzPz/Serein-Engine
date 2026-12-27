@@ -327,8 +327,8 @@ class Song
 				songJson = subSong;
 		}
 
-		if (songJson == null)
-			return null;
+		if (songJson == null || Type.typeof(songJson) != TObject) return null;
+		if (songJson.format != null && !Std.isOfType(songJson.format, String)) return null;
 
 		// Detect if the chart is not formatted (single line with no line breaks)
 		var fmt:String = songJson.format;
@@ -365,26 +365,23 @@ class Song
 			}
 		}
 
-		if(fmt == 'non_formatted')
+		try
 		{
-			trace('Converting chart $nameForError from non_formatted -> psych_v1 format...');
-			songJson.format = 'psych_v1';
-			convert(songJson);
-			return songJson;
-		}
-
-		if(convertTo != null && convertTo.length > 0)
-		{
-			switch(convertTo)
+			if (songJson.events != null && !Std.isOfType(songJson.events, Array))
+				throw 'Expected an array of events';
+			if (fmt == 'non_formatted' || (convertTo == 'psych_v1' && !fmt.startsWith('psych_v1')))
 			{
-				case 'psych_v1':
-					if(!fmt.startsWith('psych_v1')) //Convert to Psych 1.0 format
-					{
-						trace('converting chart $nameForError with format $fmt to psych_v1 format...');
-						songJson.format = 'psych_v1_convert';
-						convert(songJson);
-					}
+				songJson.format = fmt == 'non_formatted' ? 'psych_v1' : 'psych_v1_convert';
+				convert(songJson);
 			}
+			// Include legacy negative-lane events before validating all groups.
+			if (songJson.notes == null) songJson.notes = [];
+			songJson.events = serein.chart.ChartEvents.normalize(songJson.events);
+		}
+		catch (error:Dynamic)
+		{
+			trace('Invalid chart $nameForError: $error');
+			return null;
 		}
 		return songJson;
 	}
@@ -520,6 +517,7 @@ class Song
 			event(SongTiming.requireTime(change.time), 'Change BPM', Std.string(SongTiming.requireBpm(change.bpm)), '');
 		for (entry in flatEvents)
 		{
+			if (entry == null || !Std.isOfType(entry.name, String)) throw 'Invalid psych_v2 event name';
 			var time = SongTiming.requireTime(entry.t);
 			var value:Dynamic = entry.v;
 			if (entry.name == 'Camera Focus')
@@ -529,8 +527,12 @@ class Song
 				event(time, entry.name, target, '');
 			}
 			else
-				event(time, entry.name, value != null && value.val1 != null ? Std.string(value.val1) : '',
-					value != null && value.val2 != null ? Std.string(value.val2) : '');
+			{
+				var pair = value != null && Reflect.isObject(value) &&
+					(Reflect.hasField(value, 'val1') || Reflect.hasField(value, 'val2'));
+				event(time, entry.name, serein.chart.ChartEvents.text(pair ? value.val1 : value),
+					pair ? serein.chart.ChartEvents.text(value.val2) : '');
+			}
 		}
 		entries.sort(function(a, b) return a.time < b.time ? -1 : a.time > b.time ? 1 : a.order - b.order);
 		var builtEvents:Array<Dynamic> = [];
