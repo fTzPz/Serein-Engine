@@ -96,6 +96,10 @@ class VSliceLibrary {
 		if (!idOk(chars.player) || !idOk(chars.opponent)) throw 'Missing character ID';
 		if (meta.playData.stage != null && !idOk(meta.playData.stage)) throw 'Invalid stage ID';
 		var inst:String = chars.instrumental;
+		// A variation may omit the instrumental ID but ship a dedicated track.
+		// An explicit empty ID still requests the shared instrumental.
+		if (inst == null && suffix != '' && exists(audio + '/Inst' + suffix + '.ogg'))
+			inst = suffix.substr(1);
 		var track = audio + '/Inst' + (inst == null || inst == '' ? '' : '-' + inst) + '.ogg';
 		if (!exists(track)) throw 'Missing ' + Path.withoutDirectory(track);
 		var diffs:Array<String> = [];

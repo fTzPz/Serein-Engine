@@ -17,6 +17,22 @@ class NativeSong {
 	public static function active(song:SwagSong):Bool return song != null && song == current;
 	public static function clear():Void { current = null; mix = null; }
 
+	/** Both Freeplay menus discover the same pack-local rows in the same order. */
+	public static function catalog():Array<serein.play.VSliceLibrary.NativeSongRow> {
+		var library = new VSliceLibrary();
+		#if (MODS_ALLOWED && sys)
+		var seen = new Map<String, Bool>();
+		for (owner in Mods.parseList().enabled) {
+			var root = Paths.getModDirectory(owner);
+			if (seen.exists(root)) continue;
+			seen.set(root, true);
+			library.scan(root, owner);
+		}
+		for (issue in library.issues) trace('[V-Slice] ' + issue);
+		#end
+		return library.songs;
+	}
+
 	public static function load(selected:NativeMix, difficulty:Int):SwagSong {
 		if (difficulty < 0 || difficulty >= selected.difficulties.length) throw 'Invalid mix difficulty';
 		var next:SwagSong = VSliceLibrary.open(selected,selected.difficulties[difficulty]);
@@ -41,6 +57,21 @@ class NativeSong {
 
 	public static function scoreName():String
 		return active(PlayState.SONG) ? VSliceLibrary.key(mix) : Song.loadedSongName;
+
+	/** Resolve only the authored movie for this variation inside the selected pack. */
+	public static function localVideo(key:String):String {
+		if (mix == null || !active(PlayState.SONG) || mix.variation != '') return null;
+		var relative = switch (key) {
+			case 'darnellCutscene' if (mix.id == 'darnell'): 'story/cutscene.mp4';
+			case 'darnellCutsceneCensored' if (mix.id == 'darnell'): 'story/cutscene-censored.mp4';
+			case '2hotCutscene' if (mix.id == '2hot'): 'cutscene.mp4';
+			case 'blazinCutscene' if (mix.id == 'blazin'): 'cutscene.mp4';
+			default: null;
+		};
+		if (relative == null) return null;
+		var path = Path.join([Path.directory(mix.chartPath), relative]);
+		return FileSystem.exists(path) && !FileSystem.isDirectory(path) ? path : null;
+	}
 
 	public static function localJSON(kind:String,id:String):String {
 		#if MODS_ALLOWED

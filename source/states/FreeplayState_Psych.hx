@@ -1,6 +1,10 @@
 package states;
 
 import backend.WeekData;
+import backend.NativeSong;
+import backend.SongAudio;
+import serein.play.VSliceLibrary;
+import serein.play.VSliceLibrary.NativeMix;
 import backend.Highscore;
 import backend.Song;
 
@@ -65,7 +69,9 @@ class FreeplayState_Psych extends MusicBeatState
 		
 		persistentUpdate = true;
 		PlayState.isStoryMode = false;
+		NativeSong.clear();
 		WeekData.reloadWeekFiles(false);
+		var nativeRows = NativeSong.catalog();
 
 		#if DISCORD_ALLOWED
 		// Updating Discord Rich Presence
@@ -75,7 +81,7 @@ class FreeplayState_Psych extends MusicBeatState
 		final accept:String = (controls.mobileC) ? "A" : "ACCEPT";
 		final reject:String = (controls.mobileC) ? "B" : "BACK";
 
-		if(WeekData.weeksList.length < 1)
+		if(WeekData.weeksList.length < 1 && nativeRows.length == 0)
 		{
 			FlxTransitionableState.skipNextTransIn = true;
 			persistentUpdate = false;
@@ -109,6 +115,17 @@ class FreeplayState_Psych extends MusicBeatState
 				}
 				addSong(song[0], i, song[1], FlxColor.fromRGB(colors[0], colors[1], colors[2]));
 			}
+		}
+		// One selectable row per mix, including on touch-only devices.
+		for (entry in nativeRows) for (mix in entry.mixes)
+		{
+			var title = mix.id;
+			if (mix.variation != '') title += ' (' + mix.variation.toUpperCase() + ' Mix)';
+			title += ' - ' + mix.owner;
+			var row = new SongMetadataPsych(title, 0, 'bf', 0xFF4387DF);
+			row.folder = mix.owner;
+			row.nativeMix = mix;
+			songs.push(row);
 		}
 		Mods.loadTopMod();
 		if(songs.length == 0)
@@ -244,7 +261,24 @@ class FreeplayState_Psych extends MusicBeatState
 	var instPlaying:Int = -1;
 	public static var vocals:FlxSound = null;
 	public static var opponentVocals:FlxSound = null;
+	public static var girlfriendVocals:FlxSound = null;
 	var holdTime:Float = 0;
+
+	function loadSelection():Void
+	{
+		var row = songs[curSelected];
+		Mods.currentModDirectory = row.folder;
+		if (row.nativeMix != null)
+		{
+			NativeSong.load(row.nativeMix, curDifficulty);
+			return;
+		}
+		var key = Paths.formatToSongPath(row.songName);
+		if (Song.loadFromJson(Highscore.formatSong(key, curDifficulty), key) == null)
+			throw 'No chart is available for this difficulty.';
+		NativeSong.clear();
+		PlayState.customAudioPath = null;
+	}
 
 	var stopMusicPlay:Bool = false;
 	override function update(elapsed:Float)
@@ -374,69 +408,26 @@ class FreeplayState_Psych extends MusicBeatState
 		{
 			if(instPlaying != curSelected && !player.playingMusic)
 			{
-				Mods.currentModDirectory = songs[curSelected].folder;
-				var poop:String = Highscore.formatSong(songs[curSelected].songName.toLowerCase(), curDifficulty);
 				try
 				{
-					if(Song.loadFromJson(poop, songs[curSelected].songName.toLowerCase()) == null)
-						throw 'No chart is available for this difficulty.';
-					PlayState.customAudioPath = null;
+					loadSelection();
+					var chart = PlayState.SONG;
+					var audio = NativeSong.active(chart) ? NativeSong.audio() : SongAudio.resolve(chart.song, {
+						mode:SongAudio.modeOf(chart), player:getVocalFromCharacter(chart.player1),
+						opponent:getVocalFromCharacter(chart.player2), girlfriend:getVocalFromCharacter(chart.gfVersion)
+					});
+					if (!audio.ready) throw audio.warnings.join('\n');
+					var inst = SongAudio.load(audio.instrumental, 'inst');
+					if (inst == null || inst.length <= 0) throw 'Unable to decode the selected instrumental.';
+					loadFreeplayVocals(audio);
+					FlxG.sound.playMusic(inst, 0.8 * ClientPrefs.data.instrumentalVolume);
 				}
-				catch(e:Dynamic) {showChartError(Std.string(e)); return;}
-				destroyFreeplayVocals();
-				FlxG.sound.music.volume = 0;
-				if (PlayState.SONG.needsVoices)
+				catch (error:Dynamic)
 				{
-					vocals = new FlxSound();
-					try
-					{
-						var playerVocals:String = getVocalFromCharacter(PlayState.SONG.player1);
-						var loadedVocals = Paths.voices(PlayState.SONG.song, (playerVocals != null && playerVocals.length > 0) ? playerVocals : 'Player');
-						if(loadedVocals == null) loadedVocals = Paths.voices(PlayState.SONG.song);
-						
-						if(loadedVocals != null && loadedVocals.length > 0)
-						{
-							vocals.loadEmbedded(loadedVocals);
-							FlxG.sound.list.add(vocals);
-							vocals.persist = vocals.looped = true;
-							vocals.volume = 0.8;
-							vocals.play();
-							vocals.pause();
-						}
-						else vocals = FlxDestroyUtil.destroy(vocals);
-					}
-					catch(e:Dynamic)
-					{
-						vocals = FlxDestroyUtil.destroy(vocals);
-					}
-					
-					opponentVocals = new FlxSound();
-					try
-					{
-						//trace('please work...');
-						var oppVocals:String = getVocalFromCharacter(PlayState.SONG.player2);
-						var loadedVocals = Paths.voices(PlayState.SONG.song, (oppVocals != null && oppVocals.length > 0) ? oppVocals : 'Opponent');
-						
-						if(loadedVocals != null && loadedVocals.length > 0)
-						{
-							opponentVocals.loadEmbedded(loadedVocals);
-							FlxG.sound.list.add(opponentVocals);
-							opponentVocals.persist = opponentVocals.looped = true;
-							opponentVocals.volume = 0.8;
-							opponentVocals.play();
-							opponentVocals.pause();
-							//trace('yaaay!!');
-						}
-						else opponentVocals = FlxDestroyUtil.destroy(opponentVocals);
-					}
-					catch(e:Dynamic)
-					{
-						//trace('FUUUCK');
-						opponentVocals = FlxDestroyUtil.destroy(opponentVocals);
-					}
+					destroyFreeplayVocals();
+					showChartError(Std.string(error));
+					return;
 				}
-
-				FlxG.sound.playMusic(Paths.inst(PlayState.SONG.song), 0.8);
 				FlxG.sound.music.pause();
 				instPlaying = curSelected;
 
@@ -453,29 +444,16 @@ class FreeplayState_Psych extends MusicBeatState
 		else if (controls.ACCEPT && !player.playingMusic)
 		{
 			persistentUpdate = false;
-			var songLowercase:String = Paths.formatToSongPath(songs[curSelected].songName);
-			var poop:String = Highscore.formatSong(songLowercase, curDifficulty);
-
 			try
 			{
-				if(Song.loadFromJson(poop, songLowercase) == null)
-					throw 'No chart is available for this difficulty.';
-				PlayState.customAudioPath = null;
+				loadSelection();
 				PlayState.isStoryMode = false;
 				PlayState.storyDifficulty = curDifficulty;
 
-				trace('CURRENT WEEK: ' + WeekData.getWeekFileName());
 			}
-			catch(e:haxe.Exception)
+			catch(error:Dynamic)
 			{
-				trace('ERROR! ${e.message}');
-
-				var errorStr:String = e.message;
-				if(errorStr.contains('There is no TEXT asset with an ID of')) errorStr = 'Missing file: ' + errorStr.substring(errorStr.indexOf(songLowercase), errorStr.length-1); //Missing chart
-				else errorStr += '\n\n' + e.stack;
-
-				showChartError(errorStr);
-
+				showChartError(Std.string(error));
 				updateTexts(elapsed);
 				super.update(elapsed);
 				return;
@@ -500,7 +478,7 @@ class FreeplayState_Psych extends MusicBeatState
 		else if((controls.RESET || (touchPad != null && touchPad.buttonY.justPressed)) && !player.playingMusic)
 		{
 			persistentUpdate = false;
-			openSubState(new ResetScoreSubState(songs[curSelected].songName, curDifficulty, songs[curSelected].songCharacter));
+			openSubState(new ResetScoreSubState(songs[curSelected].songName, curDifficulty, songs[curSelected].songCharacter, -1, songs[curSelected].recordName()));
 			removeTouchPad();
 			FlxG.sound.play(Paths.sound('scrollMenu'));
 		}
@@ -514,11 +492,9 @@ class FreeplayState_Psych extends MusicBeatState
 		try
 		{
 			var path:String = Paths.getPath('characters/$char.json', TEXT);
-			#if MODS_ALLOWED
-			var character:Dynamic = Json.parse(File.getContent(path));
-			#else
-			var character:Dynamic = Json.parse(Assets.getText(path));
-			#end
+			var raw = backend.AssetLoader.loadText(path);
+			if (raw == null || raw.length == 0) return null;
+			var character:Dynamic = Json.parse(raw);
 			return character.vocals_file;
 		}
 		catch (e:Dynamic) {}
@@ -534,12 +510,42 @@ class FreeplayState_Psych extends MusicBeatState
 		FlxG.sound.play(Paths.sound('cancelMenu'));
 	}
 
-	public static function destroyFreeplayVocals() {
-		if(vocals != null) vocals.stop();
-		vocals = FlxDestroyUtil.destroy(vocals);
+	static var extraVocals:Array<FlxSound> = [];
+	public static function vocalTracks():Array<FlxSound> return [vocals, opponentVocals, girlfriendVocals].concat(extraVocals);
 
-		if(opponentVocals != null) opponentVocals.stop();
-		opponentVocals = FlxDestroyUtil.destroy(opponentVocals);
+	function loadFreeplayVocals(selection:backend.SongAudioResolver.SongAudioSelection):Void
+	{
+		destroyFreeplayVocals();
+		if (selection == null || !PlayState.SONG.needsVoices) return;
+		var paths = selection.mode == 'mixed' ? [selection.mixed, null, null]
+			: selection.vocalPaths();
+		var tracks:Array<FlxSound> = [null, null, null];
+		for (i in 0...paths.length)
+		{
+			var resource = backend.SongAudio.load(paths[i]);
+			if (resource == null || resource.length <= 0) continue;
+			var track = new FlxSound().loadEmbedded(resource);
+			track.persist = true;
+			track.autoDestroy = false;
+			track.looped = false;
+			var role = i < 3 ? i : (i - 3 < selection.extraPlayer.length ? 0 : 1);
+			track.volume = 0.8 * [ClientPrefs.data.playerVoiceVolume,ClientPrefs.data.opponentVoiceVolume,ClientPrefs.data.backingVoiceVolume][role];
+			FlxG.sound.list.add(track);
+			if (i < 3) tracks[i] = track; else extraVocals.push(track);
+		}
+		vocals = tracks[0]; opponentVocals = tracks[1]; girlfriendVocals = tracks[2];
+	}
+
+	public static function destroyFreeplayVocals():Void
+	{
+		for (track in backend.SongAudioPlayback.unique(vocalTracks()))
+		{
+			track.stop();
+			FlxG.sound.list.remove(track);
+			track.destroy();
+		}
+		vocals = opponentVocals = girlfriendVocals = null;
+		extraVocals.resize(0);
 	}
 
 	function changeDiff(change:Int = 0)
@@ -549,8 +555,8 @@ class FreeplayState_Psych extends MusicBeatState
 
 		curDifficulty = FlxMath.wrap(curDifficulty + change, 0, Difficulty.list.length-1);
 		#if !switch
-		intendedScore = Highscore.getScore(songs[curSelected].songName, curDifficulty);
-		intendedRating = Highscore.getRating(songs[curSelected].songName, curDifficulty);
+		intendedScore = Highscore.getScore(songs[curSelected].recordName(), curDifficulty);
+		intendedRating = Highscore.getRating(songs[curSelected].recordName(), curDifficulty);
 		#end
 
 		lastDifficultyName = Difficulty.getString(curDifficulty, false);
@@ -595,7 +601,9 @@ class FreeplayState_Psych extends MusicBeatState
 		
 		Mods.currentModDirectory = songs[curSelected].folder;
 		PlayState.storyWeek = songs[curSelected].week;
-		Difficulty.loadFromWeek(null, songs[curSelected].songName);
+		var mix = songs[curSelected].nativeMix;
+		if (mix != null) Difficulty.copyFrom(mix.difficulties);
+		else Difficulty.loadFromWeek(null, songs[curSelected].songName);
 		
 		var savedDiff:String = songs[curSelected].lastDifficulty;
 		curDifficulty = backend.MenuSelection.difficulty(Difficulty.list, savedDiff, lastDifficultyName, Difficulty.getDefault());
@@ -703,6 +711,7 @@ class FreeplayState_Psych extends MusicBeatState
 			FlxG.stage.window.onDropFile.remove(onDropFile);
 		#end
 
+		destroyFreeplayVocals();
 		super.destroy();
 
 		FlxG.autoPause = ClientPrefs.data.autoPause;
@@ -713,6 +722,8 @@ class FreeplayState_Psych extends MusicBeatState
 
 class SongMetadataPsych
 {
+	public var nativeMix:NativeMix = null;
+	public function recordName():String return nativeMix == null ? songName : VSliceLibrary.key(nativeMix);
 	public var songName:String = "";
 	public var week:Int = 0;
 	public var songCharacter:String = "";

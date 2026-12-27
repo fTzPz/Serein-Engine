@@ -164,5 +164,80 @@ class GlslCompat
   for(r in replacements) source=source.substr(0,r.start)+r.text+source.substr(r.start+7);
   return source;
  }
- public static function prepare(source:String):String return source==null ? null : scalars(globals(legacyTextureCalls(source)));
+ /** GLES 2 accepts attribute/varying and gl_FragColor. Only translate
+  * simple global stage interfaces, never function parameters or interface blocks. */
+ public static function stageInterface(source:String,fragment:Bool):String {
+  if(source==null) return null;
+  var clean=masked(source);
+  var version=~/^[ \t]*#version[ \t]+(\d+)/m;
+  if(version.match(clean) && Std.parseInt(version.matched(1))>=140) return source;
+  if(~/^[ \t]*#define[ \t]+(?:in|out|varying|attribute)\b/m.match(clean)) return source;
+  var edits:Array<{pos:Int,len:Int,text:String}>=[];
+  var output:String=null;
+  var outputs=0;
+  var outputStart=-1;
+  var depth=0,parens=0,last=0;
+  var decl=~/\b(in|out)[ \t]+(?:(?:lowp|mediump|highp)[ \t]+)?(float|vec[234]|mat[234])[ \t]+([a-zA-Z_]\w*)[ \t]*;/g;
+  decl.map(clean,r->{
+   var p=r.matchedPos();
+   for(i in last...p.pos) switch(clean.charAt(i)) {
+    case '{': depth++;
+    case '}': depth--;
+    case '(': parens++;
+    case ')': parens--;
+    default:
+   }
+   last=p.pos;
+   var before=clean.substring(clean.lastIndexOf('\n',p.pos)+1,p.pos).trim();
+   if(depth!=0 || parens!=0 || (before!='' && !before.endsWith(';') && !before.endsWith('}'))) return r.matched(0);
+   var mode=r.matched(1);
+   if(fragment && mode=='out') {
+    outputs++;
+    if(r.matched(2)=='vec4') {
+     output=r.matched(3);
+     outputStart=p.pos;
+     edits.push({pos:p.pos,len:p.len,text:''});
+    }
+   } else edits.push({pos:p.pos,len:mode.length,text:fragment || mode=='out' ? 'varying' : 'attribute'});
+   return r.matched(0);
+  });
+  if(outputs>0) {
+   if(outputs!=1 || output==null || output.startsWith('gl_') || ~/\b(?:gl_FragColor|gl_FragData)\b/.match(clean)) return source;
+   var word=new EReg('\\b'+output+'\\b','g');
+   var ambiguous=false;
+   word.map(clean,r->{
+    var p=r.matchedPos();
+    if(p.pos>=outputStart && p.pos<clean.indexOf(';',outputStart)) return r.matched(0);
+    var prefix=clean.substring(clean.lastIndexOf('\n',p.pos)+1,p.pos);
+    if(prefix.trim().startsWith('#') || ~/(?:\.|\b(?:float|int|bool|[biu]?vec[234]|mat[234]))\s*$/.match(prefix)) ambiguous=true;
+    edits.push({pos:p.pos,len:p.len,text:'gl_FragColor'});
+    return r.matched(0);
+   });
+   if(ambiguous) return source;
+  }
+  edits.sort((a,b)->b.pos-a.pos);
+  for(e in edits) source=source.substr(0,e.pos)+e.text+source.substr(e.pos+e.len);
+  return source;
+ }
+
+ public static function hasPrecision(source:String):Bool
+  return ~/\bprecision\s+(?:lowp|mediump|highp)\s+float\s*;/.match(masked(source));
+
+ /** Directives must precede OpenFL's injected precision declarations. */
+ public static function extensions(source:String,fragment:Bool):String {
+  if(source==null || !fragment) return source;
+  var clean=masked(source);
+  var version=~/^[ \t]*#version[ \t]+(\d+)/m;
+  if(version.match(clean) && Std.parseInt(version.matched(1))>=140) return source;
+  if(!~/\b(?:dFdx|dFdy|fwidth)\s*\(/.match(clean)) return source;
+  if(~/^[ \t]*#\s*extension\s+(?:GL_OES_standard_derivatives|all)\s*:/m.match(clean)) return source;
+  return '#ifdef GL_OES_standard_derivatives\n#extension GL_OES_standard_derivatives : enable\n#endif\n'+source;
+ }
+
+ public static function prepare(source:String,fragment:Bool=true):String {
+  if(source==null) return null;
+  var version=~/^[ \t]*#version[ \t]+(\d+)/m;
+  if(version.match(masked(source)) && Std.parseInt(version.matched(1))>=140) return source;
+  return scalars(globals(legacyTextureCalls(stageInterface(source,fragment))));
+ }
 }

@@ -20,16 +20,17 @@ class MobileShader
  public static function program(value:String,fragment:Bool):String
  {
   #if android
-  value=GlslCompat.prepare(source(value));
+  value=GlslCompat.prepare(source(value),fragment);
   if(value!=null && ClientPrefs.data.mobileShaderPrecision=='Medium')
    value=~/\bprecision\s+highp\s+float\s*;/g.replace(value,'precision mediump float;');
-  if(value!=null && !new EReg('precision\\s+(lowp|mediump|highp)\\s+float','').match(value))
+  if(value!=null && !GlslCompat.hasPrecision(value))
   {
    // Match the default precision of shared varyings in both stages on GLES 2.
    var precision=ClientPrefs.data.mobileShaderPrecision=='Medium' ? 'mediump' : 'highp';
    var header='#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision '+precision+' float;\n#else\nprecision mediump float;\n#endif\nprecision mediump int;\n#endif\n';
    value=header+value;
   }
+  value=GlslCompat.extensions(value,fragment);
   #end
   return backend.codename.CodenameShaderSource.program(value);
  }

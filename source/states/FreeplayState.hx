@@ -65,13 +65,7 @@ class FreeplayState extends MusicBeatState
 	static var lastMix:Map<String,String> = [];
 
 	function discoverNativeSongs():Void {
-		#if (MODS_ALLOWED && sys)
-		var library = new VSliceLibrary();
-		for (owner in Mods.parseList().enabled) {
-			var root = Paths.getModDirectory(owner);
-			library.scan(root,owner);
-		}
-		for (entry in library.songs) {
+		for (entry in NativeSong.catalog()) {
 			if (entry == null || entry.mixes == null || entry.mixes.length == 0) continue;
 			var row = new SongMetadata(entry.id,0,'bf',0xFF4387DF);
 			row.mixes = entry.mixes;
@@ -80,8 +74,6 @@ class FreeplayState extends MusicBeatState
 			for (i in 0...row.mixes.length) if (row.mixes[i].variation == remembered) row.mixIndex = i;
 			songs.push(row);
 		}
-		for (issue in library.issues) trace('[V-Slice] ' + issue);
-		#end
 	}
 
 	function updateMixButton():Void {

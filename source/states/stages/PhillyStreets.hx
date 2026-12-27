@@ -146,7 +146,7 @@ class PhillyStreets extends BaseStage
 		setDefaultGF('nene');
 		
 		if (isStoryMode && songName == 'darnell' && !seenCutscene)
-			setStartCallback(videoCutscene.bind('darnellCutscene'));
+			setStartCallback(startDarnellIntro);
 	}
 
 	var noteTypes:Array<String> = [];
@@ -190,44 +190,29 @@ class PhillyStreets extends BaseStage
 		}
 	}
 
-	var videoEnded:Bool = false;
-	function videoCutscene(?videoName:String = null)
+	function startDarnellIntro():Void
 	{
-		game.inCutscene = true;
-		if(!videoEnded && videoName != null)
+		if (PlayState.chartingMode || PlayState.startOnTime > 0 || game.skipCountdown || seenCutscene)
 		{
-			#if VIDEOS_ALLOWED
-			game.startVideo(videoName);
-			game.videoCutscene.finishCallback = game.videoCutscene.onSkip = function()
-			{
-				videoEnded = true;
-				game.videoCutscene = null;
-				videoCutscene();
-			};
-
-			#else //Make a timer to prevent it from crashing due to sprites not being ready yet.
-			new FlxTimer().start(0.0, function(tmr:FlxTimer)
-			{
-				videoEnded = true;
-				videoCutscene(videoName);
-			});
-			#end
+			startCountdown();
 			return;
 		}
-		
-		if (isStoryMode)
-		{
-			switch (songName)
-			{
-				case 'darnell':
-					darnellCutscene();
-			}
-		}
+		// Run the stage animation exactly once on end, skip or decoder failure.
+		var video = ClientPrefs.data.cursing ? 'darnellCutscene' : 'darnellCutsceneCensored';
+		PlayState.instance.startVideoWithContinuation(video, false, true, false, true, darnellCutscene);
 	}
 
 	var cutsceneHandler:CutsceneHandler;
-	function darnellCutscene()
+	function darnellCutscene():Void
 	{
+		if (game == null || game != PlayState.instance || game.startedCountdown || cutsceneHandler != null) return;
+		if (spraycan == null || gf == null || dad == null || boyfriend == null)
+		{
+			game.inCutscene = false;
+			startCountdown();
+			return;
+		}
+		game.inCutscene = true;
 		moveCamera(false);
 		camFollow.x += 250;
 		FlxG.camera.snapToTarget();
@@ -242,10 +227,12 @@ class PhillyStreets extends BaseStage
 		FlxG.sound.list.add(cutsceneMusic);
 
 		var darnellLaugh:FlxSound = new FlxSound().loadEmbedded(Paths.sound('cutscene/darnell_laugh'));
+		darnellLaugh.autoDestroy = false;
 		darnellLaugh.volume = 0.6;
 		FlxG.sound.list.add(darnellLaugh);
 
 		var neneLaugh:FlxSound = new FlxSound().loadEmbedded(Paths.sound('cutscene/nene_laugh'));
+		neneLaugh.autoDestroy = false;
 		neneLaugh.volume = 0.6;
 		FlxG.sound.list.add(neneLaugh);
 
@@ -316,11 +303,8 @@ class PhillyStreets extends BaseStage
 			FlxTween.tween(FlxG.camera.scroll, {x: camFollow.x + 100 - FlxG.width/2}, 2.5, {ease: FlxEase.quadInOut});
 
 			spraycan.playCanShot();
-			new FlxTimer().start(1/24, function(_)
-			{
-				darkenStageProps();
-			});
 		});
+		cutsceneHandler.timer(cutsceneDelay + 5.1 + 1/24, function() darkenStageProps());
 		// darnell laughs
 		cutsceneHandler.timer(cutsceneDelay + 5.9, function()
 		{
@@ -340,7 +324,14 @@ class PhillyStreets extends BaseStage
 		// cutscene ended, camera returns to normal, cutscene flags set and countdown starts.
 		cutsceneHandler.finishCallback = function()
 		{
-			cutsceneMusic.stop(); // stop the music!!!!!!
+			for (sound in [cutsceneMusic, darnellLaugh, neneLaugh])
+			{
+				sound.stop();
+				FlxG.sound.list.remove(sound);
+				sound.destroy();
+			}
+			dad.animation.finishCallback = null;
+			gf.animation.finishCallback = null;
 
 			game.cameraSpeed = 0;
 			FlxTween.tween(FlxG.camera, {zoom: 0.77}, 2, {ease: FlxEase.sineInOut});

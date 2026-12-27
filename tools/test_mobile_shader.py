@@ -16,6 +16,10 @@ CASES={
  'comments':HEADER+'/* vec2 fake=coord; */\nvoid main(){// float ignored=0;\ngl_FragColor=vec4(coord,0.0,1.0);}',
  'integer-vector':HEADER+'uniform ivec2 dims; void main(){vec2 uv=coord/dims;float r=mod(coord.x,dims.x);gl_FragColor=vec4(uv,r,1.0);}',
  'integer-swizzle':HEADER+'uniform ivec2 dims; void main(){vec2 uv=coord/dims.xy;float r=coord.x/dims.y;int index=dims.x-1;gl_FragColor=vec4(uv,r+float(index),1.0);}',
+ 'desktop-interface':'#version 130\nin vec2 uv;\nout vec4 resultColor;\nuniform sampler2D bitmap;\nvoid main(){resultColor=texture(bitmap,uv);}',
+ 'desktop-parameters':'void f(in vec2 uv, out vec4 result){result=vec4(uv,0.0,1.0);}\nvoid main(){f(vec2(0.0),gl_FragColor);}',
+ 'comment-precision':'// precision highp float;\nvoid main(){gl_FragColor=vec4(1.0);}',
+ 'derivatives':'#version 100\nvarying vec2 uv;\nvoid main(){gl_FragColor=vec4(fwidth(uv),0.0,1.0);}',
  'texture-2d':HEADER+'uniform sampler2D bitmap; void main(){gl_FragColor=texture(bitmap,coord);}',
  'texture-cube':HEADER+'uniform samplerCube sky; void main(){gl_FragColor=texture(sky,vec3(coord,1.0));}',
  'texture-authored':HEADER+'vec4 texture(float x,vec2 y){return vec4(x,y,1.0);} void main(){gl_FragColor=texture(1.0,coord);}',
@@ -43,6 +47,11 @@ def main():
   assert 'const float fixedSize=2.0;' in (out/'constant.frag').read_text()
   vector=(out/'integer-vector.frag').read_text();assert 'coord/vec2(dims)' in vector and 'mod(coord.x,float(dims.x))' in vector
   swizzle=(out/'integer-swizzle.frag').read_text();assert 'coord/vec2(dims.xy)' in swizzle and 'coord.x/float(dims.y)' in swizzle and 'int index=dims.x-1;' in swizzle
+  desktop=(out/'desktop-interface.frag').read_text()
+  assert 'varying vec2 uv;' in desktop and 'gl_FragColor=texture2D(bitmap,uv)' in desktop
+  assert 'in vec2 uv, out vec4 result' in (out/'desktop-parameters.frag').read_text()
+  derivative=(out/'derivatives.frag').read_text()
+  assert derivative.startswith('#version 100') and derivative.index('#extension')<derivative.index('precision highp')
   assert 'texture2D(bitmap,coord)' in (out/'texture-2d.frag').read_text()
   assert 'textureCube(sky,vec3(coord,1.0))' in (out/'texture-cube.frag').read_text()
   assert 'texture(1.0,coord)' in (out/'texture-authored.frag').read_text()

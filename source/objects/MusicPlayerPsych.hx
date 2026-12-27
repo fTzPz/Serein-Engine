@@ -191,18 +191,10 @@ class MusicPlayerPsych extends FlxGroup
 
 		if (playing)
 		{
-			if(FreeplayState_Psych.vocals != null)
-				FreeplayState_Psych.vocals.volume = (FreeplayState_Psych.vocals.length > FlxG.sound.music.time) ? 0.8 : 0;
-			if(FreeplayState_Psych.opponentVocals != null)
-				FreeplayState_Psych.opponentVocals.volume = (FreeplayState_Psych.opponentVocals.length > FlxG.sound.music.time) ? 0.8 : 0;
-
-			if((FreeplayState_Psych.vocals != null && FreeplayState_Psych.vocals.length > FlxG.sound.music.time && Math.abs(FlxG.sound.music.time - FreeplayState_Psych.vocals.time) >= 25) ||
-			(FreeplayState_Psych.opponentVocals != null && FreeplayState_Psych.opponentVocals.length > FlxG.sound.music.time && Math.abs(FlxG.sound.music.time - FreeplayState_Psych.opponentVocals.time) >= 25))
-			{
-				pauseOrResume();
-				setVocalsTime(FlxG.sound.music.time);
-				pauseOrResume(true);
-			}
+			for (track in backend.SongAudioPlayback.unique(FreeplayState_Psych.vocalTracks()))
+				track.volume = track.length > FlxG.sound.music.time ? 0.8 : 0;
+			if (backend.SongAudioPlayback.needsSync(FreeplayState_Psych.vocalTracks(), FlxG.sound.music.time, 25))
+				backend.SongAudioPlayback.sync(FreeplayState_Psych.vocalTracks(), FlxG.sound.music.time, true, playbackRate);
 		}
 
 		positionSong();
@@ -210,34 +202,20 @@ class MusicPlayerPsych extends FlxGroup
 		updatePlaybackTxt();
 	}
 
-	function setVocalsTime(time:Float)
-	{
-		if (FreeplayState_Psych.vocals != null && FreeplayState_Psych.vocals.length > time)
-			FreeplayState_Psych.vocals.time = time;
-		if (FreeplayState_Psych.opponentVocals != null && FreeplayState_Psych.opponentVocals.length > time)
-			FreeplayState_Psych.opponentVocals.time = time;
-	}
+	function setVocalsTime(time:Float):Void
+		backend.SongAudioPlayback.sync(FreeplayState_Psych.vocalTracks(), time, FlxG.sound.music.playing, playbackRate);
 
-	public function pauseOrResume(resume:Bool = false) 
+	public function pauseOrResume(resume:Bool = false):Void
 	{
 		if (resume)
 		{
-			if(!FlxG.sound.music.playing)
-				FlxG.sound.music.resume();
-
-			if (FreeplayState_Psych.vocals != null && FreeplayState_Psych.vocals.length > FlxG.sound.music.time && !FreeplayState_Psych.vocals.playing)
-				FreeplayState_Psych.vocals.resume();
-			if (FreeplayState_Psych.opponentVocals != null && FreeplayState_Psych.opponentVocals.length > FlxG.sound.music.time && !FreeplayState_Psych.opponentVocals.playing)
-				FreeplayState_Psych.opponentVocals.resume();
+			if (!FlxG.sound.music.playing) FlxG.sound.music.resume();
+			backend.SongAudioPlayback.sync(FreeplayState_Psych.vocalTracks(), FlxG.sound.music.time, true, playbackRate);
 		}
-		else 
+		else
 		{
 			FlxG.sound.music.pause();
-
-			if (FreeplayState_Psych.vocals != null)
-				FreeplayState_Psych.vocals.pause();
-			if (FreeplayState_Psych.opponentVocals != null)
-				FreeplayState_Psych.opponentVocals.pause();
+			backend.SongAudioPlayback.pause(FreeplayState_Psych.vocalTracks());
 		}
 	}
 
@@ -351,13 +329,12 @@ class MusicPlayerPsych extends FlxGroup
 		timeTxt.text = '< ' + text + ' >';
 	}
 
-	function setPlaybackRate() 
+	function setPlaybackRate():Void
 	{
+		#if FLX_PITCH
 		FlxG.sound.music.pitch = playbackRate;
-		if (FreeplayState_Psych.vocals != null)
-			FreeplayState_Psych.vocals.pitch = playbackRate;
-		if (FreeplayState_Psych.opponentVocals != null)
-			FreeplayState_Psych.opponentVocals.pitch = playbackRate;
+		#end
+		backend.SongAudioPlayback.setPitch(FreeplayState_Psych.vocalTracks(), playbackRate);
 	}
 
 	function get_playing():Bool 

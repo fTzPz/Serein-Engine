@@ -91,6 +91,14 @@ class PreviewRulesTest {
 		check(mixes[1].instrumental==dir+'/Inst-alt.ogg' && mixes[1].playerVoices[0]==dir+'/Voices-voice-alt.ogg','local stems');
 		check(mixes[1].opponentVoices[0]==dir+'/Voices-echo.ogg','shared voice');
 		check(VSliceLibrary.key(mixes[0])!=VSliceLibrary.key(mixes[1]) && VSliceLibrary.key(mixes[1])!=VSliceLibrary.key(lib.songs[1].mixes[1]),'score isolation');
+		write('pulse-metadata-alt.json',meta('voice',null));
+		var inferred = new VSliceLibrary();
+		inferred.scan(root,'pack');
+		check(inferred.songs[0].mixes[1].instrumental==dir+'/Inst-alt.ogg','implicit local instrumental');
+		write('pulse-metadata-alt.json',meta('voice',''));
+		var shared = new VSliceLibrary();
+		shared.scan(root,'pack');
+		check(shared.songs[0].mixes[1].instrumental==dir+'/Inst.ogg','explicit shared instrumental');
 		var song = VSliceLibrary.open(mixes[1],'hard');
 		check(song.sourceMetadata.extra=='authored' && song.sourceChart.notes.cue.length==1 && song.sourceMetadata.timeChanges.length==2,'source preserved');
 		check(song.unmappedEvents[0].v.params[0].value=='2','custom event data');

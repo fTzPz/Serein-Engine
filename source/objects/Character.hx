@@ -535,7 +535,8 @@ class Character extends backend.codename.CodenameSkewedSprite
 	var _lastPlayedAnimation:String;
 	inline public function getAnimationName():String
 	{
-		return _lastPlayedAnimation;
+		if (!isAnimateAtlas && animation.curAnim != null) return animation.curAnim.name;
+		return _lastPlayedAnimation == null ? '' : _lastPlayedAnimation;
 	}
 
 	public function isAnimationFinished():Bool
@@ -549,7 +550,8 @@ class Character extends backend.codename.CodenameSkewedSprite
 	{
 		if(isAnimationNull()) return;
 		var length = isAnimateAtlas ? atlas.anim.length : animation.curAnim.numFrames;
-		playAnim(getAnimationName(), false, false, Std.int(Math.max(0, length - frameCount)));
+		if (length <= 0 || frameCount <= 0) return;
+		playAnim(getAnimationName(), true, false, Std.int(Math.max(0, length - frameCount)));
 	}
 
 	public function finishAnimation():Void
@@ -616,6 +618,8 @@ class Character extends backend.codename.CodenameSkewedSprite
 
 	public function playAnim(AnimName:String, Force:Bool = false, Reversed:Bool = false, Frame:Int = 0):Void
 	{
+		if (AnimName == null || AnimName.length == 0) return;
+		if (Frame < 0) Frame = 0;
 		#if flxanimate
 		var next = animationAtlases.get(AnimName);
 		// An Animate script may register animations directly on the active controller.
@@ -631,19 +635,20 @@ class Character extends backend.codename.CodenameSkewedSprite
 		}
 		else
 		#end
-			animation.play(AnimName, Force, Reversed, Frame);
+		{
+			var clip = animation.getByName(AnimName);
+			if (clip == null || clip.numFrames <= 0) return;
+			animation.play(AnimName, Force, Reversed, Frame >= clip.numFrames ? clip.numFrames - 1 : Frame);
+		}
 		specialAnim = false;
 		_lastPlayedAnimation = AnimName;
 
-		if (hasAnimation(AnimName))
-		{
-			var daOffset = animOffsets.get(AnimName);
-			// Scripts may add an animation without an entry in the character JSON.
-			// Its neutral offset must not reuse the previous animation's offset.
-			if(daOffset != null && daOffset.length >= 2) offset.set(daOffset[0], daOffset[1]);
-			else offset.set(0, 0);
-		}
-		//else offset.set(0, 0);
+		// Script-added clips without an offset must not inherit the previous pose.
+		var daOffset = animOffsets.get(AnimName);
+		if (daOffset != null && daOffset.length >= 2 && Std.isOfType(daOffset[0], Float) && Std.isOfType(daOffset[1], Float)
+			&& Math.isFinite(daOffset[0]) && Math.isFinite(daOffset[1]))
+			offset.set(daOffset[0], daOffset[1]);
+		else offset.set(0, 0);
 
 		if (curCharacter.startsWith('gf-') || curCharacter == 'gf')
 		{

@@ -1,7 +1,6 @@
 package cutscenes;
 
 import flixel.FlxBasic;
-import flixel.util.FlxSort;
 import flixel.util.FlxDestroyUtil;
 import flixel.addons.display.FlxPieDial;
 
@@ -55,21 +54,29 @@ class CutsceneHandler extends FlxBasic
 
 	private var cutsceneTime:Float = 0;
 	private var firstFrame:Bool = false;
+	private var closed:Bool = false;
+	private var disposed:Bool = false;
 	override function update(elapsed)
 	{
 		super.update(elapsed);
 
-		if(FlxG.state != PlayState.instance || !firstFrame)
+		var owner = PlayState.instance;
+		if (closed || owner == null || FlxG.state != owner || owner.paused || owner.subState != null) return;
+		if (!firstFrame)
 		{
 			firstFrame = true;
 			return;
 		}
 
+		if (!Math.isFinite(elapsed) || elapsed < 0) return;
 		cutsceneTime += elapsed;
-		while(timedEvents.length > 0 && timedEvents[0].time <= cutsceneTime)
+		// Bound work if a script repeatedly schedules another zero-time event.
+		var budget = 1024;
+		while(timedEvents.length > 0 && timedEvents[0].time <= cutsceneTime && budget-- > 0)
 		{
 			var event = timedEvents.shift();
 			if(event != null && event.func != null) event.func();
+			if (closed || owner != PlayState.instance || FlxG.state != owner || owner.paused || owner.subState != null) return;
 		}
 		
 		if(_canSkip && cutsceneTime > 0.1)
@@ -84,26 +91,33 @@ class CutsceneHandler extends FlxBasic
 
 		if(endTime <= cutsceneTime || holdingTime >= _timeToSkip)
 		{
-			if(holdingTime >= _timeToSkip)
-			{
-				trace('skipped cutscene');
-				if(skipCallback != null)
-					skipCallback();
-				else if(finishCallback != null) finishCallback();
-			}
-			else if(finishCallback != null) finishCallback();
-
+			closed = true;
+			var callback = holdingTime >= _timeToSkip && skipCallback != null ? skipCallback : finishCallback;
+			// Some stage skip handlers explicitly call finishCallback themselves.
+			if (callback != null) callback();
+			if (disposed || owner != PlayState.instance || FlxG.state != owner) return;
 			for (spr in objects)
 			{
+				if (spr == null) continue;
 				spr.kill();
-				PlayState.instance.remove(spr);
+				owner.remove(spr);
 				spr.destroy();
 			}
-			
+			if (skipSprite != null) owner.remove(skipSprite);
 			skipSprite = FlxDestroyUtil.destroy(skipSprite);
+			owner.remove(this);
 			destroy();
-			PlayState.instance.remove(this);
 		}
+	}
+
+	override public function destroy():Void
+	{
+		if (disposed) return;
+		closed = disposed = true;
+		timedEvents.resize(0);
+		objects.resize(0);
+		onStart = finishCallback = skipCallback = null;
+		super.destroy();
 	}
 
 	function updateSkipAlpha()
@@ -116,18 +130,16 @@ class CutsceneHandler extends FlxBasic
 
 	public function push(spr:FlxSprite)
 	{
-		objects.push(spr);
+		if (!closed && spr != null && !objects.contains(spr)) objects.push(spr);
 	}
 
 	public function timer(time:Float, func:Void->Void)
 	{
-		if(!Math.isFinite(time) || func == null) return;
-		timedEvents.push({time: Math.max(0, time), func: func});
-		timedEvents.sort(sortByTime);
-	}
-
-	function sortByTime(Obj1:CutsceneEvent, Obj2:CutsceneEvent):Int
-	{
-		return FlxSort.byValues(FlxSort.ASCENDING, Obj1.time, Obj2.time);
+		if (closed || !Math.isFinite(time) || func == null) return;
+		time = Math.max(0, time);
+		// Equal-time events run in registration order, including onStart at t=0.
+		var index = timedEvents.length;
+		while (index > 0 && timedEvents[index - 1].time > time) index--;
+		timedEvents.insert(index, {time:time, func:func});
 	}
 }

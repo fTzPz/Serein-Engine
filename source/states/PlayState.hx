@@ -1887,7 +1887,7 @@ class PlayState extends MusicBeatState
 	}
 	#end
 	var videoFailurePending:Bool = false;
-	function recoverFailedVideo(forMidSong:Bool):Void
+	function recoverFailedVideo(forMidSong:Bool, ?continuation:Void->Void):Void
 	{
 		inCutscene = false;
 		canPause = true;
@@ -1897,25 +1897,26 @@ class PlayState extends MusicBeatState
 		new FlxTimer().start(0.001, function(_)
 		{
 			videoFailurePending = false;
-			if(PlayState.instance == this && !isDead && videoCutscene == null) startAndEnd();
+			if (PlayState.instance == this && !isDead && !transitioning && videoCutscene == null)
+			{
+				if (continuation != null) continuation();
+				else startAndEnd();
+			}
 		});
 	}
 	public function startVideo(name:String, forMidSong:Bool = false, canSkip:Bool = true, loop:Bool = false, playOnLoad:Bool = true)
+	{
+		return startVideoWithContinuation(name, forMidSong, canSkip, loop, playOnLoad, null);
+	}
+
+	public function startVideoWithContinuation(name:String, forMidSong:Bool, canSkip:Bool, loop:Bool, playOnLoad:Bool, continuation:Void->Void)
 	{
 		#if VIDEOS_ALLOWED
 		inCutscene = !forMidSong;
 		canPause = true;
 
-		var foundFile:Bool = false;
-		var fileName:String = Paths.video(name);
-
-		#if sys
-		if (FileSystem.exists(fileName))
-		#else
-		if (OpenFlAssets.exists(fileName))
-		#end
-		foundFile = true;
-
+		var fileName = backend.NativeSong.localVideo(name) ?? Paths.video(name);
+		var foundFile = AssetLoader.exists(fileName, BINARY);
 		if (foundFile)
 		{
 			if(videoCutscene != null) { videoCutscene.destroy(); videoCutscene = null; }
@@ -1923,13 +1924,13 @@ class PlayState extends MusicBeatState
 			catch(e:Dynamic)
 			{
 				trace('Video could not load: ' + Std.string(e));
-				recoverFailedVideo(forMidSong);
+				recoverFailedVideo(forMidSong, continuation);
 				return null;
 			}
 			if(!videoCutscene.loaded)
 			{
 				videoCutscene.destroy(); videoCutscene = null;
-				recoverFailedVideo(forMidSong);
+				recoverFailedVideo(forMidSong, continuation);
 				return null;
 			}
 			if(forMidSong) setVideoCutsceneRate(playbackRate);
@@ -1938,8 +1939,14 @@ class PlayState extends MusicBeatState
 			var cutscene = videoCutscene;
 			function onVideoEnd()
 			{
-				if(videoCutscene == cutscene) videoCutscene = null;
-				if(forMidSong) return;
+				if (videoCutscene != cutscene) return;
+				videoCutscene = null;
+				if (forMidSong || PlayState.instance != this || transitioning) return;
+				if (continuation != null && !isDead)
+				{
+					continuation();
+					return;
+				}
 				if (!isDead && generatedMusic && PlayState.SONG.notes[Std.int(curStep / 16)] != null && !endingSong && !isCameraOnForcedPos)
 				{
 					moveCameraSection();
@@ -1954,10 +1961,10 @@ class PlayState extends MusicBeatState
 			if (GameOverSubstate.instance != null && isDead) GameOverSubstate.instance.add(videoCutscene);
 			else add(videoCutscene);
 
-			if (playOnLoad && !videoCutscene.play())
+			if (playOnLoad && !cutscene.play() && videoCutscene == cutscene)
 			{
-				videoCutscene.destroy(); videoCutscene = null;
-				recoverFailedVideo(forMidSong);
+				cutscene.destroy(); videoCutscene = null;
+				recoverFailedVideo(forMidSong, continuation);
 				return null;
 			}
 			return videoCutscene;
@@ -1967,10 +1974,10 @@ class PlayState extends MusicBeatState
 		#else
 		else FlxG.log.error("Video not found: " + fileName);
 		#end
-		recoverFailedVideo(forMidSong);
+		recoverFailedVideo(forMidSong, continuation);
 		#else
 		FlxG.log.warn('Platform not supported!');
-		recoverFailedVideo(forMidSong);
+		recoverFailedVideo(forMidSong, continuation);
 		#end
 		return null;
 	}
@@ -1995,17 +2002,12 @@ class PlayState extends MusicBeatState
 		}
 		var clip:String = switch(songName)
 		{
-			case 'darnell': 'darnellCutscene';
+			// Darnell is owned by PhillyStreets so its can animation runs after the movie.
 			case 'stress-(pico-mix)' | 'stress-pico-mix' | 'stress-pico': isStoryMode ? 'stressPicoCutscene' : null;
 			default: null;
 		};
 		if (clip == null) return false;
-		var path:String = Paths.video(clip);
-		#if sys
-		if (!sys.FileSystem.exists(path)) return false;
-		#else
-		if (!OpenFlAssets.exists(path)) return false;
-		#end
+		if (!AssetLoader.exists(Paths.video(clip), BINARY)) return false;
 		return startVideo(clip) != null || videoFailurePending;
 		#else
 		return false;
@@ -2032,7 +2034,7 @@ class PlayState extends MusicBeatState
 			if (clip != null) ending = SereinCutsceneIntro.make(clip, true, true);
 		}
 		if (ending == null || (ending.storyOnly && !isStoryMode)) return false;
-		var path = Paths.video(ending.clip);
+		var path = backend.NativeSong.localVideo(ending.clip) ?? Paths.video(ending.clip);
 		if (!(#if sys sys.FileSystem.exists(path) || #end AssetLoader.exists(path, BINARY))) return false;
 		return startVideo(ending.clip, false, ending.skippable) != null || videoFailurePending;
 		#else
