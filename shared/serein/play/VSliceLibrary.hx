@@ -120,13 +120,18 @@ class VSliceLibrary {
 		if (Std.isOfType(explicit,Array)) {
 			var wanted:Array<Dynamic> = cast explicit;
 			var paths = new Array<String>();
+			var unique = new Map<String,Bool>();
 			for (id in wanted) {
 				if (!Std.isOfType(id,String) || !idOk(id)) throw 'Invalid voice ID';
+				if (unique.exists(id)) continue;
+				unique.set(id,true);
 				var path = '$audio/Voices-$id$suffix.ogg';
-				if (!exists(path)) break;
-				paths.push(path);
+				if (suffix != '' && !exists(path)) path = '$audio/Voices-$id.ogg';
+				if (exists(path)) paths.push(path);
+				else issues.push('$audio: missing voice $id$suffix');
 			}
-			if (paths.length == wanted.length) return paths;
+			// A missing backing track must not silence the other authored stems.
+			if (paths.length > 0 || wanted.length == 0) return paths;
 		}
 		for (ending in (suffix == '' ? [''] : [suffix,''])) {
 			var parts = role.split('-');

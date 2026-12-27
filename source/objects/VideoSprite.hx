@@ -24,6 +24,12 @@ class VideoSprite extends FlxSpriteGroup {
 	public var loaded(default, null):Bool = false;
 	var finished:Bool = false;
 	var formatReady:Bool = false;
+	var appliedRate:Float = -1;
+	#if mobile
+	var skipLabel:FlxText;
+	var skipFinger:Null<Int>;
+	var skipPoint = new FlxPoint();
+	#end
 	var layoutWidth:Int = 0;
 	var layoutHeight:Int = 0;
 	var sourceWidth:Int = 0;
@@ -60,6 +66,7 @@ class VideoSprite extends FlxSpriteGroup {
 			videoSprite.bitmap.onFormatSetup.add(function()
 			{
 				if(alreadyDestroyed || finished || videoSprite == null) return;
+				appliedRate = -1;
 				formatReady = true;
 				layoutWidth = 0;
 				layoutVideo();
@@ -75,7 +82,7 @@ class VideoSprite extends FlxSpriteGroup {
 				#end
 				finishVideo();
 			});
-			loaded = videoSprite.load(videoName, shouldLoop ? ['input-repeat=65545'] : null);
+			loaded = videoSprite.load(videoName, shouldLoop ? ['input-repeat=65545'] : null) && !finished && !alreadyDestroyed;
 		}
 		catch(error:Dynamic)
 		{
@@ -119,6 +126,42 @@ class VideoSprite extends FlxSpriteGroup {
 		if (skipSprite == null) return;
 		skipSprite.x = Math.max(0, FlxG.width - skipSprite.width - Math.min(80, FlxG.width * 0.0625));
 		skipSprite.y = Math.max(0, FlxG.height - skipSprite.height - Math.min(72, FlxG.height * 0.1));
+		#if mobile
+		if (skipLabel != null) {
+			skipLabel.x = Math.max(0,skipSprite.x - skipLabel.width - 12);
+			skipLabel.y = skipSprite.y + (skipSprite.height - skipLabel.height) * 0.5;
+		}
+		#end
+	}
+
+	#if mobile
+	// Only a finger that began on this control can finish the hold.
+	// Keep mid-song overlays out of the gameplay hitboxes.
+	function holdingSkipButton():Bool {
+		if (skipLabel == null || skipSprite == null || waiting || !formatReady) return false;
+		for (touch in FlxG.touches.list) {
+			if (!touch.pressed || (skipFinger != null ? touch.touchPointID != skipFinger : !touch.justPressed)) continue;
+			var pos = touch.getScreenPosition(camera,skipPoint);
+			if (pos.x < skipLabel.x - 12 || pos.x > skipSprite.x + skipSprite.width + 12
+				|| pos.y < skipSprite.y - 12 || pos.y > skipSprite.y + skipSprite.height + 12) continue;
+			if (skipFinger == null || touch.justPressed) holdingTime = 0;
+			skipFinger = touch.touchPointID;
+			return true;
+		}
+		if (skipFinger != null) {
+			skipFinger = null;
+			holdingTime = 0;
+		}
+		return false;
+	}
+	#end
+
+	/** Avoid sending the same playback speed to the native decoder every frame. */
+	public function syncPlaybackRate(rate:Float):Void {
+		if (alreadyDestroyed || finished || rate == appliedRate || rate <= 0 || !Math.isFinite(rate)
+			|| videoSprite == null || videoSprite.bitmap == null) return;
+		videoSprite.bitmap.rate = rate;
+		appliedRate = rate;
 	}
 
 	var alreadyDestroyed:Bool = false;
@@ -173,7 +216,11 @@ class VideoSprite extends FlxSpriteGroup {
 		if (!waiting || layoutWidth == 0) layoutVideo();
 		if(canSkip)
 		{
-			if(Controls.instance.pressed('accept'))
+			var holding = Controls.instance.pressed('accept');
+			#if mobile
+			holding = holdingSkipButton() || holding;
+			#end
+			if (holding)
 			{
 				holdingTime = Math.max(0, Math.min(_timeToSkip, holdingTime + elapsed));
 			}
@@ -216,6 +263,15 @@ class VideoSprite extends FlxSpriteGroup {
 			{
 				skipSprite = new FlxPieDial(0, 0, 40, FlxColor.WHITE, 40, true, 24);
 				skipSprite.replaceColor(FlxColor.BLACK, FlxColor.TRANSPARENT);
+				#if mobile
+				if (!waiting) {
+					skipLabel = new FlxText(0,0,180,'HOLD TO SKIP',20);
+					skipLabel.alignment = RIGHT;
+					skipLabel.setBorderStyle(OUTLINE,FlxColor.BLACK,2);
+					skipLabel.scrollFactor.set();
+					add(skipLabel);
+				}
+				#end
 				positionSkip();
 				skipSprite.amount = 0;
 				add(skipSprite);
@@ -223,6 +279,15 @@ class VideoSprite extends FlxSpriteGroup {
 		}
 		else if(skipSprite != null)
 		{
+			#if mobile
+			skipFinger = null;
+			if (skipLabel != null) {
+				remove(skipLabel);
+				skipLabel.destroy();
+				skipLabel = null;
+			}
+			#end
+			holdingTime = 0;
 			remove(skipSprite);
 			skipSprite.destroy();
 			skipSprite = null;
@@ -239,7 +304,17 @@ class VideoSprite extends FlxSpriteGroup {
 	}
 
 	public function play():Bool return !alreadyDestroyed && videoSprite != null && videoSprite.play();
-	public function resume() videoSprite?.resume();
-	public function pause() videoSprite?.pause();
+	public function resume():Void {
+		appliedRate = -1;
+		videoSprite?.resume();
+	}
+	public function pause():Void {
+		#if mobile
+		skipFinger = null;
+		#end
+		holdingTime = 0;
+		updateSkipAlpha();
+		videoSprite?.pause();
+	}
 	#end
 }

@@ -74,7 +74,8 @@ class Tank extends BaseStage
 		if(songName == 'stress') setDefaultGF('pico-speaker');
 		else setDefaultGF('gf-tankmen');
 		
-		if (onPlayState && isStoryMode && !seenCutscene)
+		if (onPlayState && isStoryMode && !seenCutscene && !PlayState.chartingMode
+			&& PlayState.startOnTime <= 0 && !game.skipCountdown)
 		{
 			switch (songName)
 			{

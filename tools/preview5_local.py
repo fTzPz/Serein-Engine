@@ -16,6 +16,16 @@ VIDEOS = {
     "gameplay/songs/blazin/cutscene.mp4": "blazinCutscene.mp4",
 }
 
+TANK_VIDEOS = {
+    "gameplay/songs/ugh/cutscene.mkv": "ughCutscene.mkv",
+    "gameplay/songs/guns/cutscene.mkv": "gunsCutscene.mkv",
+    "gameplay/songs/stress/story/cutscene.mkv": "stressCutscene.mkv",
+    "gameplay/songs/stress/story/cutscene-censored.mkv": "stressCutsceneCensored.mkv",
+    "gameplay/songs/stress/pico/cutscene.mkv": "stressPicoCutscene.mkv",
+    "gameplay/songs/stress/pico/cutscene-censored.mkv": "stressPicoCutsceneCensored.mkv",
+}
+ALL_VIDEOS = {**VIDEOS, **TANK_VIDEOS}
+
 
 def catalog(entries):
     """Match only song-level files. Nested cutscene metadata is not a playable song."""
@@ -43,9 +53,9 @@ def matches(path, entry):
     return digest.hexdigest() == entry["sha"]
 
 
-def stage_videos(root, dest, files):
+def stage_videos(root, dest, files, selection=VIDEOS):
     sources = []
-    for relative, name in VIDEOS.items():
+    for relative, name in selection.items():
         src = (root / relative).resolve()
         target = dest / name
         if not src.is_relative_to(root) or not matches(src, files[relative]):
@@ -74,6 +84,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="Local asset pack containing gameplay/songs")
     parser.add_argument("--videos", type=Path, help="Optional output, normally the game's mods/videos")
+    parser.add_argument("--tank-videos", type=Path, help="Optional output for six verified Week 7 videos")
     args = parser.parse_args()
     root = args.root.resolve(strict=True)
     lock = json.loads(LOCK.read_text(encoding="utf-8"))
@@ -87,8 +98,13 @@ def main():
             failed += 1
             print("Missing or modified:", song + suffix, *errors)
     print(f"Chart + metadata + instrumental: {len(rows)-failed}/{len(rows)} at {lock['assetsCommit']}")
-    if args.videos:
-        print("Verified videos copied:", stage_videos(root, args.videos.resolve(), files))
+    if args.videos and args.tank_videos and args.videos.resolve() == args.tank_videos.resolve():
+        print("Verified videos copied:", stage_videos(root, args.videos.resolve(), files, ALL_VIDEOS))
+    else:
+        if args.videos:
+            print("Verified videos copied:", stage_videos(root, args.videos.resolve(), files))
+        if args.tank_videos:
+            print("Verified Week 7 videos copied:", stage_videos(root, args.tank_videos.resolve(), files, TANK_VIDEOS))
     return int(failed != 0)
 
 

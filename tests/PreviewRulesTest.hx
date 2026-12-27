@@ -2,6 +2,7 @@ import serein.play.GameplayRules as Rules;
 import serein.play.GameplayRules.HoldScoring;
 import serein.play.VSliceLibrary;
 import serein.play.PackLayout;
+import serein.play.PackVideos;
 import mobile.input.QuickTapQueue;
 import sys.io.File;
 import sys.FileSystem;
@@ -112,6 +113,15 @@ class PreviewRulesTest {
 		var shared = new VSliceLibrary();
 		shared.scan(root,'pack');
 		check(shared.songs[0].mixes[1].instrumental==dir+'/Inst.ogg','explicit shared instrumental');
+		var authored = meta('voice','alt');
+		authored.playData.characters.playerVocals = ['voice','shared','shared','absent'];
+		File.saveContent(dir+'/Voices-shared.ogg','');
+		write('pulse-metadata-alt.json',authored);
+		var stems = new VSliceLibrary();
+		stems.scan(root,'pack');
+		var tracks = stems.songs[0].mixes[1].playerVoices;
+		check(tracks.length == 2 && tracks[0] == dir+'/Voices-voice-alt.ogg' && tracks[1] == dir+'/Voices-shared.ogg','preserve mixed local and shared stems once');
+		check(Lambda.exists(stems.issues,issue -> issue.indexOf('absent') >= 0),'missing stem reported');
 		var song = VSliceLibrary.open(mixes[1],'hard');
 		check(song.sourceMetadata.extra=='authored' && song.sourceChart.notes.cue.length==1 && song.sourceMetadata.timeChanges.length==2,'source preserved');
 		check(song.unmappedEvents[0].v.params[0].value=='2','custom event data');
@@ -119,7 +129,20 @@ class PreviewRulesTest {
 		try VSliceLibrary.open(mixes[1],'easy') catch (_:Dynamic) rejected=true;
 		check(rejected,'no difficulty substitution');
 	}
+	static function movies() {
+		for (mix in ['', 'pico']) for (cursing in [true,false]) {
+			var key = PackVideos.tankIntro('stress',mix,cursing);
+			var expected = (mix == '' ? 'story/' : 'pico/') + (cursing ? 'cutscene.mkv' : 'cutscene-censored.mkv');
+			check(PackVideos.relative('stress',mix,key) == expected,'Stress mix and dialogue');
+			check(PackVideos.relative('stress',mix == '' ? 'pico' : '',key) == null,'do not borrow a different movie');
+		}
+		check(PackVideos.tankIntro('ugh','erect',true) == null,'no implied remix video');
+		check(PackVideos.relative('darnell','bf','darnellCutscene') == null,'no borrowed weekend intro');
+		check(PackVideos.relative('darnell','','darnellCutsceneCensored') == 'story/cutscene-censored.mp4','censored weekend');
+		check(PackVideos.relative('ugh','','../cutscene.mkv') == null,'reject script path');
+	}
 	static function main() {
+		movies();
 		scoring(); taps(); library(Sys.args()[0]);
 		Sys.println('PASS '+count+' Preview compatibility checks');
 	}

@@ -59,16 +59,24 @@ class NativeSong {
 	public static function scoreName():String
 		return active(PlayState.SONG) ? VSliceLibrary.key(mix) : Song.loadedSongName;
 
+	public static function tankIntro(song:String,cursing:Bool):String {
+		if (mix != null && active(PlayState.SONG))
+			return serein.play.PackVideos.tankIntro(mix.id,mix.variation,cursing);
+		return serein.play.PackVideos.tankIntro(song,'',cursing);
+	}
+
+	public static function freeplayMovie(key:String):Bool {
+		#if VIDEOS_ALLOWED
+		return !PlayState.isStoryMode && ClientPrefs.data.freeplayPackVideos && localVideo(key) != null;
+		#else
+		return false;
+		#end
+	}
+
 	/** Resolve only the authored movie for this variation inside the selected pack. */
 	public static function localVideo(key:String):String {
-		if (mix == null || !active(PlayState.SONG) || mix.variation != '') return null;
-		var relative = switch (key) {
-			case 'darnellCutscene' if (mix.id == 'darnell'): 'story/cutscene.mp4';
-			case 'darnellCutsceneCensored' if (mix.id == 'darnell'): 'story/cutscene-censored.mp4';
-			case '2hotCutscene' if (mix.id == '2hot'): 'cutscene.mp4';
-			case 'blazinCutscene' if (mix.id == 'blazin'): 'cutscene.mp4';
-			default: null;
-		};
+		if (mix == null || !active(PlayState.SONG)) return null;
+		var relative = serein.play.PackVideos.relative(mix.id,mix.variation,key);
 		if (relative == null) return null;
 		var path = Path.join([Path.directory(mix.chartPath), relative]);
 		return FileSystem.exists(path) && !FileSystem.isDirectory(path) ? path : null;

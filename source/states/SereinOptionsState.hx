@@ -131,6 +131,11 @@ class SereinOptionsState extends MusicBeatState
                 item('Middlescroll', 'middleScroll', 'toggle', 'Center the player strumline.'),
                 item('Opponent Notes', 'opponentStrums', 'toggle', 'Show the opponent strumline.'),
                 item('Psych Freeplay Menu', 'usePsychFreeplay', 'toggle', 'Select the classic freeplay menu for the next visit.'),
+                choices('Restart Style', 'restartStyle', ['V-Slice', 'Psych'], 'Skip restart transitions or use the classic Psych restart.'),
+                #if VIDEOS_ALLOWED
+                item('Freeplay Pack Videos', 'freeplayPackVideos', 'toggle', 'Show available Week 7 and Weekend videos from the selected native pack in both Freeplay menus.'),
+                item('Cursing', 'cursing', 'toggle', 'Allow uncensored dialogue when a cutscene offers both versions.'),
+                #end
                 action('All Gameplay Settings', 'Gameplay', 'Open timing, judgement, gameplay and camera preferences.')
             ],
             [

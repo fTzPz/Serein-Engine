@@ -1906,10 +1906,7 @@ class PlayState extends MusicBeatState
 	#if VIDEOS_ALLOWED
 	inline function setVideoCutsceneRate(rate:Float)
 	{
-		if(videoCutscene != null && videoCutscene.videoSprite != null && videoCutscene.videoSprite.bitmap != null)
-		{
-			videoCutscene.videoSprite.bitmap.rate = rate;
-		}
+		if (videoCutscene != null) videoCutscene.syncPlaybackRate(rate);
 	}
 	#end
 	var videoFailurePending:Bool = false;
@@ -2018,22 +2015,24 @@ class PlayState extends MusicBeatState
 		{
 			try
 			{
-				var intro = SereinCutsceneIntro.read(cutscene);
+				var intro = SereinCutsceneIntro.read(Paths.stripBOM(cutscene));
 				if (intro.storyOnly && !isStoryMode) return false;
-				var file = Paths.video(intro.clip);
+				var file = backend.NativeSong.localVideo(intro.clip) ?? Paths.video(intro.clip);
 				if (#if sys sys.FileSystem.exists(file) || #end AssetLoader.exists(file, BINARY))
 					return startVideo(intro.clip, false, intro.skippable) != null || videoFailurePending;
 			}
 			catch (error:Dynamic) FlxG.log.warn('Invalid song intro for $songName: $error');
 		}
-		var clip:String = switch(songName)
-		{
-			// Darnell is owned by PhillyStreets so its can animation runs after the movie.
-			case 'stress-(pico-mix)' | 'stress-pico-mix' | 'stress-pico': isStoryMode ? 'stressPicoCutscene' : null;
-			default: null;
-		};
-		if (clip == null) return false;
-		if (!AssetLoader.exists(Paths.video(clip), BINARY)) return false;
+		// Darnell stays with PhillyStreets so its can animation runs exactly once.
+		var clip = backend.NativeSong.tankIntro(songName,ClientPrefs.data.cursing);
+		if (clip == null || (!isStoryMode && !backend.NativeSong.freeplayMovie(clip))) return false;
+		var path = backend.NativeSong.localVideo(clip) ?? Paths.video(clip);
+		if (!AssetLoader.exists(path,BINARY)) {
+			// A legacy MP4 is an option only for the same, uncensored Pico mix.
+			if (!isStoryMode || clip != 'stressPicoCutscene.mkv' ||
+				!AssetLoader.exists(Paths.video('stressPicoCutscene'),BINARY)) return false;
+			clip = 'stressPicoCutscene';
+		}
 		return startVideo(clip) != null || videoFailurePending;
 		#else
 		return false;
@@ -2049,15 +2048,16 @@ class PlayState extends MusicBeatState
 		var ending:serein.editor.SereinCutsceneIntro.SereinIntroVideo = null;
 		var configuration = AssetLoader.loadText(Paths.json(songName + '/ending-video'));
 		if (configuration != null) {
-			try ending = SereinCutsceneIntro.read(configuration)
+			try ending = SereinCutsceneIntro.read(Paths.stripBOM(configuration))
 			catch (error:Dynamic) FlxG.log.warn('Invalid song ending for $songName: $error');
-		} else if (isStoryMode) {
+		} else {
 			var clip = switch (songName) {
 				case '2hot': '2hotCutscene';
 				case 'blazin': 'blazinCutscene';
 				default: null;
 			};
-			if (clip != null) ending = SereinCutsceneIntro.make(clip, true, true);
+			if (clip != null && (isStoryMode || backend.NativeSong.freeplayMovie(clip)))
+				ending = SereinCutsceneIntro.make(clip, true, isStoryMode);
 		}
 		if (ending == null || (ending.storyOnly && !isStoryMode)) return false;
 		var path = backend.NativeSong.localVideo(ending.clip) ?? Paths.video(ending.clip);
@@ -3161,7 +3161,9 @@ class PlayState extends MusicBeatState
 		#if android
 		clearTouchQueues();
 		#end
+		#if VIDEOS_ALLOWED
 		if (videoCutscene != null) videoCutscene.pause();
+		#end
 		stagesFunc(function(stage:BaseStage) stage.openSubState(SubState));
 		if (paused)
 		{
@@ -3183,11 +3185,13 @@ class PlayState extends MusicBeatState
 	{
 		super.closeSubState();
 
+		#if VIDEOS_ALLOWED
 		if (videoCutscene != null && !resumingWithCountdown) videoCutscene.resume();
+		#end
 		stagesFunc(function(stage:BaseStage) stage.closeSubState());
 		if (paused)
 		{
-			if (ClientPrefs.data.pauseCountdown)
+			if (ClientPrefs.data.pauseCountdown && videoCutscene == null && !inCutscene)
 			{
 				resumingWithCountdown = true;
 			}
@@ -3337,7 +3341,9 @@ class PlayState extends MusicBeatState
 		super.update(elapsed);
 		updateGameplayPerformanceTracker(elapsed);
 
+		#if VIDEOS_ALLOWED
 		setVideoCutsceneRate(paused ? 0 : playbackRate);
+		#end
 
 		setOnScripts('curDecStep', curDecStep);
 		setOnScripts('curDecBeat', curDecBeat);

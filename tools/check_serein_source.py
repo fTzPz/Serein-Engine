@@ -8,9 +8,9 @@ import sys
 import xml.etree.ElementTree as ET
 
 if __package__:
-    from .preview5_local import catalog, matches, VIDEOS
+    from .preview5_local import catalog, matches, ALL_VIDEOS
 else:
-    from preview5_local import catalog, matches, VIDEOS
+    from preview5_local import catalog, matches, ALL_VIDEOS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,6 +25,11 @@ def audit(root, index=None):
         if p.is_file():
             return p.stat().st_size > 0
         return index is not None and path in index and index[path][1] > 0
+
+    def exact(path, expected):
+        if (root / path).is_file():
+            return matches(root / path, expected)
+        return index is not None and path in index and tuple(index[path]) == (expected["sha"], expected["size"])
 
     failures, warnings = [], []
     project = ET.parse(root / "Project.xml")
@@ -85,11 +90,18 @@ def audit(root, index=None):
     rows = catalog(files)
     complete = pairs = video_matches = 0
     variants = {"": "", "-erect": "-erect", "-bf": "-(bf-mix)", "-pico": "-(pico-mix)"}
-    for name, variant, _ in rows:
+    different_audio = []
+    audio_count = 0
+    for name, variant, originals in rows:
         key = ("dad-battle" if name == "dadbattle" else name) + variants[variant]
         levels = ("-erect", "-nightmare") if variant == "-erect" else ("",)
         required = [f"assets/shared/data/{key}/{key}{level}.json" for level in levels]
         required.append(f"assets/songs/{key}/Inst.ogg")
+        inst = required[-1]
+        if present(inst):
+            audio_count += 1
+            if not exact(inst, files[originals[-1]]):
+                different_audio.append(key)
         missing = [p for p in required if not present(p)]
         if missing:
             warnings.append("Missing packaged files " + ", ".join(missing))
@@ -97,22 +109,21 @@ def audit(root, index=None):
             complete += 1
             pairs += int(variant == "-erect")
 
-    for path, target in VIDEOS.items():
+    print(f"{audio_count - len(different_audio)}/{audio_count} present instrumentals match exactly.")
+    if different_audio:
+        warnings.append(f"{len(different_audio)} different instrumental files. Encoding and tags can change a digest.")
+    for path, target in ALL_VIDEOS.items():
         relative = "assets/videos/" + target
         expected = files[path]
         if not present(relative):
             warnings.append("Missing video " + target)
             continue
-        if (root / relative).is_file():
-            same = matches(root / relative, expected)
-        else:
-            same = tuple(index[relative]) == (expected["sha"], expected["size"])
-        if same:
+        if exact(relative, expected):
             video_matches += 1
         else:
             warnings.append("Different video " + target)
     print(f"{len(deps)} pinned libraries. {complete}/{len(rows)} chart + Inst sets by path, "
-          f"including {pairs} Erect/Nightmare pairs. {video_matches}/{len(VIDEOS)} exact video matches.")
+          f"including {pairs} Erect/Nightmare pairs. {video_matches}/{len(ALL_VIDEOS)} exact video matches.")
     print("Chart contents, vocals, offsets, runtime and installed libraries are outside this check.")
     return failures, warnings
 

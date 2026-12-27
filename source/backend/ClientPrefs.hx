@@ -9,6 +9,7 @@ import states.TitleState;
 // Add a variable here and it will get automatically saved
 @:structInit class SaveVariables {
 	public var restartStyle:String = 'V-Slice';
+	public var freeplayPackVideos:Bool = false;
 	public var strumlineBackgroundOpacity:Float = 0;
 	public var cameraMovement:Bool = false;
 	public var cameraMovementAmount:Int = 20;
