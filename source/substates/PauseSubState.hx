@@ -107,7 +107,7 @@ class PauseSubState extends MusicBeatSubstate
 			menuItemsDefault.insert(3 + num, 'End Song');
 			menuItemsDefault.insert(4 + num, 'Toggle Practice Mode');
 			menuItemsDefault.insert(5 + num, 'Toggle Botplay');
-		} else if(PlayState.instance.practiceMode && !PlayState.instance.startingSong)
+		} else if(PlayState.instance.practiceMode && !PlayState.instance.startingSong && !PlayState.instance.inCutscene)
 			menuItemsDefault.insert(3, 'Skip Time');
 		if(hasSkippableVideo())
 			menuItemsDefault.insert(1, 'Skip Video');
@@ -380,8 +380,10 @@ class PauseSubState extends MusicBeatSubstate
 						var week = PlayState.isStoryMode && !CodenameCompat.active && PlayState.customAudioPath == null ? WeekData.getCurrentWeek() : null;
 						var playlist = week == null ? null : week.remainingStoryPlaylist(PlayState.storyPlaylist,
 							Difficulty.getString(PlayState.storyDifficulty, false), Difficulty.getString(curSelected, false));
-						var loaded = backend.NativeSong.active(PlayState.SONG) && !PlayState.isStoryMode
-							? backend.NativeSong.reload(curSelected) : Song.reloadDifficulty(curSelected, playlist == null ? null : playlist[0]);
+						var loaded = backend.NativeSong.active(PlayState.SONG)
+							? (PlayState.isStoryMode ? backend.NativeStory.load(week, PlayState.storyPlaylist[0], curSelected)
+								: backend.NativeSong.reload(curSelected))
+							: Song.reloadDifficulty(curSelected, playlist == null ? null : playlist[0]);
 						if(loaded == null)
 							throw 'No chart is available for this difficulty.';
 						if(playlist != null) PlayState.storyPlaylist = playlist;
@@ -540,6 +542,7 @@ class PauseSubState extends MusicBeatSubstate
 
 	public static function restartSong(noTrans:Bool = false)
 	{
+		PlayState.instance.notifySongRetry();
 		PlayState.instance.paused = true; // For lua
 		if (FlxG.sound.music != null) FlxG.sound.music.volume = 0;
 		if (PlayState.instance.vocals != null) PlayState.instance.vocals.volume = 0;

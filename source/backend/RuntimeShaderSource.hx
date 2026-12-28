@@ -34,7 +34,10 @@ class RuntimeShaderSource
 		}
 		#if MODS_ALLOWED
 		if(Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0)
+		{
 			add(Paths.mods(Mods.currentModDirectory + '/shaders/'));
+			add(Paths.mods(Mods.currentModDirectory + '/ui/shaders/'));
+		}
 		for(mod in Mods.getGlobalMods()) add(Paths.mods(mod + '/shaders/'));
 		add(Paths.mods('shaders/'));
 		#end

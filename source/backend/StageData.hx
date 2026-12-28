@@ -142,14 +142,14 @@ class StageData {
 		if (erect) song = song.substr(0, song.length - '-erect'.length);
 		if (erect) switch (song)
 		{
-			case 'bopeebo' | 'fresh' | 'dad-battle': return 'mainStageErect';
+			case 'bopeebo' | 'fresh' | 'dad-battle' | 'dadbattle': return 'mainStageErect';
 			case 'spookeez' | 'south': return 'spookyMansionErect';
 			case 'pico' | 'blammed' | 'philly-nice': return 'phillyTrainErect';
 			case 'high' | 'satin-panties': return 'limoRideErect';
 			case 'cocoa' | 'eggnog': return 'mallXmasErect';
 			case 'senpai' | 'roses': return 'schoolErect';
 			case 'thorns': return 'schoolEvilErect';
-			case 'ugh': return 'tankmanBattlefieldErect';
+			case 'ugh', 'stress': return 'tankmanBattlefieldErect';
 			case 'darnell': return 'phillyStreetsErect';
 			default:
 		}
@@ -175,6 +175,10 @@ class StageData {
 				return 'phillyStreets';
 			case 'blazin':
 				return 'phillyBlazin';
+			case 'stress-pico','stress-pico-mix','stress-(pico-mix)':
+				return 'tankmanBattlefieldErect';
+			case 'spaghetti':
+				return 'sserafim';
 		}
 		return 'stage';
 	}
@@ -185,7 +189,8 @@ class StageData {
 		var addedObjects:Map<String, FlxSprite> = [];
 		for (num => data in objectList)
 		{
-			if (addedObjects.exists(data)) continue;
+			if (data == null || data.type == null) continue;
+			if (data.name != null && !reservedNames.contains(data.type) && addedObjects.exists(data.name)) continue;
 
 			switch(data.type)
 			{
@@ -228,10 +233,21 @@ class StageData {
 					spr.ID = num;
 					if(data.type != 'square')
 					{
-						if(data.type == 'sprite')
-							spr.loadGraphic(Paths.image(data.image));
-						else
-							spr.frames = Paths.getAtlas(data.image);
+						try {
+							if(data.type == 'sprite') {
+								var graphic = Paths.image(data.image);
+								if (graphic == null) throw 'Missing texture';
+								spr.loadGraphic(graphic);
+							} else {
+								var sheet = Paths.getAtlas(data.image);
+								if (sheet == null || sheet.frames == null || sheet.frames.length==0) throw 'Missing atlas';
+								spr.frames = sheet;
+							}
+						} catch (error:Dynamic) {
+							spr.destroy();
+							FlxG.log.warn('Stage layer ' + data.name + ' / ' + Std.string(error));
+							continue;
+						}
 
 						if(data.type == 'animatedSprite' && data.animations != null)
 						{
@@ -268,7 +284,8 @@ class StageData {
 						spr.scale.set(data.scale[0], data.scale[1]);
 						if(data.codename!=true || data.codenameUpdateHitbox==true || data.type=='square') spr.updateHitbox();
 					}
-					spr.scrollFactor.set(data.scroll[0], data.scroll[1]);
+					var scroll = CoordinatePair.read(data.scroll,1,1);
+					spr.scrollFactor.set(scroll[0],scroll[1]);
 					spr.color = CoolUtil.colorFromString(data.color);
 
 					for (varName in ['alpha', 'angle'])
@@ -277,6 +294,11 @@ class StageData {
 						if(dat != null) Reflect.setProperty(spr, varName, dat);
 					}
 
+					// updateHitbox can change the offset. Restore the authored animation origin last.
+					if (spr.animation.curAnim != null && spr.animOffsets.exists(spr.animation.curAnim.name)) {
+						var off = spr.animOffsets.get(spr.animation.curAnim.name);
+						spr.offset.set(off[0],off[1]);
+					}
 					if(data.codename==true) {
 						var native:backend.codename.CodenamePaths.CodenameSprite=cast spr;
 						native.name=data.name;native.zoomFactor=data.codenameZoomFactor;

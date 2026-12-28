@@ -1,6 +1,9 @@
 package states;
 
 import serein.play.GameplayRules;
+import serein.play.CustomTimeline;
+import serein.play.CustomTimeline.CustomFrame;
+import serein.converter.VSliceEventPayload;
 import serein.play.GameplayRules.HoldScoring;
 
 import sys.thread.Thread;
@@ -113,6 +116,16 @@ class PlayState extends MusicBeatState
 	var songClass:serein.scripting.SongClassAdapter;
 	#end
 	var sentSongEnd = false;
+	var customTimeline:CustomTimeline;
+	var diner:states.stages.DinerStage;
+
+	function dispatchCustomFrame(frame:CustomFrame):Void {
+		if (diner != null) diner.onCue(frame);
+		if (vsliceEvents.listening('CUSTOM_EVENT'))
+			vsliceEvents.dispatch(new serein.scripting.VSliceScriptEvent('CUSTOM_EVENT',false,frame));
+		callOnScripts('onVSliceEventProgress',[frame.name, frame.progress, frame.eased, frame.elapsedMs,
+			frame.durationMs, frame.isFirst, frame.isLast, frame.isReplay]);
+	}
 
 	// Avoid creating an event and payload every frame when no mod subscribes.
 	function emitSongEvent(kind:String, elapsed:Float = 0, ?note:Note, opponent:Bool = false):Void {
@@ -371,6 +384,14 @@ class PlayState extends MusicBeatState
 	var vsliceFocus:Dynamic = null;
 	var vsliceZoom:Dynamic = null;
 	var vsliceScroll:Dynamic = null;
+	// Only override the requested side. The base song speed remains script-visible.
+	var sideSpeeds:Array<Null<Float>> = [null,null];
+	var sideTweens:Array<Dynamic> = [null,null];
+
+	inline function lineSpeed(i:Int):Float return sideSpeeds[i] ?? songSpeed;
+	function clearSideSpeeds():Void {
+		for (i in 0...2) { sideSpeeds[i] = null; sideTweens[i] = null; }
+	}
 	var playerVelocity:Null<ScrollVelocityTimeline>;
 	var opponentVelocity:Null<ScrollVelocityTimeline>;
 	var vsliceSnap:Bool = false;
@@ -609,7 +630,20 @@ class PlayState extends MusicBeatState
 	public static var daPixelZoom:Float = 6;
 	private var singAnimations:Array<String> = ['singLEFT', 'singDOWN', 'singUP', 'singRIGHT'];
 
-	public var inCutscene:Bool = false;
+	public var inCutscene(default,set):Bool = false;
+	function set_inCutscene(value:Bool):Bool {
+		if (value == inCutscene) return value;
+		inCutscene = value;
+		if (vsliceEvents != null) emitSongEvent(value ? 'CUTSCENE_START' : 'CUTSCENE_END');
+		return value;
+	}
+
+	function emitSongResume():Void {
+		emitSongEvent('RESUME');
+		if (inCutscene) emitSongEvent('CUTSCENE_RESUME');
+	}
+
+	public function notifySongRetry():Void emitSongEvent('SONG_RETRY');
 	public var skipCountdown:Bool = false;
 	var songLength:Float = 0;
 
@@ -718,6 +752,7 @@ class PlayState extends MusicBeatState
 		}
 		nextReloadAll = false;
 
+		customTimeline = new CustomTimeline(vsliceEasedFraction,dispatchCustomFrame);
 		startCallback = startCountdown;
 		endCallback = endSong;
 
@@ -874,7 +909,23 @@ class PlayState extends MusicBeatState
 		boyfriendGroup = new FlxSpriteGroup(BF_X, BF_Y);
 		dadGroup = new FlxSpriteGroup(DAD_X, DAD_Y);
 		gfGroup = new FlxSpriteGroup(GF_X, GF_Y);
-		if(Reflect.field(stageData,'sereinNativeLayout') != true &&
+		nativeLayout = backend.NativeSong.active(SONG) && Reflect.field(stageData,'sereinNativeLayout') == true;
+		if (nativeLayout) {
+			// Retain the story callbacks without constructing a second set of backgrounds.
+			switch (curStage) {
+				case 'stage': new StageWeek1();
+				case 'mainStageErect': new states.stages.BackstageLighting();
+				case 'spooky', 'spookyMansionErect': new Spooky();
+				case 'mall', 'mallXmasErect': new Mall();
+				case 'mallEvil': new MallEvil();
+				case 'school', 'schoolErect', 'schoolPico': new School();
+				case 'schoolEvil', 'schoolEvilErect': new SchoolEvil();
+				case 'limo','limoRideErect','philly','phillyTrainErect': new states.stages.PackTraffic(curStage);
+			}
+			if (ClientPrefs.data.shaders && curStage != 'mainStageErect' && (StringTools.endsWith(curStage,'Erect') || curStage=='schoolPico'))
+				new states.stages.CampaignLighting(curStage);
+		}
+		else if(
 			(!backend.codename.CodenameCompat.active || backend.codename.CodenameCompat.stageFile(curStage)==null))
 		{
 			switch (curStage)
@@ -949,13 +1000,17 @@ class PlayState extends MusicBeatState
 			var list:Map<String, FlxSprite> = StageData.addObjectsToState(stageData.objects, !stageData.hide_girlfriend ? gfGroup : null, dadGroup, boyfriendGroup, this);
 			for (prop in stageData.objects) {
 				var every = serein.timing.DanceBeat.interval(prop.sereinDanceEvery);
-				if (every == 0 || prop.name == null || prop.type != 'animatedSprite') continue;
+				if (prop.name == null || prop.type != 'animatedSprite') continue;
 				var sprite = list.get(prop.name);
 				if (sprite != null) stageDancers.push({sprite:sprite, every:every, alternate:prop.sereinAlternate == true, first:prop.firstAnimation});
 			}
 			for (key => spr in list)
 				if(!StageData.reservedNames.contains(key))
 					variables.set(key, spr);
+			if (nativeLayout && curStage == 'sserafim' && list.exists('truck') && list.exists('solidCover')) {
+				diner = new states.stages.DinerStage();
+				diner.attach(list,stageData.objects);
+			}
 			#if SEREIN_3D
 			for (prop in stageData.objects) if (prop.hideWith3D == true && prop.name != null && !StageData.reservedNames.contains(prop.name))
 				register3DFallback(list.get(prop.name));
@@ -1387,7 +1442,7 @@ class PlayState extends MusicBeatState
 		addTouchPadCamera();
 		pauseButton = touchPad.buttonP;
 		pauseButton.onDown.callback = function() {
-			if (startedCountdown && canPause && !paused && !transitioning) openPauseMenu();
+			requestGameplayPause();
 		};
 		if (Std.isOfType(mobileControls, mobile.objects.Hitbox))
 			(cast mobileControls:mobile.objects.Hitbox).inputAllowed = point ->
@@ -2190,6 +2245,7 @@ class PlayState extends MusicBeatState
 			}
 
 			startedCountdown = true;
+			emitSongEvent('COUNTDOWN_START');
 			Conductor.songPosition = -Conductor.crochet * 5 + Conductor.offset;
 			setOnScripts('startedCountdown', true);
 			callOnScripts('onCountdownStarted');
@@ -2365,7 +2421,7 @@ class PlayState extends MusicBeatState
 							paused = false;
 							resumingWithCountdown = false;
 							callOnScripts('onResume');
-							emitSongEvent('RESUME');
+							emitSongResume();
 							resetRPC(startTimer != null && startTimer.finished);
 							runSongSyncThread();
 						}
@@ -2391,7 +2447,7 @@ class PlayState extends MusicBeatState
 				paused = false;
 				resumingWithCountdown = false;
 				callOnScripts('onResume');
-				emitSongEvent('RESUME');
+				emitSongResume();
 				resetRPC(startTimer != null && startTimer.finished);
 				runSongSyncThread();
 			}
@@ -3114,6 +3170,10 @@ class PlayState extends MusicBeatState
 			value2: serein.chart.ChartEvents.text(fields[2])
 		};
 		if(subEvent.event=='V-Slice Zoom Camera' || subEvent.event=='Zoom Camera')vsliceAuthoredZoom=true;
+		if (subEvent.event == 'V-Slice Custom Event') try {
+			var timing = VSliceEventPayload.custom(Json.parse(subEvent.value2));
+			if (timing != null && Math.isFinite(subEvent.strumTime + timing.offset)) subEvent.strumTime += timing.offset;
+		} catch (_:Dynamic) {}
 		eventNotes.push(subEvent);
 		eventPushed(subEvent);
 		callOnScripts('onEventPushed', [subEvent.event, subEvent.value1 != null ? subEvent.value1 : '', subEvent.value2 != null ? subEvent.value2 : '', subEvent.strumTime]);
@@ -3254,7 +3314,7 @@ class PlayState extends MusicBeatState
 
 			callOnScripts('onResume');
 
-			emitSongEvent('RESUME');
+			emitSongResume();
 			resetRPC(startTimer != null && startTimer.finished);
 			runSongSyncThread();
 		}
@@ -3394,14 +3454,15 @@ class PlayState extends MusicBeatState
 		}
 
 		if (stagePreviewMode && (controls.PAUSE || controls.BACK #if android || FlxG.android.justReleased.BACK #end)) {openChartEditor();return;}
-		if ((controls.PAUSE #if android || FlxG.android.justReleased.BACK #end) && startedCountdown && canPause)
-		{
-			var ret:Dynamic = callOnScripts('onPause', null, true);
-			if(ret != LuaUtils.Function_Stop) {
-				emitSongEvent('PAUSE');
-				openPauseMenu();
-			}
-		}
+		// Enter and Space are held to skip an intro. Escape pauses it without skipping.
+		var pauseKey = startedCountdown && controls.PAUSE;
+		#if FLX_KEYBOARD
+		if (!startedCountdown && FlxG.keys.justPressed.ESCAPE) pauseKey = true;
+		#end
+		#if android
+		if (FlxG.android.justReleased.BACK) pauseKey = true;
+		#end
+		if (pauseKey) requestGameplayPause();
 
 		if(!endingSong && !inCutscene && allowDebugKeys)
 		{
@@ -3558,7 +3619,8 @@ class PlayState extends MusicBeatState
 		if (unspawnNotes[0] != null)
 		{
 			var time:Float = spawnTime * playbackRate;
-			if(songSpeed < 1) time /= songSpeed;
+			var slowest = Math.min(songSpeed,Math.min(lineSpeed(0),lineSpeed(1)));
+			if(slowest < 1) time /= slowest;
 			if(unspawnNotes[0].multSpeed < 1) time /= unspawnNotes[0].multSpeed;
 
 			var furthestPosition = Math.max(songPosition, Math.max(playerVisual, opponentVisual));
@@ -3640,7 +3702,9 @@ class PlayState extends MusicBeatState
                             if(strum==null) {if(daNote.gfLane && daNote.strumTime<=Conductor.songPosition) gfNoteHit(daNote);if(daNote.exists)i++;continue;}
                             if(daNote.codenameLine>=0) daNote.multSpeed=backend.codename.CodenameRuntime.scrollRatio(this,daNote);
                             var visualPosition = daNote.gfLane ? songPosition : daNote.mustPress ? playerVisual : opponentVisual;
-                            daNote.followStrumNote(strum,fakeCrochet,songSpeed/playbackRate,visualPosition);
+                            var scroll = daNote.gfLane ? songSpeed : lineSpeed(daNote.mustPress ? 0 : 1);
+                            daNote.applyLineScale(scroll/songSpeed);
+                            daNote.followStrumNote(strum,fakeCrochet,scroll/playbackRate,visualPosition);
 							updateNoteRenderDistance(daNote, visualPosition);
                             if(daNote.gfLane) {
                                 if(daNote.strumTime<=Conductor.songPosition) gfNoteHit(daNote);
@@ -3712,9 +3776,9 @@ class PlayState extends MusicBeatState
 		// Taken from Psych Engine 0.4.2
 		if (ClientPrefs.data.iconBounceType == 'Old')
 		{
-			iconP1.setGraphicSize(Std.int(FlxMath.lerp(150, iconP1.width, CoolUtil.boundTo(1 - (elapsed * 30), 0, 1))));
-			iconP2.setGraphicSize(Std.int(FlxMath.lerp(150, iconP2.width, CoolUtil.boundTo(1 - (elapsed * 30), 0, 1))));
-			iconGF.setGraphicSize(Std.int(FlxMath.lerp(150, iconP2.width, CoolUtil.boundTo(1 - (elapsed * 30), 0, 1))));
+			iconP1.setGraphicSize(Std.int(FlxMath.lerp(150 * iconP1.baseSize, iconP1.width, CoolUtil.boundTo(1 - (elapsed * 30), 0, 1))));
+			iconP2.setGraphicSize(Std.int(FlxMath.lerp(150 * iconP2.baseSize, iconP2.width, CoolUtil.boundTo(1 - (elapsed * 30), 0, 1))));
+			iconGF.setGraphicSize(Std.int(FlxMath.lerp(150, iconGF.width, CoolUtil.boundTo(1 - (elapsed * 30), 0, 1))));
 
 			iconP1.updateHitbox();
 			iconP2.updateHitbox();
@@ -3731,11 +3795,11 @@ class PlayState extends MusicBeatState
 		if (ClientPrefs.data.iconBounceType == 'NF')
 		{
 			// Taken from NovaFlare Engine
-			var mult:Float = FlxMath.lerp(1, iconP1.scale.x, FlxMath.bound((1 - (elapsed * 9 * playbackRate)) / 1.1, 0, 1));
+			var mult:Float = FlxMath.lerp(iconP1.baseSize, iconP1.scale.x, FlxMath.bound((1 - (elapsed * 9 * playbackRate)) / 1.1, 0, 1));
 			iconP1.scale.set(mult, mult);
 			iconP1.updateHitbox();
 
-			var mult:Float = FlxMath.lerp(1, iconP2.scale.x, FlxMath.bound((1 - (elapsed * 9 * playbackRate)) / 1.1, 0, 1));
+			var mult:Float = FlxMath.lerp(iconP2.baseSize, iconP2.scale.x, FlxMath.bound((1 - (elapsed * 9 * playbackRate)) / 1.1, 0, 1));
 			iconP2.scale.set(mult, mult);
 			iconP2.updateHitbox();
 
@@ -3748,14 +3812,14 @@ class PlayState extends MusicBeatState
 		{
 			if (iconP1 != null)
 			{
-				var mult:Float = FlxMath.lerp(1, iconP1.scale.x, Math.exp(-elapsed * 9 * playbackRate));
+				var mult:Float = FlxMath.lerp(iconP1.baseSize, iconP1.scale.x, Math.exp(-elapsed * 9 * playbackRate));
 				iconP1.scale.set(mult, mult);
 				iconP1.updateHitbox();
 			}
 
 			if (iconP2 != null)
 			{
-				var mult:Float = FlxMath.lerp(1, iconP2.scale.x, Math.exp(-elapsed * 9 * playbackRate));
+				var mult:Float = FlxMath.lerp(iconP2.baseSize, iconP2.scale.x, Math.exp(-elapsed * 9 * playbackRate));
 				iconP2.scale.set(mult, mult);
 				iconP2.updateHitbox();
 			}
@@ -3912,6 +3976,19 @@ class PlayState extends MusicBeatState
 				if (iconP2 != null) iconGF.animation.curAnim.curFrame = (healthBar.percent > 80) ? 1 : 0;
 			}
 		}
+	}
+
+	function requestGameplayPause():Void {
+		if (paused || !canPause || transitioning || isDead || subState != null) return;
+		var intro = diner != null && diner.playingIntro();
+		#if VIDEOS_ALLOWED
+		intro = intro || (inCutscene && videoCutscene != null);
+		#end
+		if (!startedCountdown && !intro) return;
+		if (callOnScripts('onPause',null,true) == LuaUtils.Function_Stop) return;
+		emitSongEvent('PAUSE');
+		if (inCutscene) emitSongEvent('CUTSCENE_PAUSE');
+		openPauseMenu();
 	}
 
 	function openPauseMenu()
@@ -4097,8 +4174,13 @@ class PlayState extends MusicBeatState
 			while (eventNotes.length > 0 && eventNotes[0].strumTime <= Conductor.songPosition)
 			{
 				var next = eventNotes.shift();
+				var custom = next.event == 'V-Slice Custom Event';
+				var replay = Conductor.songPosition-next.strumTime > 250;
+				if (custom) customTimeline.advance(next.strumTime,replay);
 				triggerEvent(next.event, next.value1 ?? '', next.value2 ?? '', next.strumTime);
+				if (custom) customTimeline.advance(next.strumTime,replay);
 			}
+			customTimeline.advance(Conductor.songPosition);
 		}
 		catch (error:Dynamic)
 		{
@@ -4190,6 +4272,13 @@ class PlayState extends MusicBeatState
 					target.playAnim(value1, force);
 					target.specialAnim = force;
 				}
+
+			case 'V-Slice Prop Animation':
+				try {
+					var command:Dynamic = Json.parse(value2);
+					if (VSliceEventPayload.object(command) && Std.isOfType(command.anim,String))
+						playStageClip(variables.get(value1),command.anim,command.force==true);
+				} catch (_:Dynamic) {}
 
 			case 'Play Stage Animation':
 				var prop = value1 == null ? null : variables.get(value1.trim());
@@ -4384,6 +4473,7 @@ class PlayState extends MusicBeatState
 
 			case 'Change Scroll Speed':
 				vsliceScroll = null;
+				clearSideSpeeds();
 				if (songSpeedType != "constant")
 				{
 					if(flValue1 == null) flValue1 = 1;
@@ -4475,7 +4565,10 @@ class PlayState extends MusicBeatState
 					updateVSliceTransitions(strumTime);
 					vsliceAuthoredZoom=true;
 					if(cameraTwn!=null){cameraTwn.cancel();cameraTwn=null;}
-					var zoom:Float = payload.zoom * (payload.mode == 'stage' ? vsliceStageZoom : 1);
+					var wide = Math.max(1,FlxG.width * 9.0 / (FlxG.height * 16.0));
+					var tall = Math.max(1,FlxG.height * 16.0 / (FlxG.width * 9.0));
+					var factor = 1 + (wide-1) * (payload.widescreenScaleX ?? 0) + (tall-1) * (payload.widescreenScaleY ?? 0);
+					var zoom:Float = payload.zoom * (payload.mode == 'stage' ? vsliceStageZoom : 1) * Math.max(0.01,factor);
 					vsliceZoom = {start:strumTime,duration:vsliceDuration(payload,strumTime),ease:payload.ease,from:defaultCamZoom,to:zoom};
 					updateVSliceTransitions(strumTime);
 				}
@@ -4488,8 +4581,26 @@ class PlayState extends MusicBeatState
 					if(songSpeedTween != null){songSpeedTween.cancel();songSpeedTween=null;}
 					var speed:Float = payload.scroll * (payload.absolute ? 1 : SONG.speed) * ClientPrefs.getGameplaySetting('scrollspeed');
 					var duration = legacy ? payload.duration * 1000 : vsliceDuration(payload, strumTime);
-					vsliceScroll = {start:strumTime,duration:duration,ease:payload.ease,from:songSpeed,to:speed};
+					var start:Null<Float> = payload.useStart == true
+						? payload.startScroll * (payload.absolute ? 1 : SONG.speed) * ClientPrefs.getGameplaySetting('scrollspeed') : null;
+					if (payload.strumline == 'both') {
+						var playerFrom = lineSpeed(0), opponentFrom = lineSpeed(1);
+						clearSideSpeeds();
+						vsliceScroll = {start:strumTime,duration:duration,ease:payload.ease,from:start ?? songSpeed,to:speed};
+						// Converge smoothly even after a previous one-sided change.
+						if (start == null) for (i => from in [playerFrom,opponentFrom]) if (from != songSpeed)
+							sideTweens[i] = {start:strumTime,duration:duration,ease:payload.ease,from:from,to:speed,join:true};
+					} else {
+						var i = payload.strumline == 'player' ? 0 : 1;
+						sideTweens[i] = {start:strumTime,duration:duration,ease:payload.ease,from:start ?? lineSpeed(i),to:speed,join:false};
+					}
 					updateVSliceTransitions(strumTime);
+				}
+			case 'V-Slice Bop Camera Once':
+				var punch = VSliceEventPayload.parse(value1,'once');
+				if (punch != null && ClientPrefs.data.camZooms) {
+					if (camGame != null && punch.camGame > 0) camGame.zoom += defaultCamZoom * 0.015 * cameraBopIntensity * punch.camGame;
+					if (camHUD != null && punch.camHUD > 0) camHUD.zoom += 0.03 * cameraBopIntensity * punch.camHUD;
 				}
 			case 'V-Slice Camera Bop':
 				var payload = serein.converter.VSliceEventPayload.parse(value1,'bop');
@@ -4505,11 +4616,7 @@ class PlayState extends MusicBeatState
 				var payload = serein.converter.VSliceEventPayload.parse(value1,'healthIcon');
 				if(payload!=null){
 					var icon:HealthIcon=payload.char==0?iconP1:iconP2;
-					if(icon!=null){
-						icon.changeIcon(payload.id);
-						icon.flipX=payload.flipX;
-						icon.antialiasing=ClientPrefs.data.antialiasing&&!payload.isPixel;
-					}
+					if (icon!=null) icon.configureEvent(payload);
 				}
 			case 'SetHealthIcon':
 				var payload = serein.converter.LegacyChartEvent.healthIcon(value1, value2);
@@ -4522,6 +4629,10 @@ class PlayState extends MusicBeatState
 				if(payload != null) {
 					var target:Character = switch(payload.target) {case 'BF':boyfriend;case 'Dad':dad;case 'GF':gf;default:null;};
 					if(target != null) target.danceEveryNumBeats = payload.rate;
+					else {
+						var prop = chartSprite(payload.target);
+						if (prop != null) for (dancer in stageDancers) if (dancer.sprite == prop) dancer.every = payload.rate;
+					}
 				}
 			case 'Camera Focus', 'V-Slice Camera Focus':
 				var target = backend.ChartCameraFocus.normalize(value1);
@@ -4617,6 +4728,9 @@ class PlayState extends MusicBeatState
 				authoredName = serein.converter.VSliceEventPayload.customName(payload);
 			} catch (_:Dynamic) {}
 			if (authoredName != null && authoredName == value1) {
+				var timing = VSliceEventPayload.custom(payload);
+				if (timing != null && customTimeline != null)
+					customTimeline.start(payload,strumTime,vsliceDuration(timing,strumTime),timing.ease);
 				if (stageCues != null) for (action in stageCues.resolve(authoredName, payload))
 					triggerEvent(action.event, action.target, action.value, strumTime);
 				stagesFunc(function(stage:BaseStage) stage.eventCalled(authoredName, value2, '', null, null, strumTime));
@@ -4625,23 +4739,24 @@ class PlayState extends MusicBeatState
 		}
 	}
 
-	static function playStageClip(prop:Dynamic, clipName:String):Void
+	static function playStageClip(prop:Dynamic, clipName:String, force:Bool = true):Void
 	{
 		#if flxanimate
 		if (Std.isOfType(prop, psychlua.ModchartAnimateSprite))
 		{
 			var atlas:psychlua.ModchartAnimateSprite = cast prop;
-			if (clipName != null && atlas.anim.getByName(clipName) != null) atlas.playAnim(clipName, true);
+			if (clipName != null && atlas.anim.getByName(clipName) != null) atlas.playAnim(clipName, force);
 		}
 		else
 		#end
 		if (Std.isOfType(prop, psychlua.ModchartSprite))
 		{
 			var sprite:psychlua.ModchartSprite = cast prop;
-			if (clipName != null && sprite.animation.getByName(clipName) != null) sprite.playAnim(clipName, true);
+			if (clipName != null && sprite.animation.getByName(clipName) != null) sprite.playAnim(clipName, force);
 		}
 	}
 
+	public var nativeLayout(default,null):Bool = false;
 	var stageCues:serein.converter.StageCueBindings;
 	var stageOpacity:Map<FlxSprite, {start:Float, duration:Float, ease:String, from:Float, to:Float}> = [];
 
@@ -4717,8 +4832,9 @@ class PlayState extends MusicBeatState
 
 	function vsliceDuration(payload:Dynamic, time:Float):Float {
 		if(payload.ease == 'INSTANT' || payload.ease == 'CLASSIC') return 0;
-		var bpm = Conductor.getBPMFromSeconds(time - ClientPrefs.data.noteOffset).bpm;
-		return payload.duration * 15000 / bpm;
+		var start = time - ClientPrefs.data.noteOffset;
+		var finish = Conductor.beatToSeconds((Conductor.getStep(start) + payload.duration) / 4);
+		return Math.isFinite(finish) ? Math.max(0,finish-start) : 0;
 	}
 	public static function vsliceProgress(tween:Dynamic, now:Float):Float {
 		return vsliceEasedFraction(tween.ease, serein.converter.VSliceEventPayload.fraction(now,tween.start,tween.duration));
@@ -4783,6 +4899,15 @@ class PlayState extends MusicBeatState
 			var t = vsliceScroll, f = vsliceProgress(t,now);
 			songSpeed = Math.max(0.001,t.from+(t.to-t.from)*f);
 			if(now >= t.start+t.duration) vsliceScroll = null;
+		}
+		for (i in 0...2) {
+			var tween = sideTweens[i];
+			if (tween == null) continue;
+			sideSpeeds[i] = Math.max(0.001,tween.from + (tween.to-tween.from)*vsliceProgress(tween,now));
+			if (now >= tween.start+tween.duration) {
+				if (tween.join) sideSpeeds[i] = null;
+				sideTweens[i] = null;
+			}
 		}
 	}
 
@@ -4904,6 +5029,7 @@ class PlayState extends MusicBeatState
 
 	public function finishSong(?ignoreNoteOffset:Bool = false):Void
 	{
+		if (diner != null && (diner.waitingForCards() || endingSong || transitioning || finishTimer != null)) return;
 		updateTime = false;
 		FlxG.sound.music.volume = 0;
 
@@ -5160,7 +5286,18 @@ class PlayState extends MusicBeatState
 					FlxTransitionableState.skipNextTransOut = true;
 					prevCamFollow = camFollow;
 
-					Song.loadFromJson(PlayState.storyPlaylist[0] + difficulty, PlayState.storyPlaylist[0]);
+					if (backend.NativeSong.active(SONG)) {
+						try backend.NativeStory.load(WeekData.getCurrentWeek(),storyPlaylist[0],storyDifficulty)
+						catch (error:Dynamic) {
+							prevCamFollow = null;
+							FlxTransitionableState.skipNextTransIn = FlxTransitionableState.skipNextTransOut = false;
+							transitioning = true;
+							MusicBeatState.switchState(new states.ErrorState('COULD NOT OPEN NEXT TRACK\n' + Std.string(error),
+								() -> MusicBeatState.switchState(new StoryMenuState()),
+								() -> MusicBeatState.switchState(new StoryMenuState())));
+							return true;
+						}
+					} else Song.loadFromJson(PlayState.storyPlaylist[0] + difficulty, PlayState.storyPlaylist[0]);
 					FlxG.sound.music.stop();
 
 					canResync = false;
@@ -6441,6 +6578,7 @@ class PlayState extends MusicBeatState
 			var char:Character = playOpponent ? boyfriend : dad;
 			var animToPlay = singAnimations[Std.int(Math.abs(Math.min(singAnimations.length - 1, note.noteData)))] + note.animSuffix;
 			if (note.gfNote) char = gf;
+			if (diner != null && diner.sing(note,playOpponent,animToPlay)) char = null;
 
 			if (char != null)
 			{
@@ -6556,6 +6694,7 @@ class PlayState extends MusicBeatState
 					animCheck = 'cheer';
 				}
 
+				if (diner != null && diner.sing(note,!playOpponent,animToPlay)) char = null;
 				if (char != null && !backend.PSliceNoteAnimations.tryCheer(note, char))
 				{
 					var canPlay = true;
@@ -6767,6 +6906,7 @@ class PlayState extends MusicBeatState
 		#if (HSCRIPT_ALLOWED && MODS_ALLOWED)
 		if (songClass != null) { songClass.destroy(); songClass = null; }
 		#end
+		if (customTimeline != null) customTimeline.clear();
 		vsliceEvents.destroy();
 		#if android
 		FlxG.stage.removeEventListener(openfl.events.TouchEvent.TOUCH_BEGIN, rememberTouch);
@@ -6953,8 +7093,8 @@ class PlayState extends MusicBeatState
 
 		if (ClientPrefs.data.iconBounceType == 'Default')
 		{
-			iconP1.scale.set(1.2, 1.2);
-			iconP2.scale.set(1.2, 1.2);
+			if (iconP1.allowBop) iconP1.scale.set(1.2 * iconP1.baseSize, 1.2 * iconP1.baseSize);
+			if (iconP2.allowBop) iconP2.scale.set(1.2 * iconP2.baseSize, 1.2 * iconP2.baseSize);
 			iconGF.scale.set(1.2, 1.2);
 
 			iconP1.updateHitbox();
@@ -6965,8 +7105,8 @@ class PlayState extends MusicBeatState
 		if (ClientPrefs.data.iconBounceType == 'NF')
 		{
 			// Taken from NovaFlare Engine
-			iconP1.scale.set(1.3, 1.3);
-			iconP2.scale.set(1.3, 1.3);
+			if (iconP1.allowBop) iconP1.scale.set(1.3 * iconP1.baseSize, 1.3 * iconP1.baseSize);
+			if (iconP2.allowBop) iconP2.scale.set(1.3 * iconP2.baseSize, 1.3 * iconP2.baseSize);
 			iconGF.scale.set(1.3, 1.3);
 
 			iconP1.updateHitbox();
@@ -6977,9 +7117,9 @@ class PlayState extends MusicBeatState
 		// Taken from Psych Engine 0.4.2
 		if (ClientPrefs.data.iconBounceType == 'Old')
 		{
-			iconP1.setGraphicSize(Std.int(iconP1.width + 30));
-			iconP2.setGraphicSize(Std.int(iconP2.width + 30));
-			iconGF.setGraphicSize(Std.int(iconP2.width + 30));
+			if (iconP1.allowBop) iconP1.setGraphicSize(Std.int(iconP1.width + 30));
+			if (iconP2.allowBop) iconP2.setGraphicSize(Std.int(iconP2.width + 30));
+			iconGF.setGraphicSize(Std.int(iconGF.width + 30));
 
 			iconP1.updateHitbox();
 			iconP2.updateHitbox();
@@ -7061,19 +7201,19 @@ class PlayState extends MusicBeatState
 		{
 			iconTurnValue = -iconTurnValue;
 
-			if (iconP1 != null) {
+			if (iconP1 != null && iconP1.allowBop) {
 				FlxTween.cancelTweensOf(iconP1);
 				FlxTween.cancelTweensOf(iconP1.scale);
 
 				iconP1.angle = iconTurnValue;
-				iconP1.scale.set(1.2, 0.3);
+				iconP1.scale.set(1.2 * iconP1.baseSize, 0.3 * iconP1.baseSize);
 				iconP1.updateHitbox();
 
 				FlxTween.tween(iconP1, {angle: 0}, Conductor.crochet / 1000, {
 					ease: FlxEase.circOut,
 					type: ONESHOT
 				});
-				FlxTween.tween(iconP1.scale, {x: 1, y: 1}, Conductor.crochet / 1000, {
+				FlxTween.tween(iconP1.scale, {x: iconP1.baseSize, y: iconP1.baseSize}, Conductor.crochet / 1000, {
 					ease: FlxEase.circOut,
 					type: ONESHOT,
 					onComplete: function(twn:FlxTween) {
@@ -7082,19 +7222,19 @@ class PlayState extends MusicBeatState
 				});
 			}
 
-			if (iconP2 != null) {
+			if (iconP2 != null && iconP2.allowBop) {
 				FlxTween.cancelTweensOf(iconP2);
 				FlxTween.cancelTweensOf(iconP2.scale);
 
 				iconP2.angle = iconTurnValue;
-				iconP2.scale.set(1.2, 0.3);
+				iconP2.scale.set(1.2 * iconP2.baseSize, 0.3 * iconP2.baseSize);
 				iconP2.updateHitbox();
 
 				FlxTween.tween(iconP2, {angle: 0}, Conductor.crochet / 1000, {
 					ease: FlxEase.circOut,
 					type: ONESHOT
 				});
-				FlxTween.tween(iconP2.scale, {x: 1, y: 1}, Conductor.crochet / 1000, {
+				FlxTween.tween(iconP2.scale, {x: iconP2.baseSize, y: iconP2.baseSize}, Conductor.crochet / 1000, {
 					ease: FlxEase.circOut,
 					type: ONESHOT,
 					onComplete: function(twn:FlxTween) {

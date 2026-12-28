@@ -10,6 +10,15 @@ class VSliceScriptEvent {
     public var step(default, null):Int = 0;
     public var note(default, null):Dynamic;
     public var isOpponent(default, null):Bool = false;
+    public var name(default,null):String;
+    public var eventData(default,null):Dynamic;
+    public var durationMs(default,null):Float = 0;
+    public var elapsedMs(default,null):Float = 0;
+    public var progress(default,null):Float = 0;
+    public var eased(default,null):Float = 0;
+    public var isFirst(default,null):Bool = false;
+    public var isLast(default,null):Bool = false;
+    public var isReplay(default,null):Bool = false;
     public var type(default, null):String;
     public var cancelable(default, null):Bool;
     public var eventCanceled(default, null):Bool = false;
@@ -23,6 +32,17 @@ class VSliceScriptEvent {
         this.cancelable = cancelable;
         this.payload = payload;
         if (payload != null && Reflect.isObject(payload)) {
+            if (type=='CUSTOM_EVENT' && Reflect.hasField(payload,'eventData')) {
+                name=payload.name;
+                eventData=payload.eventData;
+                durationMs=payload.durationMs;
+                elapsedMs=payload.elapsedMs;
+                progress=payload.progress;
+                eased=payload.eased;
+                isFirst=payload.isFirst;
+                isLast=payload.isLast;
+                isReplay=payload.isReplay;
+            }
             if (Reflect.hasField(payload,'elapsed')) elapsed = payload.elapsed;
             if (Reflect.hasField(payload,'beat')) beat = payload.beat;
             if (Reflect.hasField(payload,'step')) step = payload.step;

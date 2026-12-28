@@ -6,20 +6,22 @@ class MallEvil extends BaseStage
 {
 	override function create()
 	{
-		var bg:BGSprite = new BGSprite('christmas/evilBG', -400, -500, 0.2, 0.2);
-		bg.setGraphicSize(Std.int(bg.width * 0.8));
-		bg.updateHitbox();
-		add(bg);
+		if (!onPlayState || !PlayState.instance.nativeLayout) {
+			var bg:BGSprite = new BGSprite('christmas/evilBG', -400, -500, 0.2, 0.2);
+			bg.setGraphicSize(Std.int(bg.width * 0.8));
+			bg.updateHitbox();
+			add(bg);
 
-		var evilTree:BGSprite = new BGSprite('christmas/evilTree', 300, -300, 0.2, 0.2);
-		add(evilTree);
+			var evilTree:BGSprite = new BGSprite('christmas/evilTree', 300, -300, 0.2, 0.2);
+			add(evilTree);
 
-		var evilSnow:BGSprite = new BGSprite('christmas/evilSnow', -200, 700);
-		add(evilSnow);
-		setDefaultGF('gf-christmas');
+			var evilSnow:BGSprite = new BGSprite('christmas/evilSnow', -200, 700);
+			add(evilSnow);
+			setDefaultGF('gf-christmas');
+		}
 		
 		//Winter Horrorland cutscene
-		if (isStoryMode && !seenCutscene)
+		if (isStoryMode && !seenCutscene && !PlayState.chartingMode && PlayState.startOnTime<=0 && !game.skipCountdown)
 		{
 			switch(songName)
 			{

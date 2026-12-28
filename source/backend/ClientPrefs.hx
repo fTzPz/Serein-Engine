@@ -52,6 +52,7 @@ import states.TitleState;
 	public var popUpRating:Bool = true;
 	public var versionTextOnGameplay:Bool = false;
 	public var gameOverVibration:Bool = false;
+	public var stageVibration:Bool = false;
 	public var fpsRework:Bool = false;
 	public var framerateMode:String = 'Psych';
 	public var mobileReceptorAlign:Bool = false; // Align receptors with hitbox lanes (mobile only, may break scripts)

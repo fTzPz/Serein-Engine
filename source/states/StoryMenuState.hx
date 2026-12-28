@@ -80,6 +80,7 @@ class StoryMenuState extends MusicBeatState
 		persistentUpdate = persistentDraw = true;
 		PlayState.isStoryMode = true;
 		WeekData.reloadWeekFiles(true);
+		backend.NativeStory.register();
 
 		#if DISCORD_ALLOWED
 		// Updating Discord Rich Presence
@@ -135,7 +136,7 @@ class StoryMenuState extends MusicBeatState
 			{
 				loadedWeeks.push(weekFile);
 				WeekData.setDirectoryFromWeek(weekFile);
-				var weekThing:MenuItem = new MenuItem(0, bgSprite.y + 396, WeekData.weeksList[i]);
+				var weekThing:MenuItem = new MenuItem(0, bgSprite.y + 396, WeekData.weeksList[i], backend.NativeStory.caption(weekFile));
 				weekThing.y += ((weekThing.height + 20) * num);
 				weekThing.ID = num;
 				weekThing.targetY = itemTargetY;
@@ -451,7 +452,9 @@ class StoryMenuState extends MusicBeatState
 	
 				PlayState.storyDifficulty = curDifficulty;
 	
-				if(Song.loadFromJson(PlayState.storyPlaylist[0].toLowerCase() + diffic, PlayState.storyPlaylist[0].toLowerCase()) == null)
+				if(backend.NativeStory.caption(loadedWeeks[curWeek]) != null)
+					backend.NativeStory.load(loadedWeeks[curWeek],songArray[0],curDifficulty);
+				else if(Song.loadFromJson(PlayState.storyPlaylist[0].toLowerCase() + diffic, PlayState.storyPlaylist[0].toLowerCase()) == null)
 					throw 'No chart is available for ' + PlayState.storyPlaylist[0] + ' (' + Difficulty.getString(curDifficulty, false) + ').';
 				PlayState.customAudioPath = null;
 				PlayState.campaignScore = 0;

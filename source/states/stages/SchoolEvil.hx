@@ -16,31 +16,33 @@ class SchoolEvil extends BaseStage
 		if(_song.gameOverEnd == null || _song.gameOverEnd.trim().length < 1) GameOverSubstate.endSoundName = 'gameOverEnd-pixel';
 		if(_song.gameOverChar == null || _song.gameOverChar.trim().length < 1) GameOverSubstate.characterName = 'bf-pixel-dead';
 		
-		var posX = 400;
-		var posY = 200;
+		if (!onPlayState || !PlayState.instance.nativeLayout) {
+			var posX = 400;
+			var posY = 200;
 
-		var bg:BGSprite;
-		if(!ClientPrefs.data.lowQuality)
-			bg = new BGSprite('weeb/animatedEvilSchool', posX, posY, 0.8, 0.9, ['background 2'], true);
-		else
-			bg = new BGSprite('weeb/animatedEvilSchool_low', posX, posY, 0.8, 0.9);
+			var bg:BGSprite;
+			if(!ClientPrefs.data.lowQuality)
+				bg = new BGSprite('weeb/animatedEvilSchool', posX, posY, 0.8, 0.9, ['background 2'], true);
+			else
+				bg = new BGSprite('weeb/animatedEvilSchool_low', posX, posY, 0.8, 0.9);
 
-		bg.scale.set(PlayState.daPixelZoom, PlayState.daPixelZoom);
-		bg.antialiasing = false;
-		add(bg);
-		#if SEREIN_3D
-		if (onPlayState) PlayState.instance.register3DFallback(bg);
-		#end
-		setDefaultGF('gf-pixel');
-
-		if(onPlayState && isStoryMode && !seenCutscene) {
-			FlxG.sound.playMusic(Paths.music('LunchboxScary'), 0);
-			if(FlxG.sound.music != null) FlxG.sound.music.fadeIn(1, 0, 0.8);
+			bg.scale.set(PlayState.daPixelZoom, PlayState.daPixelZoom);
+			bg.antialiasing = false;
+			add(bg);
+			#if SEREIN_3D
+			if (onPlayState) PlayState.instance.register3DFallback(bg);
+			#end
+			setDefaultGF('gf-pixel');
 		}
-		if(onPlayState && isStoryMode && !seenCutscene)
-		{
+
+		if (onPlayState && isStoryMode && !seenCutscene && !PlayState.chartingMode
+			&& PlayState.startOnTime<=0 && !game.skipCountdown && ['senpai','roses','thorns'].contains(songName)) {
 			initDoof();
-			if (doof != null) setStartCallback(schoolIntro);
+			if (doof != null) setStartCallback(() -> {
+				FlxG.sound.playMusic(Paths.music('LunchboxScary'), 0);
+				if (FlxG.sound.music != null) FlxG.sound.music.fadeIn(1,0,0.8);
+				schoolIntro();
+			});
 		}
 	}
 	override function createPost()
@@ -89,18 +91,15 @@ class SchoolEvil extends BaseStage
 	var doof:DialogueBox = null;
 	function initDoof()
 	{
-		var file:String = Paths.txt('$songName/${songName}Dialogue_${ClientPrefs.data.language}'); //Checks for vanilla/Senpai dialogue
-		if (!backend.AssetLoader.exists(file))
-		{
-			file = Paths.txt('$songName/${songName}Dialogue');
+		var lines:Array<String> = [];
+		if (backend.NativeSong.active(PlayState.SONG)) lines = backend.NativeSong.schoolDialogue();
+		else {
+			var file = Paths.txt('$songName/${songName}Dialogue_${ClientPrefs.data.language}');
+			if (!backend.AssetLoader.exists(file)) file = Paths.txt('$songName/${songName}Dialogue');
+			if (backend.AssetLoader.exists(file)) lines = CoolUtil.coolTextFile(file);
 		}
-
-		if (!backend.AssetLoader.exists(file))
-		{
-			return;
-		}
-
-		doof = new DialogueBox(false, CoolUtil.coolTextFile(file));
+		if (lines.length == 0) return;
+		doof = new DialogueBox(false,lines);
 		doof.cameras = [camHUD];
 		doof.scrollFactor.set();
 		doof.finishThing = startCountdown;

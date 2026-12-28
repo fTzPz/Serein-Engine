@@ -192,8 +192,9 @@ class DialogueBox extends FlxSpriteGroup
 		isEnding = true;
 		FlxG.sound.play(Paths.sound('clickText'), 0.8);	
 
-		if (songName == 'senpai' || songName == 'thorns')
-			FlxG.sound.music.fadeOut(1.5, 0, (_) -> FlxG.sound.music.stop());
+		var music = FlxG.sound.music;
+		if (music != null && (songName == 'senpai' || songName == 'thorns'))
+			music.fadeOut(1.5, 0, (_) -> { if (FlxG.sound.music == music) music.stop(); });
 
 		new FlxTimer().start(0.2, function(tmr:FlxTimer)
 		{
@@ -240,6 +241,8 @@ class DialogueBox extends FlxSpriteGroup
 					if (songName == 'senpai') portraitLeft.visible = true;
 					portraitLeft.animation.play('enter');
 				}
+			case 'pico','nene','other':
+				portraitLeft.visible = portraitRight.visible = false;
 			case 'bf':
 				portraitLeft.visible = false;
 				if (!portraitRight.visible)
@@ -254,8 +257,11 @@ class DialogueBox extends FlxSpriteGroup
 
 	function cleanDialog():Void
 	{
-		var splitName:Array<String> = dialogueList[0].split(':');
-		curCharacter = splitName[1];
-		dialogueList[0] = dialogueList[0].substr(splitName[1].length + 2).trim();
+		var line = dialogueList[0] ?? '';
+		var end = line.indexOf(':',1);
+		curCharacter = line.startsWith(':') && end > 1 ? line.substring(1,end) : 'other';
+		var page = curCharacter == 'other' && !line.startsWith(':other:') ? line : line.substr(end+1).trim();
+		if (curCharacter == 'pico' || curCharacter == 'nene') page = curCharacter.toUpperCase() + ': ' + page;
+		dialogueList[0] = page;
 	}
 }

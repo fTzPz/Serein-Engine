@@ -90,6 +90,23 @@ class NativeSong {
 	}
 	#end
 
+	public static function baseTake():Bool
+		return !active(PlayState.SONG) || (mix != null && mix.variation == '');
+
+	public static function schoolDialogue():Array<String> {
+		#if MODS_ALLOWED
+		if (mix == null || !active(PlayState.SONG) || mix.owner != Mods.currentModDirectory) return [];
+		var key = serein.play.PackDialogue.key(mix.id,mix.variation,ClientPrefs.data.cursing);
+		if (key == null) return [];
+		try {
+			var file = Path.join([Paths.getModDirectory(mix.owner),'gameplay','dialogue','conversations',key,key+'.json']);
+			if (!FileSystem.exists(file) || FileSystem.isDirectory(file) || FileSystem.stat(file).size>1024*1024) return [];
+			return serein.play.PackDialogue.read(serein.converter.ChartConverter.parse(File.getContent(file)));
+		} catch (error:Dynamic) trace('[Dialogue] ' + Std.string(error));
+		#end
+		return [];
+	}
+
 	public static function tankIntro(song:String,cursing:Bool):String {
 		if (mix != null && active(PlayState.SONG))
 			return serein.play.PackVideos.tankIntro(mix.id,mix.variation,cursing);
@@ -113,6 +130,43 @@ class NativeSong {
 		return FileSystem.exists(path) && !FileSystem.isDirectory(path) ? path : null;
 	}
 
+	public static function stageSound(id:String,key:String):FlxSound {
+		#if (MODS_ALLOWED && sys)
+		if (mix == null || !active(PlayState.SONG) || Mods.currentModDirectory != mix.owner || (mix.metadata.playData.stage != id &&
+			!((id=='phillyTrain' || id=='limoRide') && mix.metadata.playData.stage==id+'Erect'))
+			|| !~/^[A-Za-z0-9_-]+$/.match(id) || !~/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/.match(key)) return null;
+		try {
+			var path = Path.join([Paths.getModDirectory(mix.owner),'gameplay','stages',id,'sounds',key+'.ogg']);
+			if (!FileSystem.exists(path) || FileSystem.isDirectory(path)) return null;
+			var sound = SongAudio.load(path);
+			if (sound != null) return FlxG.sound.play(sound);
+		} catch (error:Dynamic) trace('[Stage sound] ' + Std.string(error));
+		#end
+		return null;
+	}
+
+	#if flxanimate
+	public static function stageAtlas(id:String,key:String):String {
+		#if MODS_ALLOWED
+		if (mix != null && active(PlayState.SONG) && mix.owner == Mods.currentModDirectory && mix.metadata.playData.stage == id) {
+			var image = PackLayout.art(Paths.getModDirectory(mix.owner),mix.owner,'stages',id,key);
+			if (PackLayout.scoped('images/' + image) && Paths.hasAnimateAtlas(image)) return image;
+		}
+		#end
+		return null;
+	}
+	#end
+
+	public static function packImage(kind:String,id:String,key:String):String {
+		#if MODS_ALLOWED
+		if (mix != null && active(PlayState.SONG) && mix.owner == Mods.currentModDirectory) {
+			var image = PackLayout.art(Paths.getModDirectory(mix.owner),mix.owner,kind,id,key);
+			if (PackLayout.scoped('images/' + image) && Paths.fileExists('images/' + image + '.png', IMAGE)) return image;
+		}
+		#end
+		return null;
+	}
+
 	public static function localJSON(kind:String,id:String):String {
 		#if MODS_ALLOWED
 		if (mix == null || mix.owner != Mods.currentModDirectory || id == null ||
@@ -123,13 +177,59 @@ class NativeSong {
 		#end
 	}
 
+	/** Explicit editor lookups use only the selected directory, even with no song playing. */
+	public static function editorJSON(kind:String,id:String):String {
+		#if (MODS_ALLOWED && sys)
+		var owner = Mods.currentModDirectory;
+		if (owner == null || owner == '' || id == null || !~/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.match(id)
+			|| id.indexOf('..') >= 0 || (kind!='stages' && kind!='characters')) return null;
+		var root = Paths.getModDirectory(owner);
+		// Prefer a flat, explicitly saved Psych override in this mod.
+		if (FileSystem.exists(Path.join([root,kind,id+'.json']))) return null;
+		return PackLayout.definition(root,kind,id);
+		#else
+		return null;
+		#end
+	}
+
+	public static function addEditorIds(kind:String,list:Array<String>):Void {
+		#if (MODS_ALLOWED && sys)
+		var owner = Mods.currentModDirectory;
+		if (owner == null || owner == '' || (kind!='stages' && kind!='characters')) return;
+		var added = [];
+		for (base in ['gameplay','data']) try {
+			var folder = Path.join([Paths.getModDirectory(owner),base,kind]);
+			if (!FileSystem.exists(folder) || !FileSystem.isDirectory(folder)) continue;
+			for (file in FileSystem.readDirectory(folder)) {
+				var id = StringTools.endsWith(file,'.json') ? Path.withoutExtension(file) : file;
+				if (!list.contains(id) && !added.contains(id) && editorJSON(kind,id)!=null) added.push(id);
+			}
+		} catch (error:Dynamic) trace('[Editor] ' + Std.string(error));
+		added.sort(Reflect.compare);
+		for (id in added) list.push(id);
+		#end
+	}
+
+	public static function editorStage(id:String):backend.StageData.StageFile {
+		var file = editorJSON('stages',id);
+		if (file != null) {
+			try {
+				var stage:Dynamic = readPackStage(id,file,true);
+				if (stage != null) return cast stage;
+			} catch (error:Dynamic) trace('[Editor] '+id+' / '+Std.string(error));
+		}
+		return StageData.getStageFile(id);
+	}
+
 	/** Use the same offset conversion for pack-local characters as the converter. */
-	public static function character(raw:Dynamic,id:String,asPlayer:Bool):Dynamic {
+	public static function character(raw:Dynamic,id:String,asPlayer:Bool,editor:Bool=false):Dynamic {
 		#if MODS_ALLOWED
-		if (mix == null || raw == null || raw.assetPath == null || mix.owner != Mods.currentModDirectory) return raw;
-		var root = Paths.getModDirectory(mix.owner);
+		var owner = Mods.currentModDirectory;
+		if (raw == null || raw.assetPath == null || owner == null || owner == '') return raw;
+		if (!editor && (mix == null || mix.owner != owner)) return raw;
+		var root = Paths.getModDirectory(owner);
 		var warnings:Array<String> = [];
-		function art(key:String):String return PackLayout.art(root,mix.owner,'characters',id,key);
+		function art(key:String):String return PackLayout.art(root,owner,'characters',id,key);
 		var image = art(serein.converter.ModContent.image(raw.assetPath));
 		var atlas:String = null;
 		if (!serein.converter.ModContent.usesAnimate(raw)) {
@@ -159,22 +259,28 @@ class NativeSong {
 		if (id != current.stage && id != authored) return null;
 		var file = localJSON('stages',authored);
 		if (file == null) return null;
+		return readPackStage(authored,file,false);
+	}
+
+	static function readPackStage(authored:String,file:String,editor:Bool):Dynamic {
 		var warnings:Array<String> = [];
 		var raw = serein.converter.ChartConverter.parse(File.getContent(file));
+		if (raw == null || raw.characters == null || !Std.isOfType(raw.props,Array)) return null;
 		var stage = serein.converter.ModContent.stage(raw,warnings);
 		#if MODS_ALLOWED
-		var root = Paths.getModDirectory(mix.owner);
+		var owner = Mods.currentModDirectory;
+		var root = Paths.getModDirectory(owner);
 		var artCount = 0;
 		for (prop in (cast stage.objects:Array<Dynamic>)) {
 			if (prop.image == null) continue;
-			prop.image = PackLayout.art(root,mix.owner,'stages',authored,prop.image);
+			prop.image = PackLayout.art(root,owner,'stages',authored,prop.image);
 			artCount++;
 		}
 		// Avoid drawing two full backgrounds. Keep the scripted Tank and Weekend
 		// stages in control of their built-in video/intro sequences.
-		if (artCount > 0) {
-			switch(id) {
-				case 'phillyStreets','phillyStreetsErect','phillyBlazin','tank','tankmanBattlefieldErect':
+		if (!editor && artCount > 0) {
+			switch(authored) {
+				case 'phillyStreets','phillyStreetsErect','phillyBlazin','tankmanBattlefield','tankmanBattlefieldErect':
 					stage.objects = [];
 				default: Reflect.setField(stage,'sereinNativeLayout',true);
 			}

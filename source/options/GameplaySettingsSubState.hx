@@ -73,6 +73,7 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 		option.onChange = onChangeVibration;
+		addOption(new Option('Stage Vibration','Allow short vibration cues from native stages.','stageVibration',BOOL));
 		#end
 		
 		var option:Option = new Option('Sustains as One Note',

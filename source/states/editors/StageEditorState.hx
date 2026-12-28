@@ -72,15 +72,15 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		DiscordClient.changePresence('Stage Editor', 'Stage: ' + lastLoadedStage);
 		#end
 
-		if(stageJson == null) stageJson = StageData.getStageFile(lastLoadedStage);
+		if(stageJson == null) stageJson = backend.NativeSong.editorStage(lastLoadedStage);
 		FlxG.camera.follow(null, LOCKON, 0);
 
 		loadJsonAssetDirectory();
-		gf = new Character(0, 0, stageJson._editorMeta != null ? stageJson._editorMeta.gf : 'gf');
+		gf = new Character(0, 0, stageJson._editorMeta != null ? stageJson._editorMeta.gf : 'gf', false, true);
 		gf.visible = !(stageJson.hide_girlfriend);
 		gf.scrollFactor.set(0.95, 0.95);
-		dad = new Character(0, 0, stageJson._editorMeta != null ? stageJson._editorMeta.dad : 'dad');
-		boyfriend = new Character(0, 0, stageJson._editorMeta != null ? stageJson._editorMeta.boyfriend : 'bf', true);
+		dad = new Character(0, 0, stageJson._editorMeta != null ? stageJson._editorMeta.dad : 'dad', false, true);
+		boyfriend = new Character(0, 0, stageJson._editorMeta != null ? stageJson._editorMeta.boyfriend : 'bf', true, true);
 
 		for (i in 0...4)
 		{
@@ -220,8 +220,26 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		if(stageJson.objects != null && stageJson.objects.length > 0)
 		{
 			list = StageData.addObjectsToState(stageJson.objects, gf, dad, boyfriend, null, true);
-			for (key => spr in list)
-				stageSprites[spr.ID] = new StageEditorMetaSprite(stageJson.objects[spr.ID], spr);
+			// A missing atlas must not shift selection indices or erase the layer on save.
+			var byIndex = new Map<Int,FlxSprite>();
+			for (spr in list) byIndex.set(spr.ID,spr);
+			for (index => data in stageJson.objects) {
+				if (data == null) continue;
+				var sprite = byIndex.get(index);
+				if (sprite == null) {
+					if (StageData.reservedNames.contains(data.type)) continue;
+					var placeholder = new ModchartSprite(data.x ?? 0,data.y ?? 0);
+					placeholder.makeGraphic(48,48,0xCCDD357A);
+					placeholder.alpha = data.alpha ?? 1;
+					placeholder.angle = data.angle ?? 0;
+					placeholder.flipX = data.flipX==true;
+					placeholder.flipY = data.flipY==true;
+					sprite = placeholder;
+				}
+				var layer = new StageEditorMetaSprite(data,sprite);
+				if (!byIndex.exists(index)) layer.markMissing();
+				stageSprites.push(layer);
+			}
 
 			/*for (num => spr in stageSprites)
 				trace('$num: ${spr.type}, ${spr.name}');*/
@@ -389,72 +407,15 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 			var spr = stageSprites[selected];
 			if(spr == null || StageData.reservedNames.contains(spr.type)) return;
 
-			var copiedSpr = new ModchartSprite();
-			var copiedMeta:StageEditorMetaSprite = new StageEditorMetaSprite(null, copiedSpr);
-			for (field in Reflect.fields(spr))
-			{
-				if(field == 'sprite') continue; //do NOT copy sprite or it might get messy
-
-				try
-				{
-					var fld:Dynamic = Reflect.getProperty(spr, field);
-					if(fld is Array)
-					{
-						var arr:Array<Dynamic> = fld;
-						arr = arr.copy();
-						if(arr != null)
-						{
-							for (k => v in arr)
-							{
-								var indices:Array<Int> = v.indices;
-								if(indices != null) indices = indices.copy();
-	
-								var offs:Array<Float> = v.offsets;
-								if(offs != null) offs = offs.copy();
-
-								fld[k] = {
-									anim: v.anim,
-									name: v.name,
-									fps: v.fps,
-									loop: v.loop,
-									indices: indices,
-									offsets: offs
-								}
-							}
-						}
-						fld = arr;
-					}
-
-					Reflect.setProperty(copiedMeta, field, fld);
-					//trace('success? $field');
-				}
-				catch(e:Dynamic)
-				{
-					//trace('failed: $field');
-				}
+			// Rebuild the deep copy through the same loader as gameplay, including Animate.
+			var data:Dynamic = haxe.Json.parse(haxe.Json.stringify(spr.formatToJson()));
+			data.name = findUnoccupiedName(spr.name + '_copy');
+			var copy = StageData.addObjectsToState([data],null,null,null,null,true).get(data.name);
+			if (copy == null) {
+				showOutput('Could not duplicate layer ' + spr.name,true);
+				return;
 			}
-
-			if(copiedMeta.animations != null)
-			{
-				for (num => anim in copiedMeta.animations)
-				{
-					if(anim == null || anim.anim == null) continue;
-	
-					if(anim.indices != null && anim.indices.length > 0)
-						copiedSpr.animation.addByIndices(anim.anim, anim.name, anim.indices, '', anim.fps, anim.loop);
-					else
-						copiedSpr.animation.addByPrefix(anim.anim, anim.name, anim.fps, anim.loop);
-	
-					if(anim.offsets != null && anim.offsets.length > 1)
-						copiedSpr.addOffset(anim.anim, anim.offsets[0], anim.offsets[1]);
-	
-					if(copiedSpr.animation.curAnim == null || copiedMeta.firstAnimation == anim.anim)
-						copiedSpr.playAnim(anim.anim, true);
-				}
-			}
-			copiedMeta.setScale(copiedMeta.scale[0], copiedMeta.scale[1]);
-			copiedMeta.setScrollFactor(copiedMeta.scroll[0], copiedMeta.scroll[1]);
-			copiedMeta.name = findUnoccupiedName('${copiedMeta.name}_copy');
+			var copiedMeta = new StageEditorMetaSprite(data,copy);
 			insertMeta(copiedMeta, 1);
 		});
 		buttonDuplicate.cameras = [camHUD];
@@ -592,7 +553,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 				case 'dad':
 					nameList.push('- Opponent -');
 				default:
-					nameList.push(spr.name);
+					nameList.push((spr.imageError == null ? '' : '[missing] ') + spr.name);
 			}
 		}
 		nameList.reverse();
@@ -1203,6 +1164,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 						characterList.push(charToCheck);
 				}
 
+		backend.NativeSong.addEditorIds('characters',characterList);
 		if(characterList.length < 1) characterList.push(''); //Prevents crash
 		
 		var objX = 10;
@@ -1304,7 +1266,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 			DiscordClient.changePresence('Stage Editor', 'Stage: ' + lastLoadedStage);
 			#end
 
-			stageJson = StageData.getStageFile(lastLoadedStage);
+			stageJson = backend.NativeSong.editorStage(lastLoadedStage);
 			updateSpriteList();
 			updateStageDataUI();
 			reloadCharacters();
@@ -1328,14 +1290,14 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		stageDropDown = new PsychUIDropDownMenu(10, 30, [''], function(sel:Int, selected:String)
 		{
 			var characterPath:String = 'stages/$selected.json';
-			var path:String = Paths.getPath(characterPath, TEXT, null, true);
+			var path:String = backend.NativeSong.editorJSON('stages',selected) ?? Paths.getPath(characterPath, TEXT, null, true);
 			#if MODS_ALLOWED
 			if (FileSystem.exists(path))
 			#else
 			if (Assets.exists(path))
 			#end
 			{
-				stageJson = StageData.getStageFile(selected);
+				stageJson = backend.NativeSong.editorStage(selected);
 				lastLoadedStage = selected;
 				#if DISCORD_ALLOWED
 				DiscordClient.changePresence('Stage Editor', 'Stage: ' + lastLoadedStage);
@@ -1499,6 +1461,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 						stageList.push(stageToCheck);
 				}
 
+		backend.NativeSong.addEditorIds('stages',stageList);
 		if(stageList.length < 1) stageList.push('');
 		stageDropDown.list = stageList;
 		stageDropDown.selectedLabel = lastLoadedStage;
@@ -1958,10 +1921,39 @@ class StageEditorMetaSprite
 	}
 	public var image(default, set):String = 'unknown';
 	public var imageError(default, null):String;
+	var sourceData:Dynamic;
+	public var animate(default,null):Bool = false;
+	public function markMissing():Void imageError = 'Missing art for '+name;
+	public function clipOffsets():Map<String,Array<Float>> {
+		#if flxanimate
+		if (Std.isOfType(sprite,psychlua.ModchartAnimateSprite)) return cast(sprite,psychlua.ModchartAnimateSprite).animOffsets;
+		#end
+		return cast(sprite,ModchartSprite).animOffsets;
+	}
+	public function hasClip(id:String):Bool {
+		if (id == null) return false;
+		#if flxanimate
+		if (Std.isOfType(sprite,psychlua.ModchartAnimateSprite)) return cast(sprite,psychlua.ModchartAnimateSprite).anim.getByName(id)!=null;
+		#end
+		return sprite.animation.exists(id);
+	}
+	public function preview(id:String,force:Bool):Void {
+		if (!hasClip(id)) return;
+		#if flxanimate
+		if (Std.isOfType(sprite,psychlua.ModchartAnimateSprite)) {
+			cast(sprite,psychlua.ModchartAnimateSprite).playAnim(id,force);
+			if (!clipOffsets().exists(id)) sprite.offset.set(0,0);
+			return;
+		}
+		#end
+		cast(sprite,ModchartSprite).playAnim(id,force);
+		if (!clipOffsets().exists(id)) sprite.updateHitbox();
+	}
 	function set_image(v:String):String
 	{
 		imageError = null;
 		try {
+			if (animate) throw 'This layer needs an Animate atlas. Keep its original directory and labels.';
 			switch(type) {
 				case 'sprite':
 					var graphic = Paths.image(v);
@@ -2021,7 +2013,11 @@ class StageEditorMetaSprite
 		this.sprite = spr;
 		if(data == null) return;
 
+		sourceData = Reflect.copy(data);
 		this.type = data.type;
+		if (StageData.reservedNames.contains(type) && StringTools.endsWith(type,'Group'))
+			type = type.substr(0,type.length-5);
+		animate = data.atlasType == 'animate';
 		this.hideWith3D = data.hideWith3D == true;
 		switch(this.type)
 		{
@@ -2042,7 +2038,8 @@ class StageEditorMetaSprite
 
 	public function formatToJson()
 	{
-		var obj:Dynamic = {type: type};
+		var obj:Dynamic = sourceData == null ? {} : Reflect.copy(sourceData);
+		obj.type = type;
 		switch(type)
 		{
 			case 'square', 'sprite', 'animatedSprite':
@@ -2055,7 +2052,7 @@ class StageEditorMetaSprite
 				obj.angle = angle;
 				obj.color = color;
 				obj.filters = filters;
-				if (hideWith3D) obj.hideWith3D = true;
+				if (hideWith3D) obj.hideWith3D = true; else Reflect.deleteField(obj,'hideWith3D');
 
 				if(type != 'square')
 				{
@@ -2200,8 +2197,10 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 			animationLoopCheckBox.checked = anim.loop;
 			animationFramerate.value = anim.fps;
 
-			var indicesStr:String = anim.indices.toString();
-			animationIndicesInputText.text = indicesStr.substr(1, indicesStr.length - 2);
+			animationIndicesInputText.text = anim.indices == null ? '' : anim.indices.join(',');
+			curAnim = selectedAnimation;
+			playAnim(anim.anim,true);
+			updateTextColors();
 		});
 
 		mainAnimTxt = new FlxText(160, animationDropDown.y - 18, 0, 'Main Anim.: ');
@@ -2219,80 +2218,35 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 			if(animationInputText.text == '') return;
 
 			var indices:Array<Int> = [];
-			var indicesStr:Array<String> = animationIndicesInputText.text.trim().split(',');
-			if(indicesStr.length > 1) {
-				for (i in 0...indicesStr.length) {
-					var index:Int = Std.parseInt(indicesStr[i]);
-					if(indicesStr[i] != null && indicesStr[i] != '' && !Math.isNaN(index) && index > -1) {
-						indices.push(index);
-					}
-				}
+			var raw = animationIndicesInputText.text.trim();
+			if (raw!='') for (part in raw.split(',')) {
+				if (!~/^[0-9]+$/.match(part.trim())) { mainAnimTxt.text='Invalid frame index'; return; }
+				var index = Std.parseInt(part.trim());
+				if (index == null || index<0) { mainAnimTxt.text='Invalid frame index'; return; }
+				indices.push(index);
 			}
-
-			var lastAnim:String = (target.animations[curAnim] != null) ? target.animations[curAnim].anim : '';
-			var lastOffsets:Array<Float> = null;
-			for (anim in target.animations)
-				if(animationInputText.text == anim.anim)
-				{
-					lastOffsets = anim.offsets;
-					cast (target.sprite, ModchartSprite).animOffsets.remove(animationInputText.text);
-					target.sprite.animation.remove(animationInputText.text);
-					target.animations.remove(anim);
-				}
-
-			var addedAnim:AnimArray = {
-				anim: animationInputText.text,
-				name: animationNameInputText.text,
-				fps: Math.round(animationFramerate.value),
-				loop: animationLoopCheckBox.checked,
-				indices: indices,
-				offsets: lastOffsets
-			};
-
-			if(addedAnim.indices != null && addedAnim.indices.length > 0)
-				target.sprite.animation.addByIndices(addedAnim.anim, addedAnim.name, addedAnim.indices, '', addedAnim.fps, addedAnim.loop);
-			else
-				target.sprite.animation.addByPrefix(addedAnim.anim, addedAnim.name, addedAnim.fps, addedAnim.loop);
-
-			target.animations.push(addedAnim);
-			reloadAnimList();
-			playAnim(addedAnim.anim, true);
-
-			curAnim = target.animations.length - 1;
-			updateTextColors();
-			trace('Added/Updated animation: ' + animationInputText.text);
+			var label = animationInputText.text.trim();
+			var prefix = animationNameInputText.text.trim();
+			if (label=='' || prefix=='') return;
+			var next = target.animations.copy();
+			var slot = next.length;
+			for (index => item in next) if (item.anim==label) { slot = index; break; }
+			var clip:AnimArray = slot == next.length ? {anim:label,name:prefix,indices:[],offsets:[0,0],fps:24,loop:false}
+				: cast Reflect.copy(next[slot]);
+			clip.name = prefix;
+			clip.indices = indices;
+			clip.fps = Std.int(Math.max(1,animationFramerate.value));
+			clip.loop = animationLoopCheckBox.checked;
+			next[slot] = clip;
+			rebuild(next,slot);
 		});
 
 		var removeButton:PsychUIButton = new PsychUIButton(160, animationIndicesInputText.y + 35, 'Remove', function()
 		{
-			for (anim in target.animations)
-			{
-				if(animationInputText.text == anim.anim)
-				{
-					var targetSprite:ModchartSprite = cast (target.sprite, ModchartSprite);
-					var resetAnim:Bool = false;
-					if(targetSprite.animation.curAnim != null && anim.anim == targetSprite.animation.curAnim.name) resetAnim = true;
-
-					if(targetSprite.animOffsets.exists(anim.anim))
-						targetSprite.animOffsets.remove(anim.anim);
-
-					target.animations.remove(anim);
-					targetSprite.animation.remove(anim.anim);
-
-					if(resetAnim && target.animations.length > 0)
-					{
-						curAnim = FlxMath.wrap(curAnim, 0, target.animations.length-1);
-						playAnim(target.animations[curAnim].anim, true);
-						updateTextColors();
-					}
-					else if(target.animations.length < 1)
-						target.sprite.animation.curAnim = null;
-
-					trace('Removed animation: ' + animationInputText.text);
-					reloadAnimList();
-					break;
-				}
-			}
+			var next = target.animations.filter(a -> a.anim != animationInputText.text);
+			if (next.length == target.animations.length) return;
+			if (next.length == 0 && target.animate) { mainAnimTxt.text = 'Keep one Animate clip'; return; }
+			rebuild(next,0);
 		});
 
 		tab_group.add(new FlxText(animationDropDown.x, animationDropDown.y - 18, 0, 'Animations:'));
@@ -2311,6 +2265,33 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 		tab_group.add(animationDropDown);
 	}
 
+	// Validate the replacement before disposing the previous clip or its offsets.
+	function rebuild(next:Array<AnimArray>,slot:Int):Void {
+		var data:Dynamic = target.formatToJson();
+		data.animations = next;
+		if (!Lambda.exists(next,a -> a.anim == target.firstAnimation))
+			data.firstAnimation = next.length==0 ? null : next[0].anim;
+		var candidate = StageData.addObjectsToState([data],null,null,null,null,true).get(data.name);
+		if (candidate == null) { mainAnimTxt.text='Could not load atlas'; return; }
+		var check = new StageEditorMetaSprite(data,candidate);
+		if (next.length>0 && !check.hasClip(next[slot].anim)) {
+			candidate.destroy();
+			mainAnimTxt.text = 'Clip not found';
+			return;
+		}
+		var old = target.sprite;
+		remove(old,true);
+		target.sprite = candidate;
+		target.animations = next;
+		target.firstAnimation = data.firstAnimation;
+		add(candidate);
+		old.destroy();
+		reloadAnimList();
+		curAnim = slot;
+		if (next.length>0) playAnim(next[slot].anim,true);
+		updateTextColors();
+	}
+
 	function reloadAnimList()
 	{
 		if(target.animations == null) target.animations = [];
@@ -2320,10 +2301,10 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 		for (text in animsTxtGroup)
 			text.kill();
 
-		var spr:ModchartSprite = cast (target.sprite, ModchartSprite);
+		var offsets = target.clipOffsets();
 		if(target.animations.length > 0)
 		{
-			if(target.firstAnimation == null || !target.sprite.animation.exists(target.firstAnimation))
+			if(target.firstAnimation == null || !target.hasClip(target.firstAnimation))
 				target.firstAnimation = target.animations[0].anim;
 
 			mainAnimTxt.text = 'Main Anim.: ${target.firstAnimation}';
@@ -2342,7 +2323,7 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 			text.fieldWidth = 400;
 			text.fieldHeight = 20;
 			if(anim.offsets != null)
-				text.text = '${anim.anim}: ${spr.animOffsets.get(anim.anim)}';
+				text.text = '${anim.anim}: ${offsets.get(anim.anim)}';
 			else
 				text.text = '${anim.anim}: No offsets';
 
@@ -2374,9 +2355,7 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 
 	function playAnim(name:String, force:Bool = false)
 	{
-		var spr:ModchartSprite = cast (target.sprite, ModchartSprite);
-		spr.playAnim(name, force);
-		if(!spr.animOffsets.exists(name)) spr.updateHitbox();
+		target.preview(name,force);
 	}
 	
 	final minZoom = 0.25;
@@ -2395,8 +2374,8 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 		if(target.animations.length > 1)
 		{
 			var changedAnim:Bool = false;
-			if(FlxG.keys.justPressed.W || touchPad.buttonUp.justPressed && (changedAnim = true)) curAnim--;
-			else if(FlxG.keys.justPressed.S || touchPad.buttonDown.justPressed && (changedAnim = true)) curAnim++;
+			if(FlxG.keys.justPressed.W || touchPad.buttonUp.justPressed) { curAnim--; changedAnim = true; }
+			else if(FlxG.keys.justPressed.S || touchPad.buttonDown.justPressed) { curAnim++; changedAnim = true; }
 			else if(FlxG.keys.justPressed.SPACE) changedAnim = true;
 
 			if(changedAnim)
@@ -2418,16 +2397,17 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 		if(FlxG.keys.pressed.CONTROL) ctrlMult = 0.25;
 
 		// OFFSET
-		if(target.sprite.animation.curAnim != null)
+		if(target.animations[curAnim] != null && target.hasClip(target.animations[curAnim].anim))
 		{
-			var spr:ModchartSprite = cast (target.sprite, ModchartSprite);
-			var anim:String = spr.animation.curAnim.name;
+			var spr = target.sprite;
+			var offsets = target.clipOffsets();
+			var anim:String = target.animations[curAnim].anim;
 			var changedOffset = false;
 			var moveKeysP = (controls.mobileC) ? [touchPad.buttonLeft.justPressed, touchPad.buttonRight.justPressed, touchPad.buttonUp.justPressed, touchPad.buttonDown.justPressed] : [FlxG.keys.justPressed.LEFT, FlxG.keys.justPressed.RIGHT, FlxG.keys.justPressed.UP, FlxG.keys.justPressed.DOWN];
 			var moveKeys = (controls.mobileC) ? [touchPad.buttonLeft.pressed, touchPad.buttonRight.pressed, touchPad.buttonUp.pressed, touchPad.buttonDown.pressed] : [FlxG.keys.pressed.LEFT, FlxG.keys.pressed.RIGHT, FlxG.keys.pressed.UP, FlxG.keys.pressed.DOWN];
 			if(moveKeysP.contains(true) && !touchPad.buttonG.pressed)
 			{
-				if(spr.animOffsets.get(anim) != null)
+				if(offsets.get(anim) != null)
 				{
 					spr.offset.x += ((moveKeysP[0] ? 1 : 0) - (moveKeysP[1] ? 1 : 0)) * shiftMultBig;
 					spr.offset.y += ((moveKeysP[2] ? 1 : 0) - (moveKeysP[3] ? 1 : 0)) * shiftMultBig;
@@ -2444,7 +2424,7 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 					holdingArrowsElapsed += elapsed;
 					while(holdingArrowsElapsed > (1/60))
 					{
-						if(spr.animOffsets.get(anim) != null)
+						if(offsets.get(anim) != null)
 						{
 							spr.offset.x += ((moveKeys[0] ? 1 : 0) - (moveKeys[1] ? 1 : 0)) * shiftMultBig;
 							spr.offset.y += ((moveKeys[2] ? 1 : 0) - (moveKeys[3] ? 1 : 0)) * shiftMultBig;
@@ -2464,11 +2444,12 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 				changedOffset = true;
 			}
 
-			if (FlxG.keys.justPressed.R || touchPad.buttonZ.justPressed && FlxG.keys.pressed.CONTROL || touchPad.buttonC.pressed)
+			if ((FlxG.keys.justPressed.R || touchPad.buttonZ.justPressed) && (FlxG.keys.pressed.CONTROL || touchPad.buttonC.pressed))
 			{
 				target.animations[curAnim].offsets = null;
-				spr.animOffsets.remove(anim);
-				spr.updateHitbox();
+				offsets.remove(anim);
+				if (target.animate) spr.offset.set(0,0); else spr.updateHitbox();
+				changedOffset = false;
 				animsTxtGroup.members[curAnim].text = '${anim}: No offsets';
 			}
 			
@@ -2477,9 +2458,9 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 				var offX:Float = spr.offset.x;
 				var offY:Float = spr.offset.y;
 
-				spr.addOffset(anim, offX, offY);
+				offsets.set(anim,[offX,offY]);
 				target.animations[curAnim].offsets = [offX, offY];
-				animsTxtGroup.members[curAnim].text = '${anim}: ${spr.animOffsets.get(anim)}';
+				animsTxtGroup.members[curAnim].text = '${anim}: ${offsets.get(anim)}';
 			}
 		}
 		else

@@ -17,12 +17,19 @@ using StringTools;
 class SongClassAdapter {
     static final routes = [
         {event:'CREATE', method:'onCreate'},
+        {event:'COUNTDOWN_START', method:'onCountdownStart'},
+        {event:'SONG_RETRY', method:'onSongRetry'},
+        {event:'CUTSCENE_START', method:'onCutsceneStart'},
+        {event:'CUTSCENE_END', method:'onCutsceneEnd'},
+        {event:'CUTSCENE_PAUSE', method:'onCutscenePause'},
+        {event:'CUTSCENE_RESUME', method:'onCutsceneResume'},
         {event:'SONG_START', method:'onSongStart'},
         {event:'UPDATE', method:'onUpdate'},
         {event:'SONG_STEP_HIT', method:'onStepHit'},
         {event:'SONG_BEAT_HIT', method:'onBeatHit'},
         {event:'NOTE_HIT', method:'onNoteHit'},
         {event:'NOTE_MISS', method:'onNoteMiss'},
+        {event:'CUSTOM_EVENT', method:'onCustomEvent'},
         {event:'PAUSE', method:'onPause'},
         {event:'RESUME', method:'onResume'},
         {event:'GAME_OVER', method:'onGameOver'},
@@ -81,7 +88,8 @@ class SongClassAdapter {
                 if (isUsing || alias != null) throw 'Unsupported import modifier on ' + path;
                 if (path == 'funkin.play.song.Song' || path.startsWith('funkin.modding.events.')) continue;
                 var shortName = path.split('.').pop();
-                if (bindings.exists(path)) runtime.variables.set(shortName,bindings.get(path));
+                if (path=='funkin.play.event.CustomSongEvent') runtime.variables.set(shortName,VSliceCustomEvent);
+                else if (bindings.exists(path)) runtime.variables.set(shortName,bindings.get(path));
                 else throw 'Unsupported HXC import ' + path;
             case EClass(name,fields,base,interfaces,_,_):
                 if (className != null || name == 'Song' || (base != 'Song' && base != 'funkin.play.song.Song')

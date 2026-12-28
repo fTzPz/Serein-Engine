@@ -39,8 +39,13 @@ class VSliceEvents {
                     if(object&&(v.force==null||Std.isOfType(v.force,Bool))) {
                         var target=ModContent.text(v.target,'boyfriend').toLowerCase(),who=switch(target){
                             case 'bf','boyfriend','player':'BF';case 'dad','opponent':'Dad';case 'gf','girlfriend':'GF';default:null;};
-                        if(who!=null&&(v.anim==null||Std.isOfType(v.anim,String))){
-                            add(t,'V-Slice Play Animation',ModContent.text(v.anim,'idle'),who+','+(v.force==true?'true':'false'));ok=true;
+                        if ((v.anim==null || Std.isOfType(v.anim,String)) && (v.target==null || Std.isOfType(v.target,String))) {
+                            var anim = ModContent.text(v.anim,'idle');
+                            if (who!=null) {
+                                add(t,'V-Slice Play Animation',anim,who+','+(v.force==true?'true':'false'));ok=true;
+                            } else if (target!='') {
+                                add(t,'V-Slice Prop Animation',v.target,haxe.Json.stringify({anim:anim,force:v.force==true}));ok=true;
+                            }
                         }
                     }
                 case 'ScrollSpeed':
@@ -66,6 +71,9 @@ class VSliceEvents {
                 case 'ZoomCamera':
                     var payload=VSliceEventPayload.zoom(v);
                     if(payload!=null){add(t,'V-Slice Zoom Camera',haxe.Json.stringify(payload),'');ok=true;}
+                case 'BopCameraOnce':
+                    var payload=VSliceEventPayload.once(v);
+                    if(payload!=null){add(t,'V-Slice Bop Camera Once',haxe.Json.stringify(payload),'');ok=true;}
                 case 'SetCameraBop':
                     var payload=VSliceEventPayload.bop(v);
                     if(payload!=null){add(t,'V-Slice Camera Bop',haxe.Json.stringify(payload),'');ok=true;}
@@ -83,10 +91,16 @@ class VSliceEvents {
                 case 'CustomEvent':
                     // The dedicated stage hook receives the authored name and complete data.
                     var customName = VSliceEventPayload.customName(v);
-                    if (customName != null) add(t, 'V-Slice Custom Event', customName, haxe.Json.stringify(v));
+                    if (customName != null) {
+                        add(t, 'V-Slice Custom Event', customName, haxe.Json.stringify(v));
+                        // Unbound mod names remain in the manual review list.
+                        ok = serein.play.DinerEvents.names.contains(customName) && VSliceEventPayload.custom(v) != null;
+                    }
                 case 'PsychEvent':
                     if(object&&ModContent.text(v.name)!=''){
-                        add(t,v.name,v.value1==null?'':Std.string(v.value1),v.value2==null?'':Std.string(v.value2));ok=true;
+                        var command:Array<Dynamic> = [v.name,v.value1,v.value2];
+                        var row:Array<Dynamic> = [t,[command]];
+                        events.push(row);ok=true;
                     }
             }
             if(!ok)unsupported.push(e);

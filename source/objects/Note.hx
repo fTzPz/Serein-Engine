@@ -180,6 +180,14 @@ class Note extends FlxSprite
 	}
 	public var hitsound:String = 'hitsound';
 
+	var lineScale:Float = 1;
+	public inline function applyLineScale(next:Float):Void {
+		if (isSustainNote && !isSustainEnd && next != lineScale && next > 0 && Math.isFinite(next)) {
+			resizeByRatio(next/lineScale);
+			lineScale = next;
+		}
+	}
+
 	private function set_multSpeed(value:Float):Float {
 		resizeByRatio(value / multSpeed);
 		multSpeed = value;

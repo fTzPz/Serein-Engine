@@ -7,6 +7,12 @@ import mobile.input.QuickTapQueue;
 import sys.io.File;
 import sys.FileSystem;
 import haxe.Json;
+import serein.converter.ChartEventCodec;
+import serein.play.PackCampaign;
+import serein.play.PackDialogue;
+import serein.play.DinerEvents;
+import serein.play.CustomTimeline;
+import serein.play.CustomTimeline.CustomFrame;
 
 class PreviewRulesTest {
 	static var count = 0;
@@ -101,6 +107,18 @@ class PreviewRulesTest {
 		var lib = new VSliceLibrary();
 		lib.scan(root,'pack'); lib.scan(root,'other');
 		var mixes = lib.songs[0].mixes;
+		var runs = PackCampaign.resolve('pack','level',{name:'Local',songs:['pulse']},lib.songs);
+		check(runs.length==2 && runs[0].key()!=runs[1].key(),'separate campaign records');
+		check(runs[1].select('pulse','hard') == mixes[1],'select by name within a variation');
+		check(PackCampaign.resolve('third','level',{songs:['pulse']},lib.songs).length==0,'no cross-pack borrowing');
+		check(PackCampaign.resolve('pack','level',{songs:['pulse','absent']},lib.songs).length==0,'no partial playlist');
+		var next = Reflect.copy(mixes[0]);
+		next.id = 'followup';
+		next.difficulties = ['easy','hard'];
+		var joined = lib.songs.copy();
+		joined.push({id:'followup',mixes:[next]});
+		var week = PackCampaign.resolve('pack','level',{songs:['followup','pulse']},joined);
+		check(week.length==1 && week[0].tracks[0].id=='followup' && week[0].difficulties.join(',')=='hard','shared difficulties only');
 		check(mixes.length==2 && mixes[0].variation=='' && mixes[1].variation=='alt','default first');
 		check(mixes[1].instrumental==dir+'/Inst-alt.ogg' && mixes[1].playerVoices[0]==dir+'/Voices-voice-alt.ogg','local stems');
 		check(VSliceLibrary.songScript(mixes[0]) == dir+'/pulse.hxc','base class path');
@@ -143,7 +161,43 @@ class PreviewRulesTest {
 		check(PackVideos.relative('darnell','','darnellCutsceneCensored') == 'story/cutscene-censored.mp4','censored weekend');
 		check(PackVideos.relative('ugh','','../cutscene.mkv') == null,'reject script path');
 	}
+	static function nativeEvents() {
+		var events:Array<Dynamic> = [
+			{t:0.25,e:'BopCameraOnce',v:{camGame:1.5,camHUD:0}},
+			{t:0.25,e:'PlayAnimation',v:{target:'RailLamp',anim:'on',force:true}},
+			{t:0.25,e:'CustomEvent',v:{name:'sserafimShow',params:[{name:'visible',value:'true, 0, on, yes, false'}],
+				duration:8,offset:-10,ease:'quadOut'}},
+			{t:0.25,e:'UnknownCommand',v:{opaque:[1,2,3]}},
+			{t:0.25,e:'PsychEvent',v:{name:'local',value1:false,value2:12}}
+		];
+		var rows = ChartEventCodec.importRows(events);
+		check(rows.length==5 && rows[3][1][0][0]=='V-Slice Raw Event','unknown event is inert');
+		var restored = ChartEventCodec.exportRows(rows);
+		check([for (ev in restored) ev.e].join('|')==[for (ev in events) ev.e].join('|'),'stable equal-time export');
+		check(restored[0].v.camGame==1.5 && restored[0].v.camHUD==0,'camera multipliers');
+		check(restored[1].v.target=='RailLamp' && restored[1].v.force,'case sensitive prop');
+		var payload = restored[2].v;
+		check(payload.duration==8 && payload.offset == -10 && payload.ease=='quad' && payload.easeDir=='Out','custom timing');
+		check(new DinerEvents(payload).flags('visible').join(',')=='true,false,true,true,false','flag list');
+		check(restored[3].v.opaque[2]==3 && restored[4].v.value1==false && restored[4].v.value2==12,'typed values');
+		var frames:Array<CustomFrame> = [];
+		var timeline = new CustomTimeline((ease,p)->p*p, f->{ frames.push(f); });
+		timeline.start(payload,100,200,'quadIn');
+		for (t in [99,100,100,200,350,400]) timeline.advance(t);
+		check(frames.length==3 && frames[0].isFirst && !frames[0].isLast,'first sample once');
+		check(frames[1].progress==0.5 && frames[1].eased==0.25 && frames[2].isLast && frames[2].eased==1,'final sample on late frame');
+		timeline.start(payload,500,0,'linear');
+		timeline.advance(510,true);
+		check(frames.length==4 && frames[3].isReplay && frames[3].isFirst && frames[3].isLast,'instant replay');
+		timeline.start(payload,520,5,'linear');
+		timeline.clear(); timeline.advance(530);
+		check(frames.length==4,'cleared timeline');
+		check(PackDialogue.key('roses','pico',false)=='roses-pico-censored' && PackDialogue.key('roses','erect',true)==null,'mix and censorship');
+		var lines = PackDialogue.read({dialogue:[{speaker:'pico-pixel',text:['a','b']}]});
+		check(lines.join('|')==':pico:a|:pico:b','dialogue pages');
+	}
 	static function main() {
+		nativeEvents();
 		movies();
 		scoring(); taps(); library(Sys.args()[0]);
 		Sys.println('PASS '+count+' Preview compatibility checks');

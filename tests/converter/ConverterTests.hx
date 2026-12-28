@@ -70,7 +70,8 @@ class ConverterTests {
         ]:Array<Dynamic>);
         var mapped=ChartConverter.convert(eventChart,metadata);
         var mappedEvents:Array<Dynamic>=mapped.charts.get('normal').events;
-        ok(mapped.unsupported.length==1 && mappedEvents.length==5,'Camera payloads mapped; unsupported prop retained');
+        ok(mapped.unsupported.length==0 && mappedEvents.length==6,'Map camera, actor and prop events');
+        ok(mappedEvents[5][1][0][0]=='V-Slice Prop Animation' && mappedEvents[5][1][0][1]=='stage-prop','Named prop is independent of actor aliases');
         ok(mappedEvents[0][1][0][1]=='girlfriend','GF classic focus retained');
         ok(mappedEvents[3][1][0][2]=='GF,true' && mappedEvents[4][1][0][2]=='BF,false','Animation force and same-time order retained');
         var focus=serein.converter.VSliceEventPayload.parse(mappedEvents[1][1][0][1],'focus');
@@ -98,7 +99,7 @@ class ConverterTests {
             ok(serein.converter.VSliceEventPayload.focus({x:value})==null,'Invalid text camera number: '+value);
 
         ok(serein.converter.VSliceEventPayload.parse('{"zoom":1.2,"mode":"stage","ease":"quad","easeDir":"Out"}','zoom').ease=='quadOut','Zoom mode and ease direction');
-        ok(serein.converter.VSliceEventPayload.parse('{"scroll":2,"strumline":"player"}','scroll')==null,'Per-side scroll not silently applied to both');
+        ok(serein.converter.VSliceEventPayload.parse('{"scroll":2,"strumline":"player"}','scroll').strumline=='player','Per-side scroll not silently applied to both');
         var velocity = serein.converter.VSliceEvents.convert([
             {t: 100, e: 'ScrollVelocity', v: {velocity: 0, duration: 0, strumline: 'opponent'}},
             {t: 200, e: 'ScrollVelocity', v: {velocity: -1, useStart: true, startVelocity: 0.5, ease: 'sine', easeDir: 'Out'}}
@@ -133,7 +134,7 @@ class ConverterTests {
         ok(stress.id=='tankman-bloody'&&stress.char==1,'Stress Pico icon event retained');
         var spaghetti=serein.converter.VSliceEventPayload.parse('{"char":0,"id":"gf","flipX":true}','healthIcon');
         ok(spaghetti.flipX==true&&spaghetti.char==0,'Spaghetti player icon flip retained');
-        ok(serein.converter.VSliceEventPayload.parse('{"id":"bf","scale":2}','healthIcon')==null,'Unported icon sizing not silently discarded');
+        ok(serein.converter.VSliceEventPayload.parse('{"id":"bf","scale":2}','healthIcon').scale==2,'Keep event icon size');
         ok(serein.converter.VSliceEventPayload.parse('{"rate":0,"target":"bf"}','dance')==null,'Reject unsupported zero dance rate');
         ok(Json.stringify(raw)==rawBefore && Json.stringify(metadata)==metaBefore,'V-Slice inputs must not mutate');
         ok(Json.stringify(ChartConverter.convert(raw,metadata).charts.get('normal'))==Json.stringify(normal),'Repeated conversion deterministic');

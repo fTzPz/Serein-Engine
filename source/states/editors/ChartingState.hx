@@ -131,7 +131,11 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		['Set Stage Opacity', 'Value 1: Stage prop, bf, dad or gf. Value 2: JSON with alpha (0-1), seconds and ease.'],
 		['Set Stage Color', 'Value 1: Stage prop, bf, dad or gf. Value 2: Hex color.'],
 		['Flash Stage Camera', 'Value 1: Hex color. Value 2: Duration in seconds (up to 5). Follows Flashing Lights preference.'],
-		['V-Slice Custom Event', 'Value 1: Source event name. Value 2: Source JSON with the same name field. Dispatches to the stage and onVSliceEvent.'],
+		['V-Slice Custom Event', 'Value 1: Name. Value 2: JSON with matching name, params, offset (ms), duration (steps), ease and easeDir.'],
+		['V-Slice Bop Camera Once', 'Value 1: JSON with camGame and camHUD intensity multipliers. Omit a camera to leave it untouched.'],
+		['V-Slice Prop Animation', 'Value 1: Case-sensitive stage prop. Value 2: JSON with anim (clip) and force (boolean).'],
+		['V-Slice Raw Event', 'Value 1: Original event name. Value 2: Original JSON. Preserved for export without a built-in gameplay action.'],
+		['EnableMask', 'Enable the alternate mask for the active stage. No values required.'],
 		['Camera Follow Pos', "Value 1: X\nValue 2: Y\n\nThe camera won't change the follow point\nafter using this, for getting it back\nto normal, leave both values blank."],
 		['Alt Idle Animation', "Sets a specified postfix after the idle animation name.\nYou can use this to trigger 'idle-alt' if you set\nValue 2 to -alt\n\nValue 1: Character to set (Dad, BF or GF)\nValue 2: New postfix (Leave it blank to disable)"],
 		['Screen Shake', "Value 1: Camera shake\nValue 2: HUD shake\n\nEvery value works as the following example: \"1, 0.05\".\nThe first number (1) is the duration.\nThe second number (0.05) is the intensity."],
@@ -141,10 +145,10 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		['V-Slice Camera Focus', 'Value 1: player, opponent, girlfriend. Value 2: unused.'],
 		['V-Slice Focus Camera', 'Value 1: JSON payload: char (-1/0/1/2), x, y, duration in steps, ease, easeDir. Value 2: unused.'],
 		['V-Slice Zoom Camera', 'Value 1: JSON payload: zoom, mode (direct/stage), duration in steps, ease, easeDir. Value 2: unused.'],
-		['V-Slice Scroll Speed', 'Value 1: JSON payload: scroll, absolute, duration in steps, ease, easeDir. Both strumlines only.'],
+		['V-Slice Scroll Speed', 'Value 1: JSON payload: scroll, absolute, duration in steps, ease, easeDir. Optional strumline (both/player/opponent), useStart and startScroll.'],
 		['V-Slice Scroll Velocity', 'Value 1: JSON payload for note motion: velocity, duration in steps, ease, easeDir, strumline, useStart, startVelocity.'],
 		['V-Slice Camera Bop', 'Value 1: JSON payload: rate (beats), intensity, offset (beats).'],
-		['V-Slice Set Health Icon', 'Value 1: JSON payload: char (0/1), id, flipX, isPixel. Non-default size/offset/bop not yet supported.'],
+		['V-Slice Set Health Icon', 'Value 1: JSON payload: char (0/1), id, flipX, isPixel. Optional scale, offsetX, offsetY and shouldBop.'],
 		['V-Slice Target Bop Speed', 'Value 1: JSON payload: target (BF/Dad/GF), rate (positive whole beats).'],
 		['V-Slice Play Animation', 'Value 1: animation name. Value 2: BF/Dad/GF followed by comma and true/false for force.'],
 		['Change BPM', 'Value 1 is the new positive BPM at this exact time. Use Playtest to check the tempo change.'],
@@ -2824,7 +2828,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	 }
 	}
 
-	var labTypes:Array<String>=['V-Slice Focus Camera','V-Slice Zoom Camera','V-Slice Scroll Speed','V-Slice Camera Bop','V-Slice Target Bop Speed','V-Slice Play Animation','Render Distance','V-Slice Set Health Icon','V-Slice Scroll Velocity'];
+	var labTypes:Array<String>=['V-Slice Focus Camera','V-Slice Zoom Camera','V-Slice Scroll Speed','V-Slice Camera Bop','V-Slice Target Bop Speed','V-Slice Play Animation','Render Distance','V-Slice Set Health Icon','V-Slice Scroll Velocity','V-Slice Bop Camera Once','V-Slice Custom Event','V-Slice Prop Animation'];
 	var labEases:Array<String>=['CLASSIC','INSTANT','linear','sineIn','sineOut','sineInOut','quadIn','quadOut','quadInOut','cubeIn','cubeOut','cubeInOut','quartIn','quartOut','quartInOut','quintIn','quintOut','quintInOut','expoIn','expoOut','expoInOut','smoothStepIn','smoothStepOut','smoothStepInOut','smootherStepIn','smootherStepOut','smootherStepInOut','elasticIn','elasticOut','elasticInOut','backIn','backOut','backInOut','bounceIn','bounceOut','bounceInOut','circIn','circOut','circInOut'];
 	var labKind:PsychUIDropDownMenu;
 	var labEase:PsychUIDropDownMenu;
@@ -2889,15 +2893,18 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		var labels:Array<String>=switch(labType){
 			case 0:['Target (-1/0/1/2)','X offset / position','Y offset / position','Duration (steps)'];
 			case 1:['Zoom','Mode (direct/stage)','Duration (steps)',''];
-			case 2:['Speed','Absolute (true/false)','Duration (steps)',''];
+			case 2:['Speed','Absolute (true/false)','Duration (steps)','Side (both/player/opponent)'];
 			case 3:['Rate (beats)','Intensity','Offset (beats)',''];
 			case 4:['Target (BF/Dad/GF)','Rate (whole beats)','',''];
 			case 5:['Animation','Target (BF/Dad/GF)','Force (true/false)',''];
 			case 6:['Range (ms or default)','Side (player/opponent/both)','',''];case 7:['Target (0/1)','Icon ID','Flip X (true/false)','Pixel (true/false)'];
 			case 8:['Velocity','Side (both/player/opponent)','Duration (steps)','Start (blank/auto/value)'];
+			case 9:['Game intensity','HUD intensity','',''];
+			case 10:['Event name','Params (JSON list)','Duration (steps)','Offset (ms)'];
+			case 11:['Prop','Animation','Force (true/false)',''];
 			default:['','','',''];
 		};
-		var defaults:Array<String>=switch(labType){case 0:['0','0','0','4'];case 1:['1','direct','4',''];case 2:['1','false','4',''];case 3:['4','1','0',''];case 4:['BF','1','',''];case 5:['idle','BF','false',''];case 6:['default','both','',''];case 7:['1','face','false','false'];case 8:['1','both','4',''];default:['','','',''];};
+		var defaults:Array<String>=switch(labType){case 0:['0','0','0','4'];case 1:['1','direct','4',''];case 2:['1','false','4','both'];case 3:['4','1','0',''];case 4:['BF','1','',''];case 5:['idle','BF','false',''];case 6:['default','both','',''];case 7:['1','face','false','false'];case 8:['1','both','4',''];case 9:['1','1','',''];case 10:['sserafimDark','[{"name":"amount","value":"0.5"}]','4','0'];case 11:['','idle','true',''];default:['','','',''];};
 		for(i in 0...4){labLabels[i].text=labels[i];labFields[i].text=defaults[i];labFields[i].visible=labFields[i].active=labels[i]!='';}
 		labEase.selectedIndex=labType==0?0:2;
 	}
@@ -2933,7 +2940,26 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		setLabFields();
 		var first = ChartEvents.text(item[1]);
 		var second = ChartEvents.text(item[2]);
-		if (labType == 5)
+		if (labType == 10 || labType == 11) {
+			try {
+				var data:Dynamic = Json.parse(second);
+				labFields[0].text = first;
+				if (labType == 10) {
+					var timing = VSliceEventPayload.custom(data);
+					if (timing == null || data.name != first) throw 'Bad custom event';
+					labFields[1].text = Json.stringify(data.params ?? []);
+					labFields[2].text = Std.string(timing.duration);
+					labFields[3].text = Std.string(timing.offset);
+					var easing = labEases.indexOf(timing.ease);
+					if (easing >= 0) labEase.selectedIndex = easing;
+				} else {
+					if (!Std.isOfType(data.anim,String)) throw 'Missing prop animation';
+					labFields[1].text = data.anim;
+					labFields[2].text = Std.string(data.force==true);
+				}
+			} catch (_:Dynamic) { labStatus.text = 'Invalid data. Use Edit values.'; return; }
+		}
+		else if (labType == 5)
 		{
 			var args = second.split(',');
 			labFields[0].text = first;
@@ -2947,17 +2973,18 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		}
 		else
 		{
-			var kind = ['focus', 'zoom', 'scroll', 'bop', 'dance', '', '', 'healthIcon', 'velocity'][index];
+			var kind = ['focus', 'zoom', 'scroll', 'bop', 'dance', '', '', 'healthIcon', 'velocity', 'once'][index];
 			var payload:Dynamic = index <= 1 ? cameraEvent(item) : VSliceEventPayload.parse(first, kind);
 			if (payload == null) { labStatus.text = 'Invalid data. Use Edit values.'; return; }
 			var keys:Array<String> = switch (index)
 			{
 				case 0: ['char', 'x', 'y', 'duration'];
 				case 1: ['zoom', 'mode', 'duration'];
-				case 2: ['scroll', 'absolute', 'duration'];
+				case 2: ['scroll', 'absolute', 'duration', 'strumline'];
 				case 3: ['rate', 'intensity', 'offset'];
 				case 7: ['char', 'id', 'flipX', 'isPixel'];
 				case 8: ['velocity', 'strumline', 'duration'];
+				case 9: ['camGame','camHUD'];
 				default: ['target', 'rate'];
 			};
 			for (i => key in keys) labFields[i].text = ChartEvents.text(Reflect.field(payload, key));
@@ -3049,7 +3076,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		switch(labType){
 			case 0:valid=serein.converter.VSliceEventPayload.focus({char:n(0),x:n(1),y:n(2),duration:n(3),ease:ease});
 			case 1:valid=serein.converter.VSliceEventPayload.zoom({zoom:n(0),mode:a[1],duration:n(2),ease:ease});
-			case 2:if(a[1]=='true'||a[1]=='false')valid=serein.converter.VSliceEventPayload.scroll({scroll:n(0),absolute:a[1]=='true',duration:n(2),ease:ease});
+			case 2:if(a[1]=='true'||a[1]=='false')valid=serein.converter.VSliceEventPayload.scroll({scroll:n(0),absolute:a[1]=='true',duration:n(2),ease:ease,strumline:a[3]});
 			case 3:valid=serein.converter.VSliceEventPayload.bop({rate:n(0),intensity:n(1),offset:n(2)});
 			case 4:valid=serein.converter.VSliceEventPayload.dance({target:a[0],rate:n(1)});
 			case 5:var target=serein.converter.VSliceEventPayload.target(a[1]);if(target==null||a[0]==''||(a[2]!='true'&&a[2]!='false')){labStatus.text='Invalid animation';return;}v1=a[0];v2=target+','+a[2];
@@ -3059,8 +3086,25 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				var start:Null<Float> = a[3] == '' || a[3] == 'auto' ? null : n(3);
 				valid = VSliceEventPayload.velocity({velocity:n(0), strumline:a[1], duration:n(2), ease:ease,
 					useStart:a[3] != '', startVelocity:start});
+			case 9: valid = VSliceEventPayload.once({camGame:n(0),camHUD:n(1)});
+			case 10:
+				try {
+					var params:Dynamic = Json.parse(a[1]);
+					if (!Std.isOfType(params,Array)) throw 'Expected a parameter list';
+					for (param in (cast params:Array<Dynamic>))
+						if (!VSliceEventPayload.object(param) || !Std.isOfType(param.name,String) || !Reflect.hasField(param,'value'))
+							throw 'Each parameter needs name and value';
+					var custom:Dynamic = {name:a[0],params:params,duration:n(2),offset:n(3),ease:ease};
+					if (VSliceEventPayload.custom(custom)==null) throw 'Invalid custom event';
+					v1 = a[0];
+					v2 = Json.stringify(custom);
+				} catch (_:Dynamic) { labStatus.text='Check name, params and time';return; }
+			case 11:
+				if (a[0]=='' || a[1]=='' || !['true','false'].contains(a[2])) { labStatus.text='Invalid prop animation';return; }
+				v1 = a[0];
+				v2 = Json.stringify({anim:a[1],force:a[2]=='true'});
 		}
-		if(labType<5||labType==7||labType==8){if(valid==null){labStatus.text='Invalid parameters';return;}v1=Json.stringify(valid);}
+		if(labType<5||labType==7||labType==8||labType==9){if(valid==null){labStatus.text='Invalid parameters';return;}v1=Json.stringify(valid);}
 		var entry:Array<Dynamic> = [name, v1, v2];
 		if (replace)
 		{
@@ -3069,7 +3113,23 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			{
 				entry = original.copy();
 				entry[1] = v1;
-				if (labType == 5 || labType == 6) entry[2] = v2;
+				if (labType == 5 || labType == 6 || labType >= 10) entry[2] = v2;
+				// Preserve authored fields not represented by the four lab controls.
+				if ([1,2,7,10,11].contains(labType)) try {
+					var column = labType >= 10 ? 2 : 1;
+					var old:Dynamic = Json.parse(ChartEvents.text(original[column]));
+					var changed:Dynamic = Json.parse(ChartEvents.text(entry[column]));
+					if (VSliceEventPayload.object(old)) {
+						for (key in Reflect.fields(old)) {
+							if (!Reflect.hasField(changed,key)
+								|| (labType == 1 && ['widescreenScaleX','widescreenScaleY'].contains(key))
+								|| (labType == 2 && ['useStart','startScroll'].contains(key))
+								|| (labType == 7 && ['scale','offsetX','offsetY','shouldBop'].contains(key)))
+								Reflect.setField(changed,key,Reflect.field(old,key));
+						}
+						entry[column] = Json.stringify(changed);
+					}
+				} catch (_:Dynamic) { labStatus.text='Use Edit values for this event'; return; }
 			}
 		}
 		writeLabEvent(at, entry, replace);
@@ -4674,7 +4734,16 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 					return;
 				}
 
-				var pack:VSlicePackage = VSlice.export(loadedChart);
+				var selectedName = haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(filePath));
+				var baseName = Paths.formatToSongPath(loadedChart.song);
+				var sourceDiff = selectedName.startsWith(baseName + '-') ? selectedName.substr(baseName.length+1) : Difficulty.getDefault();
+				sourceDiff = Paths.formatToSongPath(sourceDiff);
+				var pack:VSlicePackage = VSlice.export(loadedChart,sourceDiff);
+				for (choice in Difficulty.list) {
+					var candidate = Paths.formatToSongPath(choice);
+					if (candidate != '' && !pack.metadata.playData.difficulties.contains(candidate))
+						pack.metadata.playData.difficulties.push(candidate);
+				}
 				if(pack.chart == null || pack.metadata == null)
 				{
 					showOutput('Error: Chart loaded is invalid.', true);
@@ -4686,6 +4755,11 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 					function(state:BasePrompt)
 					{
 						var songName:String = Paths.formatToSongPath(pack.metadata.songName);
+						if (songName=='' || songName.indexOf('/')>=0 || songName.indexOf('\\')>=0) {
+							showOutput('Invalid chart filename',true);
+							state.close();
+							return;
+						}
 						var parentFolder:String = filePath.substring(0, filePath.lastIndexOf('/')+1);
 						var artistInput, charterInput, difficultiesInput:PsychUIInputText = null;
 
@@ -4699,9 +4773,18 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 								if(diffs != null && diffs.length > 0)
 								{
 									var diffsFound:Array<String> = [];
+									var speeds:Map<String,Float> = [];
+									var notesByDiff:Map<String,Array<VSliceNote>> = [];
 									var defaultDiff:String = Paths.formatToSongPath(Difficulty.getDefault());
 									for (diff in diffs)
 									{
+										if (diffsFound.contains(diff) || !~/^[A-Za-z0-9_-]+$/.match(diff)) continue;
+										if (diff == sourceDiff) {
+											speeds.set(diff,pack.chart.scrollSpeed.get(diff));
+											notesByDiff.set(diff,pack.chart.notes.get(diff));
+											diffsFound.push(diff);
+											continue;
+										}
 										var diffPostfix:String = (diff != defaultDiff) ? '-$diff' : '';
 										var chartToFind:String = parentFolder + songName + diffPostfix + '.json';
 										if(FileSystem.exists(chartToFind))
@@ -4709,13 +4792,14 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 											var diffChart:SwagSong = Song.parseJSON(File.getContent(chartToFind), songName + diffPostfix);
 											if(diffChart != null)
 											{
-												var subpack:VSlicePackage = VSlice.export(diffChart);
+												var subpack:VSlicePackage = VSlice.export(diffChart,diff);
 												var	diffSpeed:Null<Float> = subpack.chart.scrollSpeed.get(diff);
 												var diffNotes:Array<VSliceNote> = subpack.chart.notes.get(diff);
 												if(diffSpeed != null && diffNotes != null)
 												{
-													pack.chart.scrollSpeed.set(diff, diffSpeed);
-													pack.chart.notes.set(diff, diffNotes);
+													speeds.set(diff, diffSpeed);
+													notesByDiff.set(diff, diffNotes);
+													diffsFound.push(diff);
 												}
 												//trace(diff, diffSpeed, diffNotes.length);
 											}
@@ -4723,22 +4807,30 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 										else trace('File not found: $chartToFind');
 									}
 									
+									if (diffsFound.length==0) throw 'No requested difficulty is present';
+									pack.metadata.playData.difficulties = diffsFound;
+									pack.chart.scrollSpeed = speeds;
+									pack.chart.notes = notesByDiff;
 									var chartToFind:String = parentFolder + 'events.json';
 									if(FileSystem.exists(chartToFind))
 									{
 										var eventsChart:SwagSong = Song.parseJSON(File.getContent(chartToFind), 'events');
 										if(eventsChart != null)
 										{
-											var subpack:VSlicePackage = VSlice.export(eventsChart);
-											if(subpack.chart.events != null && subpack.chart.events.length > 0)
+											var external = serein.converter.ChartEventCodec.exportRows(eventsChart.events);
+											if (external.length > 0)
 											{
-												for (event in subpack.chart.events)
+												// Authored camera moves replace only the automatic section fallback.
+												if (Lambda.exists(external,v -> v.e=='FocusCamera') &&
+													!Lambda.exists(serein.converter.ChartEventCodec.exportRows(loadedChart.events),v -> v.e=='FocusCamera'))
+													pack.chart.events = pack.chart.events.filter(v -> v.e!='FocusCamera');
+												for (event in external)
 												{
 													if(event == null) continue;
 													pack.chart.events.push(event);
 												}
 											}
-											@:privateAccess pack.chart.events.sort(VSlice.sortByTime);
+											haxe.ds.ArraySort.sort(pack.chart.events,(a,b)->Reflect.compare(a.t,b.t));
 										}
 									}
 
@@ -4786,7 +4878,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 						charterInput.onChange = function(old:String, cur:String) pack.metadata.charter = cur;
 
 						var diffs:Array<String> = pack.metadata.playData.difficulties;
-						if(diffs == null || diffs.length < 0) pack.metadata.playData.difficulties = diffs = ['easy', 'normal', 'hard'];
+						if(diffs == null || diffs.length == 0) pack.metadata.playData.difficulties = diffs = ['easy', 'normal', 'hard'];
 						difficultiesInput = new PsychUIInputText(textX, textY + 42, 160, diffs.join(', '), 8);
 						difficultiesInput.cameras = state.cameras;
 						difficultiesInput.forceCase = LOWER_CASE;
@@ -4796,7 +4888,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 							var diffs:Array<String> = pack.metadata.playData.difficulties;
 							for (num => diff in diffs)
-								diffs[num] = Paths.formatToSongPath(diff);
+								diffs[num] = Paths.formatToSongPath(StringTools.trim(diff));
 
 							while(diffs.contains('')) //Clear invalids cuz people might be stupid
 								diffs.remove('');

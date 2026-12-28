@@ -145,7 +145,7 @@ class PhillyStreets extends BaseStage
 		if(_song.gameOverChar == null || _song.gameOverChar.trim().length < 1) GameOverSubstate.characterName = 'pico-dead';
 		setDefaultGF('nene');
 		
-		if (onPlayState && songName == 'darnell' && !seenCutscene &&
+		if (onPlayState && songName == 'darnell' && !seenCutscene && backend.NativeSong.baseTake() &&
 			(isStoryMode || backend.NativeSong.freeplayMovie(ClientPrefs.data.cursing ? 'darnellCutscene' : 'darnellCutsceneCensored')))
 			setStartCallback(startDarnellIntro);
 	}

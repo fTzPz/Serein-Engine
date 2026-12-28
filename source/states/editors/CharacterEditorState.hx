@@ -304,7 +304,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		}
 
 		var isPlayer = (reload ? character.isPlayer : !predictCharacterIsNotPlayer(_char));
-		character = new Character(0, 0, _char, isPlayer);
+		character = new Character(0, 0, _char, isPlayer, true);
 
 		if(keepAnimatedIcon != null)
 			character.animatedIcon = keepAnimatedIcon;
@@ -629,7 +629,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			if(intended == null || intended.length < 1) return;
 
 			var characterPath:String = 'characters/$intended.json';
-			var path:String = Paths.getPath(characterPath, TEXT, null, true);
+			var path:String = backend.NativeSong.editorJSON('characters',intended) ?? Paths.getPath(characterPath, TEXT, null, true);
 			#if MODS_ALLOWED
 			if (FileSystem.exists(path))
 			#else
@@ -1529,6 +1529,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 						characterList.push(charToCheck);
 				}
 
+		backend.NativeSong.addEditorIds('characters',characterList);
 		if(characterList.length < 1) characterList.push('');
 		charDropDown.list = characterList;
 		charDropDown.selectedLabel = _char;
@@ -1601,6 +1602,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			"animatedIcon": character.animatedIcon,
 			"_editor_isPlayer": character.isPlayer
 		};
+		if (character.authoredDanceEvery>0) Reflect.setField(json,'sereinDanceEvery',character.authoredDanceEvery);
 		backend.CharacterShadowData.write(json, character.shadowSettings);
 
 		var data:String = PsychJsonPrinter.print(json, ['offsets', 'position', 'healthbar_colors', 'camera_position', 'indices']);

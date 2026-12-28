@@ -108,7 +108,8 @@ class Character extends backend.codename.CodenameSkewedSprite
 	public var shadowSettings:CharacterShadowSettings = CharacterShadowData.defaults();
 	var shadowSprite:CharacterShadow;
 
-	public function new(x:Float, y:Float, ?character:String = 'bf', ?isPlayer:Bool = false)
+	var editorPack:Bool = false;
+	public function new(x:Float, y:Float, ?character:String = 'bf', ?isPlayer:Bool = false, editorPack:Bool = false)
 	{
 		super(x, y);
 
@@ -116,6 +117,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 
 		animOffsets = new Map<String, Array<Dynamic>>();
 		this.isPlayer = isPlayer;
+		this.editorPack = editorPack;
 		changeCharacter(character);
 		
 		switch(curCharacter)
@@ -149,7 +151,8 @@ class Character extends backend.codename.CodenameSkewedSprite
 		{
 		var characterPath:String = 'characters/$character.json';
 
-		var nativePath = backend.NativeSong.localJSON('characters',character);
+		var nativePath = editorPack ? backend.NativeSong.editorJSON('characters',character)
+			: backend.NativeSong.localJSON('characters',character);
 		var path:String = nativePath != null ? nativePath : Paths.getPath(characterPath, TEXT);
 		if (!AssetLoader.exists(path, TEXT))
 		{
@@ -166,7 +169,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 				throw 'Missing character file: $path';
 			var parsed:Dynamic = Json.parse(Paths.stripBOM(rawJson));
 			if (nativePath != null) {
-				try parsed = backend.NativeSong.character(parsed,character,isPlayer)
+				try parsed = backend.NativeSong.character(parsed,character,isPlayer,editorPack)
 				catch (error:Dynamic) trace('[V-Slice] Character conversion failed: ' + Std.string(error));
 			}
 			loadCharacterFile(parsed);
@@ -689,7 +692,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 		return FlxSort.byValues(FlxSort.ASCENDING, Obj1[0], Obj2[0]);
 	}
 
-	var authoredDanceEvery:Int = 0;
+	public var authoredDanceEvery(default,null):Int = 0;
 	public var danceEveryNumBeats:Int = 2;
 	private var settingCharacterUp:Bool = true;
 	public function recalculateDanceIdle() {

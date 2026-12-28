@@ -33,21 +33,48 @@ class HealthIcon extends FlxSprite
 			setPosition(sprTracker.x + sprTracker.width + 12, sprTracker.y - 30);
 	}
 
+	public var baseSize:Float = 1;
+	public var allowBop:Bool = true;
+	var cueX:Float = 0;
+	var cueY:Float = 0;
+	public function configureEvent(data:Dynamic):Void {
+		FlxTween.cancelTweensOf(scale);
+		FlxTween.cancelTweensOf(this,['angle']);
+		angle = 0;
+		changeIcon(data.id);
+		flipX = data.flipX;
+		antialiasing = ClientPrefs.data.antialiasing && !data.isPixel;
+		baseSize = data.scale;
+		allowBop = data.shouldBop;
+		cueX = data.offsetX;
+		cueY = data.offsetY;
+		scale.set(baseSize,baseSize);
+		updateHitbox();
+	}
+
 	private var iconOffsets:Array<Float> = [0, 0];
 	public function changeIcon(char:String, ?allowGPU:Bool = true, ?forceAnimated:Bool = false) {
 		if(this.char != char) {
+			if (baseSize != 1 || !allowBop || cueX != 0 || cueY != 0) {
+				allowBop = true;
+				baseSize = 1;
+				cueX = cueY = 0;
+				scale.set(1,1);
+			}
 			try {
 				var name:String = 'icons/' + char;
 				if(!Paths.fileExists('images/' + name + '.png', IMAGE)) name = 'icons/icon-' + char; //Older versions of psych engine's support
 				if(!Paths.fileExists('images/' + name + '.png', IMAGE)) name = 'icons/icon-face'; //Prevents crash from missing icon
 
+				var packIcon = backend.NativeSong.packImage('characters',char,'icon-' + char);
+				if (packIcon != null) name = packIcon;
 				var xmlPath:String = name + '.xml';
 				isAnimated = forceAnimated || Paths.fileExists('images/' + xmlPath, TEXT);
 				
 				if(isAnimated) {
 					var atlas:FlxAtlasFrames = null;
 					try {
-						atlas = Paths.getSparrowAtlas(name.substring(6));
+						atlas = Paths.getSparrowAtlas(name);
 					} catch(e:Dynamic) {
 						trace('Error loading animated icon atlas for $char: $e');
 						atlas = null;
@@ -118,7 +145,7 @@ class HealthIcon extends FlxSprite
 	}
 
 	private function loadStaticIcon(name:String, allowGPU:Bool = true):Void {
-		var graphic = Paths.image(name, allowGPU);
+		var graphic = Paths.image(name, null, allowGPU);
 		if(graphic == null) {
 			trace('ERROR: Could not load graphic for icon: $name');
 			return;
@@ -171,8 +198,8 @@ class HealthIcon extends FlxSprite
 		super.updateHitbox();
 		if(autoAdjustOffset)
 		{
-			offset.x = iconOffsets[0];
-			offset.y = iconOffsets[1];
+			offset.x = iconOffsets[0] - cueX;
+			offset.y = iconOffsets[1] - cueY;
 		}
 	}
 

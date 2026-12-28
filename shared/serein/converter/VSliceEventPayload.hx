@@ -50,15 +50,19 @@ class VSliceEventPayload {
         var z=number(v.zoom,1),d=number(v.duration,4),e=ease(v,'linear');
         var wx=number(v.widescreenScaleX,0),wy=number(v.widescreenScaleY,0);
         var mode=v.mode==null?'direct':v.mode;
-        if(z==null||z<=0||d==null||d<0||e==null||e=='CLASSIC'||wx!=0||wy!=0||(mode!='direct'&&mode!='stage'))return null;
-        return {zoom:z,duration:d,ease:e,mode:mode};
+        if(z==null||z<=0||d==null||d<0||e==null||e=='CLASSIC'||wx==null||wy==null||(mode!='direct'&&mode!='stage'))return null;
+        return {zoom:z,duration:d,ease:e,mode:mode,widescreenScaleX:wx,widescreenScaleY:wy};
     }
     public static function scroll(v:Dynamic):Dynamic {
         if(!object(v))return null;
         var s=number(v.scroll,1),d=number(v.duration,4),e=ease(v,'linear');
-        if(s==null||s<=0||d==null||d<0||e==null||e=='CLASSIC'||(v.strumline!=null&&v.strumline!='both')||
+        if(s==null||s<=0||d==null||d<0||e==null||e=='CLASSIC'||(v.strumline!=null&&!['both','player','opponent'].contains(v.strumline))||
+           (v.useStart!=null&&!Std.isOfType(v.useStart,Bool))||
            (v.absolute!=null&&!Std.isOfType(v.absolute,Bool)))return null;
-        return {scroll:s,duration:d,ease:e,absolute:v.absolute==true};
+        var start = number(v.startScroll,1);
+        if(v.useStart==true && (start==null || start<=0))return null;
+        return {scroll:s,duration:d,ease:e,absolute:v.absolute==true,strumline:v.strumline==null?'both':v.strumline,
+            useStart:v.useStart==true,startScroll:v.useStart==true?start:null};
     }
     public static function velocity(v:Dynamic):Dynamic {
         if (!object(v)) return null;
@@ -75,6 +79,30 @@ class VSliceEventPayload {
         return {velocity: target, duration: duration, ease: easing, strumline: line,
             useStart: v.useStart == true, startVelocity: v.useStart == true ? v.startVelocity : null};
     }
+    public static function once(v:Dynamic):Dynamic {
+        var game:Null<Float>, hud:Null<Float>;
+        if (object(v)) {
+            for (key in Reflect.fields(v)) if (key!='camGame' && key!='camHUD') return null;
+            game = focusNumber(v.camGame,0);
+            hud = focusNumber(v.camHUD,0);
+        } else {
+            game = focusNumber(v,1);
+            hud = game;
+        }
+        if (game==null || hud==null || game<0 || hud<0) return null;
+        return {camGame:game,camHUD:hud};
+    }
+
+    public static function custom(value:Dynamic):Dynamic {
+        if (customName(value)==null) return null;
+        var offset = focusNumber(value.offset,0), duration = focusNumber(value.duration,0);
+        if (offset==null || duration==null || duration<0) return null;
+        var timing:Dynamic = {ease:value.ease,easeDir:value.easeDir == null ? 'InOut' : value.easeDir};
+        var easing = ease(timing,'linear');
+        if (easing==null || easing=='CLASSIC') return null;
+        return {offset:offset,duration:duration,ease:easing};
+    }
+
     public static function bop(v:Dynamic):Dynamic {
         if(v==null)v={};
         if(!object(v))return null;
@@ -88,18 +116,18 @@ class VSliceEventPayload {
         var phase=(step+offset*4)%(rate*4);
         return Math.abs(phase)<0.000001;
     }
-    /** Match the ID-only and flip/pixel variants used by the original charts.
-     * Preserve non-default size, positioning and bop overrides for later porting. */
+    /** Keep icon transforms separate from the beat animation multiplier. */
     public static function healthIcon(v:Dynamic):Dynamic {
         if(v==null)v={};
         if(!object(v))return null;
         var char=number(v.char,0),scale=number(v.scale,1),x=number(v.offsetX,0),y=number(v.offsetY,0);
         var id=v.id==null?'face':v.id;
-        if((char!=0&&char!=1)||!Std.isOfType(id,String)||id==''||scale!=1||x!=0||y!=0||
-            (v.shouldBop!=null&&v.shouldBop!=true)||
+        if((char!=0&&char!=1)||!Std.isOfType(id,String)||id==''||scale==null||scale<=0||x==null||y==null||
+            (v.shouldBop!=null&&!Std.isOfType(v.shouldBop,Bool))||
             (v.flipX!=null&&!Std.isOfType(v.flipX,Bool))||(v.isPixel!=null&&!Std.isOfType(v.isPixel,Bool)))return null;
         if(!~/^[a-zA-Z0-9_-]+$/.match(id))return null;
-        return {char:Std.int(char),id:id,flipX:v.flipX==true,isPixel:v.isPixel==true};
+        return {char:Std.int(char),id:id,flipX:v.flipX==true,isPixel:v.isPixel==true,
+            scale:scale,offsetX:x,offsetY:y,shouldBop:v.shouldBop!=false};
     }
     public static function target(v:Dynamic):Null<String> {
         if(v==null)v='boyfriend';
@@ -109,6 +137,7 @@ class VSliceEventPayload {
     public static function dance(v:Dynamic):Dynamic {
         if(!object(v))return null;
         var who=target(v.target),rate=number(v.rate,1);
+        if (who==null && Std.isOfType(v.target,String) && StringTools.trim(v.target)!='') who=v.target;
         if(who==null||rate==null||rate<1||rate!=Math.floor(rate)||rate>2147483647)return null;
         return {target:who,rate:Std.int(rate)};
     }
@@ -139,7 +168,7 @@ class VSliceEventPayload {
     public static function parse(s:String,kind:String):Dynamic {
         try {
             var v:Dynamic=haxe.Json.parse(s);
-            return switch(kind){case 'focus':focus(v);case 'zoom':zoom(v);case 'scroll':scroll(v);case 'velocity':velocity(v);case 'bop':bop(v);case 'dance':dance(v);case 'healthIcon':healthIcon(v);default:null;};
+            return switch(kind){case 'focus':focus(v);case 'zoom':zoom(v);case 'scroll':scroll(v);case 'velocity':velocity(v);case 'once':once(v);case 'bop':bop(v);case 'dance':dance(v);case 'healthIcon':healthIcon(v);default:null;};
         } catch(e:Dynamic) return null;
     }
     public static function fraction(now:Float,start:Float,duration:Float):Float

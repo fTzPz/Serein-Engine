@@ -118,7 +118,7 @@ class ModConverterTests {
                 {t:200,e:'ZoomCamera',v:{zoom:1.2,mode:'direct',duration:0}},{t:300,e:'FocusCamera',v:{char:-1,x:12,y:34,duration:0}},
                 {t:400,e:'PlayAnimation',v:{anim:'idle',target:'unknown'}},{t:500,e:'ScrollSpeed',v:{scroll:2,duration:4,ease:'QUADIN'}}];
             chart.events=events;var ev=ChartConverter.convert(chart,meta),normal=ev.charts.get('normal'),hard=ev.charts.get('hard');
-            check(normal.events.length==4&&ev.unsupported.length==2,'Known events mapped, unsupported target/easing retained');
+            check(normal.events.length==5&&ev.unsupported.length==1,'Prop routed by name, unsupported easing retained');
             check(normal.events[0][1][0][0]=='V-Slice Play Animation'&&normal.events[0][1][0][2]=='BF,false','Animation target mapping');
             check(serein.converter.VSliceEventPayload.parse(normal.events[1][1][0][1],'scroll').absolute==true&&normal.events[1][1][0][1]==hard.events[1][1][0][1],'Absolute scroll is retained for each difficulty');
             check(normal.events[3][1][0][0]=='V-Slice Focus Camera'&&serein.converter.VSliceEventPayload.parse(normal.events[3][1][0][1],'focus').x==12,'Absolute camera payload preserved');

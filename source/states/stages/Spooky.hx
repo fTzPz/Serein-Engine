@@ -6,19 +6,21 @@ class Spooky extends BaseStage
 	var halloweenWhite:BGSprite;
 	override function create()
 	{
-		if(!ClientPrefs.data.lowQuality) {
-			halloweenBG = new BGSprite('halloween_bg', -200, -100, ['halloweem bg0', 'halloweem bg lightning strike']);
-		} else {
-			halloweenBG = new BGSprite('halloween_bg_low', -200, -100);
+		if (!onPlayState || !PlayState.instance.nativeLayout) {
+			if(!ClientPrefs.data.lowQuality) {
+				halloweenBG = new BGSprite('halloween_bg', -200, -100, 1, 1, ['halloweem bg0', 'halloweem bg lightning strike']);
+			} else {
+				halloweenBG = new BGSprite('halloween_bg_low', -200, -100);
+			}
+			add(halloweenBG);
 		}
-		add(halloweenBG);
 
 		//PRECACHE SOUNDS
 		Paths.sound('thunder_1');
 		Paths.sound('thunder_2');
 
 		//Monster cutscene
-		if (isStoryMode && !seenCutscene)
+		if (isStoryMode && !seenCutscene && !PlayState.chartingMode && PlayState.startOnTime<=0 && !game.skipCountdown)
 		{
 			switch(songName)
 			{
@@ -49,7 +51,7 @@ class Spooky extends BaseStage
 	function lightningStrikeShit():Void
 	{
 		FlxG.sound.play(Paths.soundRandom('thunder_', 1, 2));
-		if(!ClientPrefs.data.lowQuality) halloweenBG.animation.play('halloweem bg lightning strike');
+		if(halloweenBG != null && !ClientPrefs.data.lowQuality) halloweenBG.animation.play('halloweem bg lightning strike');
 
 		lightningStrikeBeat = curBeat;
 		lightningOffset = FlxG.random.int(8, 24);
@@ -92,6 +94,11 @@ class Spooky extends BaseStage
 		if(gf != null) gf.playAnim('scared', true);
 		boyfriend.playAnim('scared', true);
 
+		if (!ClientPrefs.data.flashing) {
+			camHUD.visible = true;
+			startCountdown();
+			return;
+		}
 		// white flash
 		var whiteScreen:FlxSprite = new FlxSprite().makeGraphic(Std.int(FlxG.width * 2), Std.int(FlxG.height * 2), FlxColor.WHITE);
 		whiteScreen.scrollFactor.set();

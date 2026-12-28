@@ -10,6 +10,7 @@ class StageWeek1 extends BaseStage
 	var dadbattleFog:DadBattleFog;
 	override function create()
 	{
+		if (onPlayState && PlayState.instance.nativeLayout) return;
 		var bg:BGSprite = new BGSprite('stageback', -600, -200, 0.9, 0.9);
 		add(bg);
 
