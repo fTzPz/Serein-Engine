@@ -412,7 +412,7 @@ class FreeplayState_Psych extends MusicBeatState
 				{
 					loadSelection();
 					var chart = PlayState.SONG;
-					var audio = NativeSong.active(chart) ? NativeSong.audio() : SongAudio.resolve(chart.song, {
+					var audio = NativeSong.active(chart) ? NativeSong.audio() : SongAudio.resolve(Song.resourceName(chart), {
 						mode:SongAudio.modeOf(chart), player:getVocalFromCharacter(chart.player1),
 						opponent:getVocalFromCharacter(chart.player2), girlfriend:getVocalFromCharacter(chart.gfVersion)
 					});

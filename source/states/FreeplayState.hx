@@ -1365,7 +1365,7 @@ class FreeplayState extends MusicBeatState
 				{
 					loadSelectedChart(curDifficulty);
 					stopInstPreview(false);
-					selectedAudio = NativeSong.active(PlayState.SONG) ? NativeSong.audio() : backend.SongAudio.resolve(PlayState.SONG.song, {
+					selectedAudio = NativeSong.active(PlayState.SONG) ? NativeSong.audio() : backend.SongAudio.resolve(Song.resourceName(PlayState.SONG), {
 						mode:backend.SongAudio.modeOf(PlayState.SONG),
 						player:getVocalFromCharacter(PlayState.SONG.player1),
 						opponent:getVocalFromCharacter(PlayState.SONG.player2),
@@ -1627,6 +1627,7 @@ class FreeplayState extends MusicBeatState
 			ease: FlxEase.expoIn,
 			onComplete: function(twn:FlxTween) {
 				inDifficultySelect = false;
+				if (difficultySelector.curSelected != curDifficulty && !songs[curSelected].isStepMania) playInstPreview();
 				difficultySelector.items.clear();
 				difficultySelector.cards.clear();
 			}
@@ -1639,7 +1640,11 @@ class FreeplayState extends MusicBeatState
 
 	function changeDifficultySelection(change:Int = 0)
 	{
+		var previous = Difficulty.getFilePath(difficultySelector.curSelected);
 		difficultySelector.changeSelection(change);
+		var next = Difficulty.getFilePath(difficultySelector.curSelected);
+		if (previous != next && (['-erect', '-nightmare'].contains(previous) || ['-erect', '-nightmare'].contains(next))
+			&& !songs[curSelected].isStepMania) playInstPreview();
 		FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
 		
 		#if !switch
@@ -3066,6 +3071,11 @@ class FreeplayState extends MusicBeatState
         var row = songs[requestedIndex];
         var mix = row.mix();
         var songName:String = Paths.formatToSongPath(row.songName);
+        if (mix == null && !row.isStepMania && (row.folder == null || row.folder == '')) {
+            var diff = inDifficultySelect ? difficultySelector.curSelected : curDifficulty;
+            if (diff >= 0 && diff < Difficulty.list.length)
+                songName = PSliceSongPaths.resolve(songName, Highscore.formatSong(songName, diff), Song.chartExists).folder;
+        }
 
         if(previewLoadTimer != null)
             previewLoadTimer.cancel();
@@ -3078,7 +3088,7 @@ class FreeplayState extends MusicBeatState
                 || player.playingMusic || stopMusicPlay) return;
 
             var filePath:String = null;
-            try filePath = mix != null ? mix.instrumental : backend.SongAudio.resolve(row.songName).instrumental
+            try filePath = mix != null ? mix.instrumental : backend.SongAudio.resolve(songName == Paths.formatToSongPath(row.songName) ? row.songName : songName).instrumental
             catch (error:Dynamic) { trace('[FreePlay] Audio resolution failed: ' + Std.string(error)); }
             if (filePath == null) return;
 

@@ -16,6 +16,8 @@ import flash.geom.Rectangle;
 
 import haxe.Json;
 import serein.chart.ChartEvents;
+import serein.chart.ChartDoctor;
+import serein.editor.RecoverableChartWriter;
 import serein.converter.LegacyChartEvent;
 import serein.converter.VSliceEventPayload;
 import haxe.Exception;
@@ -748,6 +750,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			case 'play': setSongPlaying(FlxG.sound.music == null || !FlxG.sound.music.playing);
 			case 'preview': openEditorPlayState();
 			case 'save': saveChart();
+			case 'check': inspectCurrentChart();
 			case 'undo': undo();
 			case 'redo': redo();
 			case 'generator': openGenerator();
@@ -757,11 +760,28 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			case 'help':
 				setSongPlaying(false);
 				openSubState(new EditorGuideSubstate('Chart Editor',
-					'1. Setup chooses the song, BPM, instrumental and vocal layout.\n\n2. Place notes by clicking or tapping the grid. Use Tool: Select to choose existing notes without deleting them.\n\n3. Use Listen, Preview or Enter to check the result. Undo and Redo preserve editing history.\n\n4. Generator creates a separate draft from your OGG stems. Back there returns to the current chart.\n\n5. Save the chart JSON before leaving. Advanced mode reveals every tab and the File menu.\n\nSpace: play/pause   Ctrl+S: save   F1: complete keyboard controls'));
+					'1. Setup chooses the song, BPM, instrumental and vocal layout.\n\n2. Place notes by clicking or tapping the grid. Use Tool: Select to choose existing notes without deleting them.\n\n3. Use Listen, Preview or Enter to check the result. Undo and Redo preserve editing history.\n\n4. Generator creates a separate draft from your OGG stems. Back there returns to the current chart.\n\n5. Use Check to inspect the current chart, then save the JSON before leaving. Advanced mode reveals every tab and the File menu.\n\nSpace: play/pause   Ctrl+S: save   F1: complete keyboard controls'));
 			case 'back': requestEditorExit();
 		}
 		updateSereinWorkspace();
 		return true;
+	}
+
+	/** Inspect an editor snapshot rather than switching states or saving a chart. */
+	function inspectCurrentChart():Void
+	{
+		if (!fileDialog.completed || (audioPicker != null && audioPicker.busy) || subState != null) return;
+		if (isMovingNotes || labDragging) { showOutput('Finish moving notes or events before checking.', true); return; }
+		PsychUIInputText.focusOn = null;
+		setSongPlaying(false);
+		try
+		{
+			var snapshot = chartSnapshot();
+			var report = Bytes.ofString(snapshot).length > ChartDoctor.MAX_INPUT_BYTES
+				? ChartDoctor.inspect(null) : ChartDoctor.inspect(snapshot);
+			openSubState(new ChartDoctorPreviewSubstate(report));
+		}
+		catch(error:Dynamic) showOutput('Unable to inspect chart: ' + Std.string(error), true);
 	}
 
 	function chartSnapshot():String
@@ -866,7 +886,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		audioPicker.openAudio(function(file) {
 			try
 			{
-				var path = SongAudio.importBytes(PlayState.SONG.song, role, file.bytes);
+				var path = SongAudio.importBytes(backend.Song.resourceName(PlayState.SONG), role, file.bytes);
 				if(role != 'inst')
 				{
 					PlayState.SONG.needsVoices = true;
@@ -1073,6 +1093,11 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		if (subState != null) { super.update(elapsed); return; }
 		if (timingDirty && !isMovingNotes && !labDragging && PsychUIInputText.focusOn == null) refreshChartTiming();
 		if (handleToolbar()) return;
+		if (PsychUIInputText.focusOn == null && FlxG.keys.justPressed.F2)
+		{
+			inspectCurrentChart();
+			return;
+		}
 		if (controls.BACK && PsychUIInputText.focusOn == null && !isMovingNotes && !selectionBox.visible)
 		{
 			requestEditorExit();
@@ -2120,7 +2145,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		}
 		try
 		{
-			audioSelection = SongAudio.resolve(PlayState.SONG.song, {
+			audioSelection = SongAudio.resolve(backend.Song.resourceName(PlayState.SONG), {
 				mode: SongAudio.modeOf(PlayState.SONG), player: characterData.vocalsP1,
 				opponent: characterData.vocalsP2, girlfriend: characterData.vocalsP3
 			});
@@ -5033,8 +5058,9 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 							showOutput('Updated "' + filePath + '" to psych_v1 and saved successfully.');
 						}, null, function() showOutput('Could not save the converted chart.', true));
 						#else
-						File.saveContent(fileDialog.path, converted);
-						showOutput('Updated "$filePath" from format "$fmt" to "psych_v1" successfully!');
+						var written = RecoverableChartWriter.save(fileDialog.path, converted);
+						if (written.recoveryPath != null) showOutput('Converted; previous copy retained at: ' + written.recoveryPath);
+						else showOutput('Updated "$filePath" from format "$fmt" to "psych_v1" successfully!');
 						#end
 					}
 					else showOutput('Chart is already up-to-date! Format: "$fmt"', true);
@@ -5166,7 +5192,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 					var txt1:FlxText = new FlxText(timeStepper.x, timeStepper.y - 15, 100, 'Time (in minutes):');
 					txt1.cameras = state.cameras;
-					var txt2:FlxText = new FlxText(maxFileStepper.x, maxFileStepper.y - 15, 100, 'File Limit:');
+					var txt2:FlxText = new FlxText(maxFileStepper.x, maxFileStepper.y - 15, 100, 'Per chart limit:');
 					txt2.cameras = state.cameras;
 
 					state.add(txt1);
@@ -5623,7 +5649,14 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		var chartData:String = PsychJsonPrinter.print(PlayState.SONG, ['sectionNotes', 'events']);
 		if(canQuickSave && Song.chartPath != null && Song.chartPath.indexOf('://') < 0 #if android && false #end)
 		{
-			try { File.saveContent(Song.chartPath, chartData); Song.clearChartCache(); cleanChartSnapshot = haxe.Json.stringify(PlayState.SONG); showOutput('Chart saved successfully to: ${Song.chartPath}'); }
+			try
+			{
+				var written = RecoverableChartWriter.save(Song.chartPath, chartData);
+				Song.clearChartCache();
+				cleanChartSnapshot = haxe.Json.stringify(PlayState.SONG);
+				showOutput(written.recoveryPath == null ? 'Chart saved successfully to: ${Song.chartPath}'
+					: 'Chart saved. Previous copy retained at: ' + written.recoveryPath);
+			}
 			catch(error:Dynamic) showOutput('Could not save chart: ' + Std.string(error), true);
 		}
 		else
@@ -5898,22 +5931,25 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	var overwriteSavedSomething:Bool = false;
 	function overwriteCheck(savePath:String, overwriteName:String, saveData:String, continueFunc:Void->Void = null, ?continueOnCancel:Bool = false)
 	{
-		if(FileSystem.exists(savePath))
+		var write = function()
 		{
-			openSubState(new Prompt('Overwrite: "$overwriteName"?', function()
+			try
 			{
+				var written = RecoverableChartWriter.save(savePath, saveData);
 				overwriteSavedSomething = true;
-				File.saveContent(savePath, saveData);
-				if(continueFunc != null) continueFunc();
-			},
-			continueOnCancel ? (function() if(continueFunc != null) continueFunc()) : null));
-		}
-		else
-		{
-			overwriteSavedSomething = true;
-			File.saveContent(savePath, saveData);
+				if (written.recoveryPath != null) showOutput('Previous copy retained at: ' + written.recoveryPath);
+			}
+			catch (error:Dynamic)
+			{
+				showOutput('Could not export ' + overwriteName + ': ' + Std.string(error), true);
+				return;
+			}
 			if(continueFunc != null) continueFunc();
-		}
+		};
+		if(FileSystem.exists(savePath))
+			openSubState(new Prompt('Overwrite: "$overwriteName"?', write,
+				continueOnCancel ? (function() if(continueFunc != null) continueFunc()) : null));
+		else write();
 	}
 
 	// Undo/Redo stuff

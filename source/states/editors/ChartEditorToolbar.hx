@@ -25,11 +25,11 @@ class ChartEditorToolbar extends FlxSpriteGroup
 		scrollFactor.set();
 		add(new FlxSprite().makeGraphic(FlxG.width, HEIGHT, OptionsMenuTheme.panelHeaderColor()));
 		add(new FlxSprite(0, HEIGHT - 2).makeGraphic(FlxG.width, 2, OptionsMenuTheme.current().accent));
-		add(EditorTheme.label(12, 13, 225, 'SEREIN / CHART EDITOR', 16));
-		var ids = ['play', 'preview', 'save', 'undo', 'redo', 'generator', 'tool', 'mode', 'help', 'camera', 'back'];
-		var labels = ['Play', 'Preview', 'Save', 'Undo', 'Redo', 'Generator', 'Tool: Place', 'Mode: Simple', 'Help', 'Camera Editor', 'Back'];
-		var widths = [80, 88, 68, 60, 60, 100, 100, 120, 60, 132, 64];
-		var x:Float = 244;
+		add(EditorTheme.label(12, 13, 150, 'SEREIN / CHART', 14));
+		var ids = ['play', 'preview', 'save', 'check', 'undo', 'redo', 'generator', 'tool', 'mode', 'help', 'camera', 'back'];
+		var labels = ['Play', 'Preview', 'Save', 'Check', 'Undo', 'Redo', 'Generator', 'Tool: Place', 'Mode: Simple', 'Help', 'Camera Editor', 'Back'];
+		var widths = [68, 78, 60, 62, 52, 52, 88, 92, 110, 56, 114, 60];
+		var x:Float = 172;
 		for (i in 0...ids.length)
 		{
 			var bg = new FlxSprite(x, 4).makeGraphic(widths[i], 34, FlxColor.WHITE);

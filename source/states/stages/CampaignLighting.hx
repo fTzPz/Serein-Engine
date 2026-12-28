@@ -10,6 +10,7 @@ class CampaignLighting extends BaseStage {
     var masked:TankMaskLight;
     var maskedActor:Character;
     var tankStage:Bool;
+    final litActors:Array<Character> = [];
 
     public function new(stageId:String) {
         tankStage = stageId == 'tankmanBattlefieldErect';
@@ -24,18 +25,27 @@ class CampaignLighting extends BaseStage {
 
     override function createPost():Void {
         if (!ClientPrefs.data.shaders) return;
-        if (effect == null) effect = new CampaignLightShader(lamp);
+        if (effect == null) {
+            effect = new CampaignLightShader(lamp);
+            effect.onError = _ -> detachLights();
+        }
         apply(boyfriend);
         apply(dad);
         apply(gf);
     }
 
     override function eventCalled(eventName:String, value1:String, value2:String, numeric1:Null<Float>, numeric2:Null<Float>, time:Float):Void {
-        if (eventName == 'Change Character') {
+        var action = StringTools.trim(eventName).toLowerCase();
+        if (action == 'change character') {
             if (maskedActor != dad) releaseMask();
             createPost();
         }
-        if (eventName != 'EnableMask' || !tankStage || !ClientPrefs.data.shaders || dad == null
+        if (action == 'disablemask' || (action == 'enablemask' &&
+            ['off', 'false', '0'].contains(StringTools.trim(value1 ?? '').toLowerCase()))) {
+            releaseMask();
+            return;
+        }
+        if (action != 'enablemask' || !tankStage || !ClientPrefs.data.shaders || dad == null
             || dad.curCharacter != 'tankman-bloody' || masked != null || (dad.shader != effect && dad.shader != null)) return;
         var path = backend.NativeSong.packImage('stages','tankmanBattlefieldErect','masks/mask-tankman-bloody');
         var graphic = path != null ? Paths.image(path,null,false) :
@@ -46,7 +56,7 @@ class CampaignLighting extends BaseStage {
         if (shader.failed) return;
         maskedActor = dad;
         masked = shader;
-        shader.onError = _ -> releaseMask();
+        shader.onError = function(_) { if (masked == shader) releaseMask(); };
         dad.shader = shader;
     }
 
@@ -57,17 +67,22 @@ class CampaignLighting extends BaseStage {
         masked = null;
     }
 
+    function detachLights():Void {
+        for (actor in litActors)
+            if (actor.shader == effect) actor.shader = null;
+        litActors.resize(0);
+    }
+
     override public function destroy():Void {
         releaseMask();
-        if (effect != null) {
-            for (actor in [boyfriend, dad, gf])
-                if (actor != null && actor.shader == effect) actor.shader = null;
-        }
+        detachLights();
         super.destroy();
     }
 
     function apply(actor:Character):Void {
-        if (actor != null && actor.shader == null && !effect.failed) actor.shader = effect;
+        if (actor == null || actor.shader != null || effect.failed) return;
+        if (!litActors.contains(actor)) litActors.push(actor);
+        actor.shader = effect;
     }
 }
 
@@ -88,13 +103,6 @@ private class CampaignLightShader extends ErrorHandledShader {
     public function new(lamp:Array<Float>) {
         super('Serein Campaign Light');
         lampColor.value = lamp;
-        onError = function(_) {
-            var play = states.PlayState.instance;
-            if (play == null) return;
-            for (actor in [play.boyfriend, play.dad, play.gf]) {
-                if (actor != null && actor.shader == this) actor.shader = null;
-            }
-        };
     }
 }
 

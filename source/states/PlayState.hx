@@ -856,8 +856,9 @@ class PlayState extends MusicBeatState
 
 		GameOverSubstate.resetVariables();
 		songName = Paths.formatToSongPath(SONG.song);
-		if(SONG.stage == null || SONG.stage.length < 1)
-			SONG.stage = StageData.vanillaSongStage(Paths.formatToSongPath(Song.loadedSongName));
+		if(SONG.stage == null || SONG.stage.trim().length < 1)
+			SONG.stage = StageData.vanillaSongStage(Paths.formatToSongPath(Song.resourceName(SONG) != SONG.song
+				? Song.resourceName(SONG) : (Song.loadedSongName ?? SONG.song)));
 
 		// Detectar si es una canción de StepMania y usar stage NotITG
 		if (isStepManiaLevel()) {
@@ -2077,6 +2078,30 @@ class PlayState extends MusicBeatState
 		return null;
 	}
 
+	#if VIDEOS_ALLOWED
+	function playSongVideos(queue:Array<serein.editor.SereinCutsceneIntro.SereinIntroVideo>):Bool
+	{
+		var playable = queue.filter(function(item) {
+			if (item.storyOnly && !isStoryMode) return false;
+			var path = backend.NativeSong.localVideo(item.clip) ?? Paths.video(item.clip);
+			if (AssetLoader.exists(path, BINARY)) return true;
+			FlxG.log.warn('Missing cutscene clip: ' + item.clip);
+			return false;
+		});
+		if (playable.length == 0) return false;
+		function advance():Void
+		{
+			if (PlayState.instance != this || transitioning || isDead) return;
+			var item = playable.shift();
+			// The last clip owns the normal camera/countdown or end-song handoff.
+			startVideoWithContinuation(item.clip, false, item.skippable, false, true,
+				playable.length == 0 ? null : advance);
+		}
+		advance();
+		return videoCutscene != null || videoFailurePending;
+	}
+	#end
+
 	function trySereinVideoIntro():Bool
 	{
 		#if VIDEOS_ALLOWED
@@ -2087,11 +2112,9 @@ class PlayState extends MusicBeatState
 		{
 			try
 			{
-				var intro = SereinCutsceneIntro.read(Paths.stripBOM(cutscene));
-				if (intro.storyOnly && !isStoryMode) return false;
-				var file = backend.NativeSong.localVideo(intro.clip) ?? Paths.video(intro.clip);
-				if (#if sys sys.FileSystem.exists(file) || #end AssetLoader.exists(file, BINARY))
-					return startVideo(intro.clip, false, intro.skippable) != null || videoFailurePending;
+				var intro = SereinCutsceneIntro.readQueue(Paths.stripBOM(cutscene));
+				if (!isStoryMode && !Lambda.exists(intro, item -> !item.storyOnly)) return false;
+				if (playSongVideos(intro)) return true;
 			}
 			catch (error:Dynamic) FlxG.log.warn('Invalid song intro for $songName: $error');
 		}
@@ -2120,7 +2143,7 @@ class PlayState extends MusicBeatState
 		var ending:serein.editor.SereinCutsceneIntro.SereinIntroVideo = null;
 		var configuration = AssetLoader.loadText(Paths.json(songName + '/ending-video'));
 		if (configuration != null) {
-			try ending = SereinCutsceneIntro.read(Paths.stripBOM(configuration))
+			try return playSongVideos(SereinCutsceneIntro.readQueue(Paths.stripBOM(configuration)))
 			catch (error:Dynamic) FlxG.log.warn('Invalid song ending for $songName: $error');
 		} else {
 			var clip = switch (songName) {
@@ -2870,7 +2893,7 @@ class PlayState extends MusicBeatState
 
 		curSong = songData.song;
 
-		songAudio = backend.NativeSong.active(songData) ? backend.NativeSong.audio() : backend.SongAudio.resolve(songData.song, {
+		songAudio = backend.NativeSong.active(songData) ? backend.NativeSong.audio() : backend.SongAudio.resolve(Song.resourceName(songData), {
 			mode:backend.SongAudio.modeOf(songData),
 			player:boyfriend == null ? null : boyfriend.vocalsFile,
 			opponent:dad == null ? null : dad.vocalsFile,
@@ -2922,7 +2945,7 @@ class PlayState extends MusicBeatState
 		var eventsChart:SwagSong = null;
 		try
 		{
-			if (!backend.NativeSong.active(SONG)) eventsChart = Song.getChart('events', songName);
+			if (!backend.NativeSong.active(SONG)) eventsChart = Song.getChart('events', Paths.formatToSongPath(Song.resourceName(SONG)));
 			if (eventsChart != null)
 			{
 				Conductor.mapBPMChanges(SONG, eventsChart.events);
@@ -4194,8 +4217,8 @@ class PlayState extends MusicBeatState
 		if(backend.codename.CodenameCompat.active && eventName=='Codename Event') {backend.codename.CodenameCompat.handleEvent(this,value1);return;}
 		var flValue1:Null<Float> = Std.parseFloat(value1);
 		var flValue2:Null<Float> = Std.parseFloat(value2);
-		if(Math.isNaN(flValue1)) flValue1 = null;
-		if(Math.isNaN(flValue2)) flValue2 = null;
+		if(!Math.isFinite(flValue1)) flValue1 = null;
+		if(!Math.isFinite(flValue2)) flValue2 = null;
 
 		switch(eventName) {
 			case 'Render Distance':
@@ -4954,6 +4977,7 @@ class PlayState extends MusicBeatState
 
 	public function moveCameraToGirlfriend()
 	{
+		if (gf == null) return;
 		camFollow.setPosition(gf.getMidpoint().x, gf.getMidpoint().y);
 		camFollow.x += gf.cameraPosition[0] + girlfriendCameraOffset[0];
 		camFollow.y += gf.cameraPosition[1] + girlfriendCameraOffset[1];
@@ -5286,18 +5310,20 @@ class PlayState extends MusicBeatState
 					FlxTransitionableState.skipNextTransOut = true;
 					prevCamFollow = camFollow;
 
-					if (backend.NativeSong.active(SONG)) {
-						try backend.NativeStory.load(WeekData.getCurrentWeek(),storyPlaylist[0],storyDifficulty)
-						catch (error:Dynamic) {
-							prevCamFollow = null;
-							FlxTransitionableState.skipNextTransIn = FlxTransitionableState.skipNextTransOut = false;
-							transitioning = true;
-							MusicBeatState.switchState(new states.ErrorState('COULD NOT OPEN NEXT TRACK\n' + Std.string(error),
-								() -> MusicBeatState.switchState(new StoryMenuState()),
-								() -> MusicBeatState.switchState(new StoryMenuState())));
-							return true;
-						}
-					} else Song.loadFromJson(PlayState.storyPlaylist[0] + difficulty, PlayState.storyPlaylist[0]);
+					try {
+						if (backend.NativeSong.active(SONG))
+							backend.NativeStory.load(WeekData.getCurrentWeek(),storyPlaylist[0],storyDifficulty);
+						else if (Song.loadFromJson(storyPlaylist[0] + difficulty, storyPlaylist[0]) == null)
+							throw 'Missing or unreadable chart for ' + storyPlaylist[0] + ' (' + Difficulty.getString(storyDifficulty, false) + ').';
+					} catch (error:Dynamic) {
+						prevCamFollow = null;
+						FlxTransitionableState.skipNextTransIn = FlxTransitionableState.skipNextTransOut = false;
+						transitioning = true;
+						MusicBeatState.switchState(new states.ErrorState('COULD NOT OPEN NEXT TRACK\n' + Std.string(error),
+							() -> MusicBeatState.switchState(new StoryMenuState()),
+							() -> MusicBeatState.switchState(new StoryMenuState())));
+						return true;
+					}
 					FlxG.sound.music.stop();
 
 					canResync = false;

@@ -78,7 +78,7 @@ class StageData {
 	}
 
 	public static function getStageFile(stage:String):StageFile {
-		var data:StageFile = readStageFile(stage);
+		var data:StageFile = normalize(readStageFile(stage));
 		if(backend.codename.CodenameCompat.active && backend.codename.CodenameData.nativeChart(backend.codename.CodenameCompat.chart))
 		{
 			var lines = backend.codename.CodenameData.list(backend.codename.CodenameCompat.chart.strumLines);
@@ -87,6 +87,28 @@ class StageData {
 			data.hide_girlfriend = !hasGF;
 		}
 		return data;
+	}
+
+	// Apply the same defaults to JSON, native packs and Codename adapters.
+	static function normalize(parsed:StageFile):StageFile {
+		// Preserve authored coordinates component by component. Incomplete
+		// stage JSON must not send null/NaN positions into the camera.
+		var defaults = dummy();
+		parsed.boyfriend = CoordinatePair.read(parsed.boyfriend, defaults.boyfriend[0], defaults.boyfriend[1]);
+		parsed.opponent = CoordinatePair.read(parsed.opponent, defaults.opponent[0], defaults.opponent[1]);
+		parsed.girlfriend = CoordinatePair.read(parsed.girlfriend, defaults.girlfriend[0], defaults.girlfriend[1]);
+		// Read nullable JSON scalars before converting to native Float:
+		// C++ does not allow a statically non-null Float == null check.
+		var rawZoom:Dynamic = Reflect.field(parsed, 'defaultZoom');
+		parsed.defaultZoom = (Std.isOfType(rawZoom, Int) || Std.isOfType(rawZoom, Float))
+			&& Math.isFinite(rawZoom) && rawZoom > 0 ? rawZoom : defaults.defaultZoom;
+		var rawSpeed:Dynamic = Reflect.field(parsed, 'camera_speed');
+		parsed.camera_speed = (Std.isOfType(rawSpeed, Int) || Std.isOfType(rawSpeed, Float))
+			&& Math.isFinite(rawSpeed) && rawSpeed >= 0 ? rawSpeed : defaults.camera_speed;
+		parsed.camera_boyfriend = CoordinatePair.read(parsed.camera_boyfriend);
+		parsed.camera_opponent = CoordinatePair.read(parsed.camera_opponent);
+		parsed.camera_girlfriend = CoordinatePair.read(parsed.camera_girlfriend);
+		return parsed;
 	}
 
 	static function readStageFile(stage:String):StageFile {
@@ -106,23 +128,6 @@ class StageData {
 				var parsed:StageFile = cast tjson.TJSON.parse(rawJson);
 				if(parsed != null)
 				{
-					// Preserve authored coordinates component by component. Incomplete
-					// stage JSON must not send null/NaN positions into the camera.
-					var defaults = dummy();
-					parsed.boyfriend = CoordinatePair.read(parsed.boyfriend, defaults.boyfriend[0], defaults.boyfriend[1]);
-					parsed.opponent = CoordinatePair.read(parsed.opponent, defaults.opponent[0], defaults.opponent[1]);
-					parsed.girlfriend = CoordinatePair.read(parsed.girlfriend, defaults.girlfriend[0], defaults.girlfriend[1]);
-					// Read nullable JSON scalars before converting to native Float:
-					// C++ does not allow a statically non-null Float == null check.
-					var rawZoom:Dynamic = Reflect.field(parsed, 'defaultZoom');
-					parsed.defaultZoom = (Std.isOfType(rawZoom, Int) || Std.isOfType(rawZoom, Float))
-						&& Math.isFinite(rawZoom) && rawZoom > 0 ? rawZoom : defaults.defaultZoom;
-					var rawSpeed:Dynamic = Reflect.field(parsed, 'camera_speed');
-					parsed.camera_speed = (Std.isOfType(rawSpeed, Int) || Std.isOfType(rawSpeed, Float))
-						&& Math.isFinite(rawSpeed) && rawSpeed >= 0 ? rawSpeed : defaults.camera_speed;
-					parsed.camera_boyfriend = CoordinatePair.read(parsed.camera_boyfriend);
-					parsed.camera_opponent = CoordinatePair.read(parsed.camera_opponent);
-					parsed.camera_girlfriend = CoordinatePair.read(parsed.camera_girlfriend);
 					return parsed;
 				}
 			}
@@ -138,6 +143,10 @@ class StageData {
 	{
 		var song:String = Std.string(songName).toLowerCase();
 		if (StringTools.endsWith(song, '-nightmare')) song = song.substr(0, song.length - '-nightmare'.length);
+		if (song == 'stress-(pico-mix)') return 'tankmanBattlefieldErect';
+		if (song == 'senpai-(pico-mix)' || song == 'roses-(pico-mix)') return 'schoolPico';
+		for (suffix in ['-(pico-mix)', '-(bf-mix)'])
+			if (StringTools.endsWith(song, suffix)) song = song.substr(0, song.length - suffix.length);
 		var erect:Bool = StringTools.endsWith(song, '-erect');
 		if (erect) song = song.substr(0, song.length - '-erect'.length);
 		if (erect) switch (song)
@@ -175,7 +184,7 @@ class StageData {
 				return 'phillyStreets';
 			case 'blazin':
 				return 'phillyBlazin';
-			case 'stress-pico','stress-pico-mix','stress-(pico-mix)':
+			case 'stress-pico','stress-pico-mix':
 				return 'tankmanBattlefieldErect';
 			case 'spaghetti':
 				return 'sserafim';

@@ -30,3 +30,17 @@ Not a verified release. Psych API remains 1.0.6.
 - Test Psych 0.6.3/0.7.3/1.0.4, Codename and V-Slice fixtures.
 - Verify editors save/reload and gameplay parity; finish Blue V2 and independent FPS Plus compatibility.
 - Run regression scripts and manual Windows/Android builds. No successful build claimed.
+
+## Campaign and editor changes awaiting runtime verification
+
+- Story Mode checks the next chart before switching states. Freeplay previews, gameplay, external events and editor audio follow bundled Erect remix folders.
+- Stage coordinate validation also covers imported stages. The character camera helper follows the player X sign convention used by gameplay. Campaign lights clean up cached characters. DisableMask and EnableMask with off, false or 0 remove the tank mask.
+- PhillyStreets accepts a Nene Reaction event. An empty first value uses surprised if installed, otherwise hairBlowNormal when available. The stage skips busy characters and knife sequences. No teaser timing or replacement animation is included. The chart author must supply the cue.
+- Cutscene queues work in intro-video.json and ending-video.json. A v1 file still selects a single video. A v2 file uses a clips array of 1–64 entries. Each entry has a relative clip ID and boolean skippable and storyOnly fields. Missing videos are skipped. The last playable video hands control back to the song. Example for a manually authored configuration (the editor still writes v1)
+
+```json
+{"version":2,"clips":[{"clip":"opening","skippable":true,"storyOnly":true},{"clip":"transition","skippable":true,"storyOnly":false}]}
+```
+
+- Chart Doctor opens in place via Check or F2. Local chart replacements use verified temporary files with rollback. Backup rotation groups files by local document and song. Unsaved and URI backups require manual cleanup.
+- Run python3 tools/audit_campaigns.py and python3 tools/audit_stage_offsets.py from a checkout. These inspect paths and metadata only. Verify remix playback and event sync, character swaps, low health, video skip/failure and chart recovery on devices before release.

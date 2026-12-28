@@ -171,8 +171,9 @@ class StoryMenuState extends MusicBeatState
 			return;
 		}
 
-		WeekData.setDirectoryFromWeek(loadedWeeks[0]);
-		var charArray:Array<String> = loadedWeeks[0].weekCharacters;
+		if (curWeek < 0 || curWeek >= loadedWeeks.length) curWeek = 0;
+		WeekData.setDirectoryFromWeek(loadedWeeks[curWeek]);
+		var charArray:Array<String> = loadedWeeks[curWeek].weekCharacters;
 		for (char in 0...3)
 		{
 			var weekCharacterThing:MenuCharacter = new MenuCharacter(safeX((safeWidth() * 0.25) * (1 + char) - 150), charArray[char]);
@@ -454,8 +455,11 @@ class StoryMenuState extends MusicBeatState
 	
 				if(backend.NativeStory.caption(loadedWeeks[curWeek]) != null)
 					backend.NativeStory.load(loadedWeeks[curWeek],songArray[0],curDifficulty);
-				else if(Song.loadFromJson(PlayState.storyPlaylist[0].toLowerCase() + diffic, PlayState.storyPlaylist[0].toLowerCase()) == null)
-					throw 'No chart is available for ' + PlayState.storyPlaylist[0] + ' (' + Difficulty.getString(curDifficulty, false) + ').';
+				else {
+					backend.NativeSong.clear();
+					if (Song.loadFromJson(songArray[0].toLowerCase() + diffic, songArray[0].toLowerCase()) == null)
+						throw 'No chart is available for ' + PlayState.storyPlaylist[0] + ' (' + Difficulty.getString(curDifficulty, false) + ').';
+				}
 				PlayState.customAudioPath = null;
 				PlayState.campaignScore = 0;
 				PlayState.campaignMisses = 0;			

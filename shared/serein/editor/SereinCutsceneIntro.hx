@@ -34,6 +34,22 @@ class SereinCutsceneIntro
 		return make(value.clip, value.skippable, value.storyOnly);
 	}
 
+	/** v1 remains a single clip. Validate the entire v2 list before starting playback. */
+	public static function readQueue(raw:String):Array<SereinIntroVideo>
+	{
+		var value:Dynamic = Json.parse(raw);
+		if (Type.typeof(value) != TObject || value.version != 2) return [read(raw)];
+		if (!Std.isOfType(value.clips, Array)) throw 'Expected a cutscene queue.';
+		var entries:Array<Dynamic> = cast value.clips;
+		if (entries.length < 1 || entries.length > 64) throw 'Expected 1 to 64 cutscene clips.';
+		return [for (entry in entries) {
+			if (Type.typeof(entry) != TObject || !Std.isOfType(entry.clip, String)
+				|| !Std.isOfType(entry.skippable, Bool) || !Std.isOfType(entry.storyOnly, Bool))
+				throw 'Invalid cutscene queue entry.';
+			make(entry.clip, entry.skippable, entry.storyOnly);
+		}];
+	}
+
 	public static function write(value:SereinIntroVideo):String return Json.stringify(value, null, '\t') + '\n';
 
 	public static function fileName(clip:String):String

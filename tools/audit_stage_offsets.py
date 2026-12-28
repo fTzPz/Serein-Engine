@@ -24,7 +24,7 @@ def load(path):
         issues.append(f"{path}: {exc}")
         return {}
 
-for name in NAMES:
+for name in sorted(set(NAMES) | {path.stem for path in STAGES.glob("*.json")}):
     path = STAGES / (name + ".json")
     stage = load(path)
     for key in ("boyfriend", "girlfriend", "opponent"):

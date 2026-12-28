@@ -1,6 +1,7 @@
 package backend;
 
 import haxe.io.Path;
+import serein.editor.ChartBackupPolicy;
 import sys.FileSystem;
 import sys.io.File;
 using StringTools;
@@ -68,19 +69,22 @@ class ChartBackups
 
 		// Retention runs only after a successful rename. Keep the just-written
 		// file even if the device clock moved backwards or timestamps are tied.
-		if (limit > 0) try
+		// Count only valid backups of this exact saved document; never rotate
+		// another chart, a different difficulty path or an unsaved draft.
+		if (limit > 0 && ChartBackupPolicy.canRotate(original, song.song)) try
 		{
 			var kept = 1;
 			for (other in list())
 			{
 				if (other == name || !~/_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\.\.?bkp$/i.match(other)) continue;
-				if (kept < limit) { kept++; continue; }
 				var oldPath = ROOT + '/' + other;
 				try
 				{
 					var old:Dynamic = haxe.Json.parse(File.getContent(oldPath));
-					if (old != null && Reflect.hasField(old, '__original_path') && Std.isOfType(old.notes, Array))
-						FileSystem.deleteFile(oldPath);
+					if (!ChartBackupPolicy.sameDocument(original, song.song, old)) continue;
+					if (Song.editorError(cast old) != null) continue;
+					if (kept < limit) { kept++; continue; }
+					FileSystem.deleteFile(oldPath);
 				}
 				catch (_:Dynamic) {}
 			}

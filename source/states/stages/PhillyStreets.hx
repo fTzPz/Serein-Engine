@@ -376,12 +376,13 @@ class PhillyStreets extends BaseStage
 	override function startSong()
 	{
 		abot.snd = FlxG.sound.music;
-		gf.animation.finishCallback = onNeneAnimationFinished;
+		neneActor = gf;
+		if (gf != null) gf.animation.finishCallback = onNeneAnimationFinished;
 	}
 	
 	function onNeneAnimationFinished(name:String)
 	{
-		if(!game.startedCountdown) return;
+		if(!game.startedCountdown || gf == null || gf != neneActor) return;
 
 		switch(currentNeneState)
 		{
@@ -493,6 +494,7 @@ class PhillyStreets extends BaseStage
 		FlxG.camera.setFilters([new ShaderFilter(rainShader)]);
 	}
 	
+	var neneActor:objects.Character;
 	var currentNeneState:NeneState = STATE_DEFAULT;
 	var animationFinished:Bool = false;
 	override function update(elapsed:Float)
@@ -508,7 +510,8 @@ class PhillyStreets extends BaseStage
 			rainShader.update(elapsed);
 		}
 		
-		if(gf == null || !game.startedCountdown) return;
+		if (gf == null || !game.startedCountdown || !gf.hasAnimation('raiseKnife')
+			|| !gf.hasAnimation('idleKnife') || !gf.hasAnimation('lowerKnife')) return;
 
 		animationFinished = gf.isAnimationFinished();
 		transitionState();
@@ -582,6 +585,7 @@ class PhillyStreets extends BaseStage
 		//if(curBeat % 2 == 0) abot.beatHit();
 		switch(currentNeneState) {
 			case STATE_READY:
+				if (gf == null || !gf.hasAnimation('idleKnife')) return;
 				if (blinkCountdown == 0)
 				{
 					gf.playAnim('idleKnife', false);
@@ -763,16 +767,38 @@ class PhillyStreets extends BaseStage
 		FlxTween.quadPath(sprite, path, duration, true, {onComplete: function(_) car2Interruptable = true});
 	}
 
+	// The chart owns timing. Prefer the supplied reaction clip when installed.
+	override function eventCalled(eventName:String, value1:String, value2:String, numeric1:Null<Float>, numeric2:Null<Float>, time:Float):Void
+	{
+		if (eventName == 'Change Character') {
+			if (gf != neneActor) {
+				if (neneActor != null && currentNeneState != STATE_DEFAULT) neneActor.skipDance = false;
+				neneActor = gf;
+				currentNeneState = STATE_DEFAULT;
+				animationFinished = false;
+			}
+			return;
+		}
+		if (eventName != 'Nene Reaction' || gf == null || !StringTools.startsWith(gf.curCharacter, 'nene')
+			|| currentNeneState != STATE_DEFAULT || gf.specialAnim || gf.skipDance) return;
+		var clip = StringTools.trim(value1 ?? '');
+		if (!['', 'surprised', 'combo50', 'combo100', 'combo200', 'hairBlowNormal'].contains(clip)) return;
+		if (clip == '') clip = gf.hasAnimation('surprised') ? 'surprised' : 'hairBlowNormal';
+		if (!gf.hasAnimation(clip)) return;
+		gf.playAnim(clip, true);
+		gf.specialAnim = true;
+	}
+
 	override function goodNoteHit(note:Note)
 	{
 		// 10% chance of playing combo50/combo100 animations for Nene
-		if(FlxG.random.bool(10))
+		if (gf != null && !gf.specialAnim && currentNeneState == STATE_DEFAULT && FlxG.random.bool(10))
 		{
 			switch(game.combo)
 			{
-				case 50, 100:
+				case 50, 100, 200:
 					var animToPlay:String = 'combo${game.combo}';
-					if(gf.animation.exists(animToPlay))
+					if(gf.hasAnimation(animToPlay))
 					{
 						gf.playAnim(animToPlay);
 						gf.specialAnim = true;

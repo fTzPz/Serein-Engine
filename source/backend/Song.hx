@@ -212,6 +212,17 @@ class Song
 		return loadFromJson(key + Difficulty.getFilePath(difficulty), key);
 	}
 
+	/** Keep the record key intact while routing bundled remix resources to their chart folder. */
+	public static function resourceName(chart:SwagSong):String
+	{
+		if (chart != PlayState.SONG || chartPath == null || loadedSongName == null) return chart.song;
+		var path = StringTools.replace(chartPath, '\\', '/');
+		var base = Paths.formatToSongPath(loadedSongName);
+		if (StringTools.startsWith(path, 'assets/') && Paths.formatToSongPath(chart.song) == base &&
+			path.indexOf('/data/' + base + '-erect/') >= 0) return base + '-erect';
+		return chart.song;
+	}
+
 	public static function loadFromJson(jsonInput:String, ?folder:String):SwagSong
 	{
 		if(CodenameCompat.active) return CodenameCompat.reloadChart();

@@ -64,12 +64,13 @@ class Character extends backend.codename.CodenameSkewedSprite
 	public function getCameraPosition():FlxPoint
 	{
 		var p = backend.codename.CodenameCompat.active && extras.centercam == 'false' ? getPosition() : getGraphicMidpoint();
-		p.x += (backend.codename.CodenameCompat.active ? cameraOffset.x : cameraPosition[0]) + (isPlayer ? -100 : 150);
+		p.x += (backend.codename.CodenameCompat.active ? cameraOffset.x : (isPlayer ? -cameraPosition[0] : cameraPosition[0])) + (isPlayer ? -100 : 150);
 		p.y += (backend.codename.CodenameCompat.active ? cameraOffset.y : cameraPosition[1]) - 100; return p;
 	}
 	public function getAnimOffset(anim:String):FlxPoint
 	{
-		var value = animOffsets.get(anim); return value == null ? FlxPoint.get() : FlxPoint.get(value[0],value[1]);
+		var value = backend.CoordinatePair.read(animOffsets.get(anim));
+		return FlxPoint.get(value[0], value[1]);
 	}
 
 	public var isPlayer:Bool = false;
@@ -656,7 +657,11 @@ class Character extends backend.codename.CodenameSkewedSprite
 		if (daOffset != null && daOffset.length >= 2 && Std.isOfType(daOffset[0], Float) && Std.isOfType(daOffset[1], Float)
 			&& Math.isFinite(daOffset[0]) && Math.isFinite(daOffset[1]))
 			offset.set(daOffset[0], daOffset[1]);
-		else offset.set(0, 0);
+		else if (daOffset == null) offset.set(0, 0);
+		else {
+			var safe = backend.CoordinatePair.read(daOffset);
+			offset.set(safe[0], safe[1]);
+		}
 
 		if (curCharacter.startsWith('gf-') || curCharacter == 'gf')
 		{
