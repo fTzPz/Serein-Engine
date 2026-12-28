@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "version": "2.0.4",
+  "build": 20014,
+  "revision": "",
+  "checks": {
+    "source_regressions": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "windows_x64": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "android_arm64": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "android_armv7": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "android_universal": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "windows_smoke": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "android_smoke": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "rhythm_timing": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "mod_compatibility": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "preview_content": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "editor_roundtrip": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "graphics_stability": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "save_migration": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "rights_and_notices": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    },
+    "release_package_review": {
+      "status": "not_run",
+      "reference": "",
+      "environment": "",
+      "result": ""
+    }
+  }
+}

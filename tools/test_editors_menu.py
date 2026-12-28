@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DESTINATIONS = ['ChartingState', 'ChartGeneratorState', 'CharacterEditorState', 'StageEditorState',
     'WeekEditorState', 'NoteSplashEditorState', 'DialogueEditorState', 'DialogueCharacterEditorState',
     'MenuCharacterEditorState', 'ChartConverterState', 'ModConverterState', 'CodenamePsychConverterState',
-    'Scene3DPreviewState','CutsceneEditorState','SongEditorState','EngineLabState']
+    'Scene3DPreviewState','CutsceneEditorState','SongEditorState','EngineLabState','ChartDoctorState']
 FIXTURES = {
 'import.hx': '''import backend.MusicBeatState;import backend.Paths;import backend.Mods;import backend.LoadingState;
 import flixel.FlxG;import flixel.FlxSprite;import flixel.text.FlxText;import flixel.math.FlxPoint;import flixel.math.FlxMath;import flixel.util.FlxColor;''',
@@ -88,7 +88,7 @@ class EditorTests {
   #end
  }
  static function main() {
-  var routes=['chart'=>'ChartingState','engine-lab'=>'EngineLabState','camera'=>'ChartingState',
+  var routes=['chart'=>'ChartingState','chart-doctor'=>'ChartDoctorState','engine-lab'=>'EngineLabState','camera'=>'ChartingState',
    'animation'=>'CharacterEditorState','stage'=>'StageEditorState','event'=>'ChartingState',
    'stage-preview'=>'ChartingState','song'=>'SongEditorState','generator'=>'ChartGeneratorState',
    'week'=>'WeekEditorState','splash'=>'NoteSplashEditorState','menu-character'=>'MenuCharacterEditorState',

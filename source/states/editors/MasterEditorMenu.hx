@@ -25,6 +25,7 @@ class MasterEditorMenu extends MusicBeatState
 
     final tools:Array<EditorEntry> = [
         {id:'chart', title:'Chart Editor', description:'Load a song. Place notes on the grid, listen to the result, then save a copy and playtest.'},
+        {id:'chart-doctor', title:'Chart Doctor', description:'Inspect a local chart for structural errors and note conflicts. Export an independent report without modifying the source.'},
         {id:'engine-lab', title:'Engine Lab', description:'Choose timing windows, compare early and late hits, then export a draft profile. This does not change gameplay.'},
         {id:'camera', title:'Camera Editor', description:'Load a chart, choose a point in the timeline, edit focus or zoom, then check Stage Preview.'},
         {id:'animation', title:'Animation Editor', description:'Choose a character, select an animation, adjust X/Y offsets and preview before saving.'},
@@ -256,6 +257,7 @@ class MasterEditorMenu extends MusicBeatState
         switch (id)
         {
             case 'chart': LoadingState.loadAndSwitchState(new ChartingState(), false);
+            case 'chart-doctor': MusicBeatState.switchState(new ChartDoctorState());
             case 'camera', 'event', 'stage-preview': LoadingState.loadAndSwitchState(new ChartingState(true, id), false);
             case 'song': MusicBeatState.switchState(new SongEditorState());
             case 'engine-lab': MusicBeatState.switchState(new EngineLabState());

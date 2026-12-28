@@ -1,16 +1,12 @@
 package states.editors;
 
 import haxe.Json;
+import backend.EditorFilePicker;
 import haxe.io.Bytes;
 import haxe.io.BytesOutput;
 import haxe.zip.Writer;
 import haxe.zip.Entry;
 import lime.system.Clipboard;
-import openfl.net.FileReference;
-import openfl.net.FileFilter;
-import openfl.events.Event;
-import openfl.events.IOErrorEvent;
-import openfl.utils.ByteArray;
 import serein.converter.ChartConverter;
 import serein.converter.ChartConverter.ConversionResult;
 
@@ -27,15 +23,10 @@ class ChartConverterState extends MusicBeatState {
     var lines:Array<String> = [];
     var scroll:Int = 0;
     var buttons:Array<{x:Float,y:Float,w:Int,h:Int,run:Void->Void}> = [];
-    var file:FileReference;
-    var busy:Bool = false;
-    var pendingKind:String;
+    @:keep public var directMenuTouch:Bool = true;
+    var picker:EditorFilePicker;
     var touchStart:Float = 0;
-    #if android
-    var openJson:Dynamic;
-    var takeResult:Dynamic;
-    var saveZip:Dynamic;
-    #end
+    var touchId:Int = -1;
 
     override function create():Void {
         FlxG.camera.bgColor = 0xFF12121B;
@@ -58,12 +49,9 @@ class ChartConverterState extends MusicBeatState {
         setReport(['1. Load chart and optional metadata.','2. Analyze to check timing, lanes and events.',
             '3. Export all difficulties, source JSON and conversion report in one ZIP.',
             '', 'This converts chart data. Scripts, audio and custom stages require their own port.']);
-        #if android
-        openJson=lime.system.JNI.createStaticMethod('com/blufffustian/psychmoon106/ChartFileActivity','openJson','()V');
-        takeResult=lime.system.JNI.createStaticMethod('com/blufffustian/psychmoon106/ChartFileActivity','takeResult','()Ljava/lang/String;');
-        saveZip=lime.system.JNI.createStaticMethod('com/blufffustian/psychmoon106/ChartFileActivity','saveZip','(Ljava/lang/String;)V');
-        #end
         super.create();
+        picker = new EditorFilePicker();
+        add(picker);
         backend.Startup.mark('Chart Converter ready');
     }
 
@@ -83,52 +71,28 @@ class ChartConverterState extends MusicBeatState {
         report.text=lines.slice(scroll,scroll+count).join('\n');
     }
     function acceptText(text:String,isMeta:Bool):Void {
-        // Validate before replacing a previously loaded file. Never retain an old conversion result.
+        // A failed replacement leaves the previous document intact, but cannot
+        // accidentally export its previous analysis as the newly selected file.
+        result=null;
         ChartConverter.parse(text);
         if (isMeta) metaText=text; else { chartText=text; metaText=null; }
-        result=null;
         status.text=isMeta ? 'Metadata loaded. Analyze again.' : 'Chart loaded. Load metadata if needed, then Analyze.';
         setReport(['Chart: '+(chartText==null?'none':chartText.length+' characters'),
             'Metadata: '+(metaText==null?'none':metaText.length+' characters')]);
     }
     function paste():Void {
+        if(picker.busy) return;
         try acceptText(Clipboard.text,false) catch(e:Dynamic) fail(e);
     }
     function load(isMeta:Bool):Void {
-        if(busy) return;
-        pendingKind=isMeta?'metadata':'chart'; busy=true;
-        #if android
-        try openJson() catch(e:Dynamic) { busy=false; fail(e); }
-        #else
-        releaseFile(); file=new FileReference();
-        file.addEventListener(Event.SELECT,onSelected);
-        file.addEventListener(Event.COMPLETE,onLoaded);
-        file.addEventListener(Event.CANCEL,onCancelled);
-        file.addEventListener(IOErrorEvent.IO_ERROR,onIOError);
-        try { if(!file.browse([new FileFilter('JSON charts','*.json')])) {busy=false;releaseFile();} }
-        catch(e:Dynamic) { busy=false;releaseFile();fail(e); }
-        #end
-    }
-    function onSelected(_:Event):Void {
-        if(file.size>64*1024*1024) {busy=false;releaseFile();fail('File exceeds 64 MiB.');return;}
-        try file.load() catch(e:Dynamic) {busy=false;releaseFile();fail(e);}
-    }
-    function onLoaded(_:Event):Void {
-        busy=false;
-        try {var text=file.data.readUTFBytes(file.data.length);acceptText(text,pendingKind=='metadata');}
-        catch(e:Dynamic) fail(e);
-        releaseFile();
-    }
-    function onSaved(_:Event):Void {busy=false;status.text='Conversion ZIP saved.';releaseFile();}
-    function onCancelled(_:Event):Void {busy=false;status.text='File selection cancelled.';releaseFile();}
-    function onIOError(e:IOErrorEvent):Void {busy=false;releaseFile();fail(e.text);}
-    function releaseFile():Void {
-        if(file==null)return;
-        file.removeEventListener(Event.SELECT,onSelected);file.removeEventListener(Event.COMPLETE,onLoaded);
-        file.removeEventListener(Event.COMPLETE,onSaved);file.removeEventListener(Event.CANCEL,onCancelled);
-        file.removeEventListener(IOErrorEvent.IO_ERROR,onIOError);file=null;
+        if(picker.busy) return;
+        picker.openJson(file -> {
+            try acceptText(file.bytes.toString(),isMeta) catch(e:Dynamic) fail(e);
+        }, () -> status.text='File selection cancelled.',
+           e -> { result=null; fail(e); });
     }
     function analyze():Void {
+        if(picker.busy) return;
         result=null;
         try {
             result=ChartConverter.convert(ChartConverter.parse(chartText),metaText==null?null:ChartConverter.parse(metaText));
@@ -140,7 +104,7 @@ class ChartConverterState extends MusicBeatState {
         } catch(e:Dynamic) fail(e);
     }
     function exportZip():Void {
-        if(busy)return;
+        if(picker.busy)return;
         if(result==null){fail('Analyze the loaded chart first.');return;}
         try {
             var entries=new List<Entry>(); var used=new Map<String,Bool>();
@@ -163,50 +127,38 @@ class ChartConverterState extends MusicBeatState {
                 difficulties:names,noteCount:result.noteCount,warnings:result.warnings,unmappedEvents:result.unsupported.length,
                 gameplayTested:false},null,'  '));
             var output=new BytesOutput();new Writer(output).write(entries);var bytes=output.getBytes();
-            busy=true;
-            #if android
-            var path=haxe.io.Path.join([Sys.getCwd(),'.serein-converter-export.zip']);
-            sys.io.File.saveBytes(path,bytes);pendingKind='save';saveZip(path);
-            #else
-            releaseFile();file=new FileReference();file.addEventListener(Event.COMPLETE,onSaved);
-            file.addEventListener(Event.CANCEL,onCancelled);file.addEventListener(IOErrorEvent.IO_ERROR,onIOError);
-            file.save(ByteArray.fromBytes(bytes),'Serein-converted-charts.zip');
-            #end
-        } catch(e:Dynamic) {busy=false;releaseFile();fail(e);}
+            picker.saveBytes(bytes,'Serein-converted-charts.zip',
+                _ -> status.text='Conversion ZIP saved.',
+                () -> status.text='Export cancelled.',
+                e -> fail(e));
+        } catch(e:Dynamic) {fail(e);}
     }
     function fail(e:Dynamic):Void {status.text='Error: '+Std.string(e);}
-    function leave():Void {if(!busy)MusicBeatState.switchState(new MasterEditorMenu());}
+    function leave():Void {if(!picker.busy)MusicBeatState.switchState(new MasterEditorMenu());}
     override function update(elapsed:Float):Void {
         super.update(elapsed);
-        if(controls.BACK)leave();
+        if(picker.busy || subState!=null) { touchId=-1; return; }
+        if(controls.BACK) {leave();return;}
         if(controls.UI_DOWN_P) {scroll++;drawReport();} if(controls.UI_UP_P){scroll--;drawReport();}
         #if mobile
         for(t in FlxG.touches.list) {
             var p=t.getScreenPosition(FlxG.camera);
-            if(t.justPressed) {touchStart=p.y;activate(p.x,p.y);}
-            if(t.justReleased && p.x>250 && Math.abs(p.y-touchStart)>20){scroll+=Std.int((touchStart-p.y)/22);drawReport();}
+            if(t.justPressed && touchId==-1 && !mobile.backend.MobileControls.ownsMenuTouch(t)) {
+                touchId=t.touchPointID;touchStart=p.y;activate(p.x,p.y);
+            }
+            if(t.justReleased && t.touchPointID==touchId) {
+                if(p.x>250 && Math.abs(p.y-touchStart)>20){scroll+=Std.int((touchStart-p.y)/22);drawReport();}
+                touchId=-1;
+            }
             p.put();
+            if(picker.busy) break;
         }
+        if(FlxG.touches.list.length==0) touchId=-1;
         #else
         if(FlxG.mouse.justPressed) {var p=FlxG.mouse.getScreenPosition(FlxG.camera);activate(p.x,p.y);p.put();}
         if(FlxG.mouse.wheel!=0){scroll-=FlxG.mouse.wheel*3;drawReport();}
         #end
-        #if android
-        if(busy) {
-            var response:String=takeResult();
-            if(response!=null && response!='') {
-                busy=false;
-                try {
-                    var value:Dynamic=Json.parse(response);
-                    if(value.cancelled==true)status.text='File selection cancelled.';
-                    else if(value.error!=null)fail(value.error);
-                    else if(pendingKind=='save')status.text='Conversion ZIP saved.';
-                    else acceptText(value.text,pendingKind=='metadata');
-                } catch(e:Dynamic)fail(e);
-            }
-        }
-        #end
     }
-    function activate(x:Float,y:Float):Void {if(busy)return;for(b in buttons)if(x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){b.run();break;}}
-    override function destroy():Void {releaseFile();FlxG.mouse.visible=false;super.destroy();}
+    function activate(x:Float,y:Float):Void {if(picker.busy)return;for(b in buttons)if(x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){b.run();break;}}
+    override function destroy():Void {FlxG.mouse.visible=false;super.destroy();}
 }

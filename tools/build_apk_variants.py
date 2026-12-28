@@ -19,18 +19,29 @@ def run(script, *args):
 def validate(reports, expected_source):
     certificates = set()
     hashes = {}
+    paths, apk_digests = set(), set()
     if set(reports) != {'Universal', *ABI_TARGETS}:
         raise ValueError('All three APK reports are required')
     for name, report in reports.items():
         if report['status'] != 'passed' or report['source_sha256'] != expected_source:
             raise ValueError('Incorrect or stale report for ' + name)
         apk = report['apk']
+        filename, digest = apk['apk'], apk['apk_sha256']
+        if not filename or not digest:
+            raise ValueError('Missing APK identity for ' + name)
+        path = str(Path(filename).resolve())
+        if path in paths or digest in apk_digests:
+            raise ValueError('APK reused for multiple variants: ' + name)
+        paths.add(path)
+        apk_digests.add(digest)
         certificates.add(apk['certificate_sha256'])
         expected = set(ABI_TARGETS) if name == 'Universal' else {name}
         if set(apk['native_libraries']) != expected:
             raise ValueError('Incorrect ABI set for ' + name)
         for abi, libraries in apk['native_libraries'].items():
             actual = {library: data['sha256'] for library, data in libraries.items()}
+            if not actual or not all(actual.values()):
+                raise ValueError('Missing native library digests for ' + abi)
             if hashes.setdefault(abi, actual) != actual:
                 raise ValueError('Different native libraries in APKs for ' + abi)
     if len(certificates) != 1 or not all(certificates):

@@ -42,6 +42,27 @@ class Variants(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(self.reports, 'source')
 
+    def test_reused_path(self):
+        self.reports['arm64-v8a']['apk']['apk'] = './Universal.apk'
+        with self.assertRaises(ValueError):
+            validate(self.reports, 'source')
+
+    def test_reused_digest(self):
+        self.reports['arm64-v8a']['apk']['apk_sha256'] = 'Universal'
+        with self.assertRaises(ValueError):
+            validate(self.reports, 'source')
+
+    def test_empty_native_libraries(self):
+        for name in ('Universal', 'arm64-v8a'):
+            self.reports[name]['apk']['native_libraries']['arm64-v8a'] = {}
+        with self.assertRaises(ValueError):
+            validate(self.reports, 'source')
+
+    def test_empty_digest(self):
+        self.reports['arm64-v8a']['apk']['apk_sha256'] = ''
+        with self.assertRaises(ValueError):
+            validate(self.reports, 'source')
+
     def test_unknown_abi(self):
         with self.assertRaises(ValueError):
             selected_abis('other')

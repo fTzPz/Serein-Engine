@@ -1,6 +1,10 @@
 # Building Serein Engine
 
-## Actual status
+## Current release candidate status
+
+The active source candidate is **2.0.4/build 20014**. The build freeze remains in effect until the owner authorizes compilation. Earlier Windows/Android CI results are historical; they do not prove this revision builds or runs. This candidate has no accepted native packages or device results. Start with [release acceptance](docs/RELEASE_CANDIDATE.md) and the read-only source checks there.
+
+## Historical 2.0.1 recovery and build discovery
 
 The full Windows x64 game has **not been compiled** and no executable has been produced. The recovered source archive passes CRC checks; this is separate from build success.
 
@@ -26,7 +30,7 @@ haxelib run lime build windows -release -64 -DofficialBuild
 
 This command is recorded from the source; it has **not** been validated on this host. The wrapper also contains an old final executable-name message, so output paths must be checked against Project.xml and the actual generated files.
 
-## Next build steps
+## Next build steps (only after the owner authorizes compilation)
 
 1. Use the reviewed development checkout; original source and native-library provenance are retained.
 2. Resolve the supplied setup-wrapper inconsistencies against the lockfile.

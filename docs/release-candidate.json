@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "version": "2.0.4",
+  "build": 20014,
+  "channel": "candidate",
+  "package": "org.serein.engine",
+  "stable_update_branch": "main",
+  "native_build_verified": false,
+  "device_acceptance_verified": false,
+  "published": false
+}

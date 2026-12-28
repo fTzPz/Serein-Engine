@@ -9,8 +9,10 @@ import xml.etree.ElementTree as ET
 
 if __package__:
     from .preview5_local import catalog, matches, ALL_VIDEOS
+    from .release_readiness import check_identity
 else:
     from preview5_local import catalog, matches, ALL_VIDEOS
+    from release_readiness import check_identity
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,13 +47,11 @@ def audit(root, index=None):
         if picker is None or picker.get(ns + "exported") != "false":
             failures.append("Expected private editor file picker activity")
             break
-    app = project.find(".//app[@file]")
     installer = load("Serein_Dual_Platform_Installer/VERSIONS.json")
     android = load("tools/android-build-lock.json")
     deps = load("tools/dependency-lock.json")
-    if (app is None or app.get("file") != "SereinEngine" or app.get("version") != "2.0.4"
-            or app.get("version") not in installer["project"]):
-        failures.append("Project / installer version or output name mismatch")
+    _, identity_errors = check_identity(root)
+    failures.extend(identity_errors)
     for key, field in (("android_jdk", "java_major"), ("android_platform", "target_sdk"),
                        ("android_build_tools", "build_tools"), ("android_ndk", "ndk"),
                        ("gradle", "gradle")):

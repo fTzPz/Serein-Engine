@@ -1,47 +1,39 @@
 # Serein Engine
 
-Private development workspace for the supplied Serein Engine v2.0.1, build 20011. The first target remains a verified original Windows x64 build.
+Haxe/OpenFL/HaxeFlixel rhythm-game engine with chart and mod authoring tools, Windows x64 and Android targets.
 
-## Current state
+## Release candidate — 2.0.4 (build 20014)
 
-Both supplied archives have been downloaded and fingerprinted locally. The source ZIP contained 120 damaged entries. All 120 have been reconstructed using expected sizes/CRC values and documented donors. Python and independent 7-Zip checks pass for all 3880 recovered entries; the 3760 originally healthy files remain byte-identical.
+This branch prepares the next verified distribution; it is **not a stable release**. Project.xml is the authoritative version/build. Psych API compatibility remains 1.0.6. Source checks are distinct from compiling, launching and testing the engine on physical hardware.
 
-The recovered archive SHA-256 is `b6db31c40a38057bdcce519ad6945e890e510a2889e590c9fc6de26855a4bbbf`. An intact pre-damage source SHA-256 manifest is unavailable, so CRC-based restoration is not described as cryptographic proof of identity with an unavailable original.
-
-| Item | Status |
-| --- | --- |
-| Repository | Private [fTzPz/Serein-Engine](https://github.com/fTzPz/Serein-Engine) |
-| Branches | `main` preserved; `develop` contains the working project; `import/serein-v2.0.1` retains the exact recovered input |
-| Supplied source identity | Project.xml and EngineInfo declare 2.0.1, build 20011 |
-| Source ZIP recovery | All 3880 entries pass CRC; 120 repaired |
-| Native kit | 224 exact payloads retained; two oversized Android binaries use verified lossless gzip storage; not a Haxelib cache |
-| Source import | All 3880 original source/resource files preserved on `import/serein-v2.0.1`; integrated here with documentation |
-| Dependency setup | 19 pinned Haxe dependencies identified; Haxe 4.3.7 available locally; full setup pending |
-| Full Windows x64 compilation | Not attempted |
-| Interactive game tests | Not run |
-| Next release version | To be agreed with the owner |
-
-## Documentation
-
-- [Recovery report and complete 120-entry inventory](RECOVERY_REPORT.md)
-- [Build status and next steps](BUILDING.md)
-- [Contribution rules](CONTRIBUTING.md)
-- [Change history](CHANGELOG.md)
-- [Roadmap](ROADMAP.md)
-- [Source architecture](docs/ARCHITECTURE.md)
+- [Release candidate and acceptance checklist](docs/RELEASE_CANDIDATE.md)
+- [2.0.4 change history](docs/CHANGELOG-2.0.4.md)
+- [Building and actual build status](BUILDING.md)
+- [Architecture](docs/ARCHITECTURE.md)
 - [Modding](docs/MODDING.md)
-- [Dependencies](docs/DEPENDENCIES.md)
 - [Editors](docs/EDITORS.md)
+- [Dependencies](docs/DEPENDENCIES.md)
 - [Known issues](docs/KNOWN_ISSUES.md)
-- [Manual test procedure and actual checks](docs/TESTING.md)
-- [Phase 1 progress report](docs/reports/PHASE_01.md)
+- [Manual test procedure](docs/TESTING.md)
+- [Roadmap](ROADMAP.md)
+- [Contribution rules](CONTRIBUTING.md)
 
-The source confirms Lua/HScript integration, mod loaders, shaders and several editors. Their presence does not establish that they work. No large new feature or engine rewrite has begun.
+### Source-only verification
 
-## Preservation
+These commands do not start a compiler, native build or CI:
 
-The damaged ZIP, its verified backup, raw damaged payloads, recovery provenance, original source, licenses and historical documentation are preserved. No engine function was replaced with a stub. Keep the repository private; do not assume that the engine's source license also permits public distribution of all game assets.
+```sh
+python3 tools/check_serein_source.py
+python3 tools/release_readiness.py --source-only
+python3 tools/test_release_readiness.py
+python3 tools/test_release_source_contracts.py
+python3 tools/test_apk_variants.py
+```
 
-## Imported project
+Chart Doctor in the editor menu provides read-only chart diagnostics and JSON report export. Native acceptance remains pending.
 
-Source code, game resources, original build scripts, vendored code and original notices are now present. See [import provenance](provenance/IMPORT.md) and the [preserved original README](docs/upstream/README.imported-v2.0.1.md). Phase 1 repository/source import is complete; full source audit and a stable Windows build remain outstanding.
+## Preservation and provenance
+
+The original 2.0.1/build 20011 input, recovery provenance and licenses remain preserved. The recovered ZIP SHA-256 is `b6db31c40a38057bdcce519ad6945e890e510a2889e590c9fc6de26855a4bbbf`; all 3880 entries pass CRC and 120 were repaired. An intact pre-damage SHA-256 manifest is unavailable. See the [recovery report](RECOVERY_REPORT.md), [import provenance](provenance/IMPORT.md), [original README](docs/upstream/README.imported-v2.0.1.md) and [Phase 1 report](docs/reports/PHASE_01.md).
+
+Preserve notices and original assets. Do not assume a source license permits redistribution of every bundled game asset. The owner must approve distribution rights and the release packages before publication.

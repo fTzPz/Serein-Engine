@@ -1,1 +1,1 @@
-Build 20013 - Backstage lighting cues, per-ABI packaging and verification.
+Serein Engine 2.0.4 / build 20014 — release candidate source; not a verified or published stable release.

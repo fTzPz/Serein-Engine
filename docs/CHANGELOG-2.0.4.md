@@ -2,6 +2,14 @@
 
 Not a verified release. Psych API remains 1.0.6.
 
+## Release candidate preparation
+- Chart Doctor: read-only diagnostics for sectioned Psych/Serein, Psych v2 and V-Slice charts; detects invalid note fields, duplicate starts, overlapping sustains, malformed events and timing metadata; exports JSON reports.
+- Chart Converter uses the state-owned editor file picker for import/export on desktop and Android. A failed replacement no longer leaves the previous converted result eligible for export.
+- Version/build mirrors and stable update endpoint separated from development metadata.
+- Local release acceptance checker binds all required evidence and distinct package digests to the exact Git revision; it never compiles or publishes.
+- Android package cross-validation rejects reused APKs and empty native-library evidence.
+- Runtime verification pending; no new native builds started.
+
 ## Source changes
 - Deterministic chart generation, sensitivity, onset validation and sustain bounds.
 - Mobile quick-tap timestamp preservation, lane tracking guards and hitbox visual response.
