@@ -267,6 +267,7 @@ class FreeplayState_Psych extends MusicBeatState
 	function loadSelection():Void
 	{
 		var row = songs[curSelected];
+		if (curDifficulty < 0 || curDifficulty >= Difficulty.list.length) throw 'No playable difficulty for this song.';
 		Mods.currentModDirectory = row.folder;
 		if (row.nativeMix != null)
 		{
@@ -416,6 +417,7 @@ class FreeplayState_Psych extends MusicBeatState
 						mode:SongAudio.modeOf(chart), player:getVocalFromCharacter(chart.player1),
 						opponent:getVocalFromCharacter(chart.player2), girlfriend:getVocalFromCharacter(chart.gfVersion)
 					});
+					if (!NativeSong.active(chart)) audio.applyOffsets(chart);
 					if (!audio.ready) throw audio.warnings.join('\n');
 					var inst = SongAudio.load(audio.instrumental, 'inst');
 					if (inst == null || inst.length <= 0) throw 'Unable to decode the selected instrumental.';
@@ -524,11 +526,11 @@ class FreeplayState_Psych extends MusicBeatState
 		{
 			var resource = backend.SongAudio.load(paths[i]);
 			if (resource == null || resource.length <= 0) continue;
-			var track = new FlxSound().loadEmbedded(resource);
+			var role = selection.vocalRole(i);
+			var track = new backend.SongAudioPlayback.VocalTrack(role,selection.offsetForRole(role)).loadEmbedded(resource);
 			track.persist = true;
 			track.autoDestroy = false;
 			track.looped = false;
-			var role = i < 3 ? i : (i - 3 < selection.extraPlayer.length ? 0 : 1);
 			track.volume = 0.8 * [ClientPrefs.data.playerVoiceVolume,ClientPrefs.data.opponentVoiceVolume,ClientPrefs.data.backingVoiceVolume][role];
 			FlxG.sound.list.add(track);
 			switch(i) {
@@ -557,6 +559,14 @@ class FreeplayState_Psych extends MusicBeatState
 		if (player.playingMusic)
 			return;
 
+		if (Difficulty.list.length == 0) {
+			curDifficulty = -1;
+			intendedScore = 0;
+			intendedRating = 0;
+			diffText.text = 'NO CHART';
+			positionHighscore();
+			return;
+		}
 		curDifficulty = FlxMath.wrap(curDifficulty + change, 0, Difficulty.list.length-1);
 		#if !switch
 		intendedScore = Highscore.getScore(songs[curSelected].recordName(), curDifficulty);

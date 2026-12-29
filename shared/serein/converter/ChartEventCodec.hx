@@ -64,7 +64,10 @@ class ChartEventCodec {
 								var distance = ChartEvents.decimal(one);
 								if (Math.isFinite(distance)) value.distance=distance; else kind=null;
 							}
-						case 'EnableMask': kind='EnableMask'; value={};
+						case 'EnableMask', 'DisableMask':
+							// Only the empty command maps to a native empty payload.
+							// Preserve off/false/0 and other arguments as typed Psych events.
+							if (one == '' && two == '') { kind=name; value={}; }
 						case 'V-Slice Custom Event': kind='CustomEvent'; value=Json.parse(two); value.name=one; splitEase(value);
 						case 'V-Slice Raw Event': kind=one; value=Json.parse(two);
 					}

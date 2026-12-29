@@ -28,12 +28,21 @@ class EditorPlayState extends MusicBeatSubstate
 	var girlfriendVocals:FlxSound;
 	var ownsGirlfriendVocals:Bool = false;
 	var audioMode:String;
-	function vocalTracks():Array<FlxSound> return [vocals, opponentVocals, girlfriendVocals];
+	var borrowed:Array<FlxSound>;
+	function vocalTracks():Array<FlxSound> return borrowed;
 	function setNoteVocalVolume(note:Note, volume:Float):Void
 	{
 		var track = audioMode == 'mixed' ? vocals : note != null && (note.gfNote || note.gfLane)
 			? girlfriendVocals : note != null && !note.mustPress ? opponentVocals : vocals;
 		if (track != null) track.volume = volume;
+		if (track == vocals || track == opponentVocals) {
+			var role = track == vocals ? 0 : 1;
+			for (i in 3...borrowed.length) {
+				var extra = borrowed[i];
+				if (Std.isOfType(extra,backend.SongAudioPlayback.VocalTrack)
+					&& (cast extra:backend.SongAudioPlayback.VocalTrack).role == role) extra.volume = volume;
+			}
+		}
 	}
 	
 	var notes:FlxTypedGroup<Note>;
@@ -85,6 +94,7 @@ class EditorPlayState extends MusicBeatSubstate
 		this.opponentVocals = allVocals[1];
 		this.girlfriendVocals = allVocals.length > 2 ? allVocals[2] : null;
 		if (this.girlfriendVocals == null) { this.girlfriendVocals = new FlxSound(); ownsGirlfriendVocals = true; }
+		borrowed = [vocals,opponentVocals,girlfriendVocals].concat(allVocals.slice(3));
 		this.audioMode = audioMode == null ? backend.SongAudio.modeOf(PlayState.SONG) : audioMode;
 		if (this.audioMode == 'auto') this.audioMode = opponentVocals.length > 0 || girlfriendVocals.length > 0 ? 'split' : 'mixed';
 		this._noteList = noteList;
@@ -200,14 +210,11 @@ class EditorPlayState extends MusicBeatSubstate
 		else
 		{
 			Conductor.songPosition += elapsed * 1000 * playbackRate;
-			if (inst.playing && backend.SongAudioPlayback.needsSync(vocalTracks(), inst.time))
-				backend.SongAudioPlayback.sync(vocalTracks(), inst.time, true, playbackRate);
-			if (Conductor.songPosition >= 0)
-			{
-				var timeDiff:Float = Math.abs((inst.time + Conductor.offset) - Conductor.songPosition);
-				Conductor.songPosition = FlxMath.lerp(inst.time + Conductor.offset, Conductor.songPosition, Math.exp(-elapsed * 2.5));
-				if (timeDiff > 1000 * playbackRate)
-					Conductor.songPosition = Conductor.songPosition + 1000 * FlxMath.signOf(timeDiff);
+			if (inst.playing) {
+				backend.SongAudioPlayback.correctDrift(vocalTracks(), inst.time, playbackRate);
+				var master = inst.time + Conductor.offset;
+				Conductor.songPosition = FlxMath.lerp(master, Conductor.songPosition, Math.exp(-elapsed * 2.5));
+				Conductor.songPosition = serein.timing.SongClock.correctDiscontinuity(Conductor.songPosition,master,playbackRate);
 			}
 		}
 

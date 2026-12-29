@@ -88,6 +88,11 @@ class VSliceEvents {
                         add(t, 'EnableMask', '', '');
                         ok = true;
                     }
+                case 'DisableMask':
+                    if (object && Reflect.fields(v).length == 0) {
+                        add(t, 'DisableMask', '', '');
+                        ok = true;
+                    }
                 case 'CustomEvent':
                     // The dedicated stage hook receives the authored name and complete data.
                     var customName = VSliceEventPayload.customName(v);

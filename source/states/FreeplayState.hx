@@ -123,6 +123,7 @@ class FreeplayState extends MusicBeatState
 		#end
 		if (step == 0) return false;
 		var row = songs[curSelected];
+		if (player.playingMusic || inDifficultySelect) return false;
 		row.mixIndex = FlxMath.wrap(row.mixIndex + step,0,row.mixes.length - 1);
 		row.lastDifficulty = null;
 		lastMix.set(row.folder + '/' + row.songName,row.mix().variation);
@@ -1372,6 +1373,7 @@ class FreeplayState extends MusicBeatState
 						girlfriend:getVocalFromCharacter(PlayState.SONG.gfVersion),
 						directory:PlayState.customAudioPath
 					});
+					if (!NativeSong.active(PlayState.SONG)) selectedAudio.applyOffsets(PlayState.SONG);
 					if(PlayState.customAudioPath != null)
 					{
 						#if sys
@@ -1554,11 +1556,11 @@ class FreeplayState extends MusicBeatState
 		{
 			var resource = backend.SongAudio.load(paths[i]);
 			if (resource == null || resource.length <= 0) continue;
-			var track = new FlxSound().loadEmbedded(resource);
+			var role = selection.vocalRole(i);
+			var track = new backend.SongAudioPlayback.VocalTrack(role,selection.offsetForRole(role)).loadEmbedded(resource);
 			track.persist = true;
 			track.autoDestroy = false;
 			track.looped = false;
-			var role = i < 3 ? i : (i - 3 < selection.extraPlayer.length ? 0 : 1);
 			track.volume = 0.8 * [ClientPrefs.data.playerVoiceVolume,ClientPrefs.data.opponentVoiceVolume,ClientPrefs.data.backingVoiceVolume][role];
 			FlxG.sound.list.add(track);
 			switch(i) {
@@ -1705,19 +1707,7 @@ class FreeplayState extends MusicBeatState
 			Difficulty.list = ['Normal']; // Dificultad por defecto
 		}
 		
-		var savedDiff:String = songs[curSelected].lastDifficulty;
-		
-		var lastDiff:Int = Difficulty.list.indexOf(lastDifficultyName);
-		
-		if(savedDiff != null && Difficulty.list.contains(savedDiff))
-			curDifficulty = Math.round(Math.max(0, Difficulty.list.indexOf(savedDiff)));
-		else if(lastDiff > -1)
-			curDifficulty = lastDiff;
-		else if(Difficulty.list.contains(Difficulty.getDefault()))
-			curDifficulty = Math.round(Math.max(0, Difficulty.list.indexOf(Difficulty.getDefault())));
-		else
-			curDifficulty = 0;
-
+		curDifficulty = backend.MenuSelection.difficulty(Difficulty.list, songs[curSelected].lastDifficulty, lastDifficultyName, Difficulty.getDefault());
 		changeDiff();
 		_updateSongLastDifficulty();
 		queueSelectedSongDataLoad();
@@ -1811,19 +1801,7 @@ class FreeplayState extends MusicBeatState
 		if (Difficulty.list == null || Difficulty.list.length == 0)
 			Difficulty.list = ['Normal'];
 
-		var savedDiff:String = songs[requestIndex].lastDifficulty;
-		var savedDiffIndex:Int = (savedDiff != null && Difficulty.list.contains(savedDiff)) ? Difficulty.list.indexOf(savedDiff) : -1;
-		var lastDiff:Int = Difficulty.list.indexOf(lastDifficultyName);
-
-		if (savedDiffIndex > -1)
-			curDifficulty = savedDiffIndex;
-		else if (lastDiff > -1)
-			curDifficulty = lastDiff;
-		else if (Difficulty.list.contains(Difficulty.getDefault()))
-			curDifficulty = Difficulty.list.indexOf(Difficulty.getDefault());
-		else
-			curDifficulty = 0;
-
+		curDifficulty = backend.MenuSelection.difficulty(Difficulty.list, songs[requestIndex].lastDifficulty, lastDifficultyName, Difficulty.getDefault());
 		changeDiff();
 		_updateSongLastDifficulty();
 		updateCurrentBpmFromSelection();
@@ -1876,7 +1854,7 @@ class FreeplayState extends MusicBeatState
 		var erectDiffs:Array<String> = ['Erect', 'Nightmare'];
 		for (diff in erectDiffs)
 		{
-			if (!availableDiffs.contains(diff))
+			if (!Lambda.exists(availableDiffs, entry -> entry.toLowerCase() == diff.toLowerCase()))
 			{
 				var checkPath:String = Paths.formatToSongPath(diff);
 				var builtIn = Mods.currentModDirectory == null || Mods.currentModDirectory.length == 0;

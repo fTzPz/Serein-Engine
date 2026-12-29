@@ -283,10 +283,27 @@ class ChartConverter {
                 if (instrumental != '' && alternatives != null && Reflect.hasField(alternatives, instrumental))
                     offset = Reflect.field(alternatives, instrumental);
                 song.offset = num(offset,'Instrumental offset',0);
+                var player = vocalOffset(meta.offsets,instrumental,chars.player);
+                var opponent = vocalOffset(meta.offsets,instrumental,chars.opponent);
+                if (player != 0 || opponent != 0)
+                    song.sereinVocalOffsets = {player:player, opponent:opponent};
             }
             r.charts.set(diff,song);
         }
-        if (meta.offsets != null) warn(r,'Instrumental offset is mapped to chart.offset; per-character vocal offsets need an audio alignment check.');
+    }
+
+    /** Milliseconds relative to the selected instrumental. A named take has its own table. */
+    public static function vocalOffset(offsets:Dynamic, instrumental:String, actor:String):Float {
+        if (actor == null || actor == '') return 0;
+        if (Type.typeof(offsets) != TObject) return 0;
+        var table:Dynamic = offsets.vocals;
+        if (instrumental != null && instrumental != '') {
+            if (Type.typeof(offsets.altVocals) != TObject) return 0;
+            table = Reflect.field(offsets.altVocals,instrumental);
+        }
+        if (Type.typeof(table) != TObject) return 0;
+        var value:Dynamic = Reflect.field(table,actor);
+        return (Std.isOfType(value,Float) || Std.isOfType(value,Int)) && Math.isFinite(value) ? value : 0;
     }
 
     /** Legacy Psych uses section-relative lanes; Serein uses absolute player/opponent/GF lanes. */

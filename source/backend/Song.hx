@@ -21,6 +21,7 @@ typedef SwagSong =
 	var bpm:Float;
 	var needsVoices:Bool;
 	@:optional var audioMode:String;
+	@:optional var sereinVocalOffsets:{player:Float, opponent:Float};
 	var speed:Float;
 	var offset:Float;
 
@@ -623,6 +624,7 @@ class Song
 			bpm:         baseBpm,
 			needsVoices: v2.needsVoices != null  ? v2.needsVoices : true,
 			audioMode: v2.audioMode,
+			sereinVocalOffsets: v2.sereinVocalOffsets,
 			speed:       v2.speed != null        ? v2.speed       : 1.0,
 			offset:      v2.offset != null       ? v2.offset      : 0.0,
 			player1:     chars.player   != null  ? chars.player    : 'bf',

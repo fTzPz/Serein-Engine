@@ -8,10 +8,10 @@ import warnings
 import zipfile
 
 if __package__:
-    from .verify_preview5 import inspect
+    from .verify_preview5 import inspect, install
     from .preview5_local import ALL_VIDEOS, LOCK, stage_videos
 else:
-    from verify_preview5 import inspect
+    from verify_preview5 import inspect, install
     from preview5_local import ALL_VIDEOS, LOCK, stage_videos
 
 
@@ -94,6 +94,65 @@ class LocalPackTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             stage_videos(self.root, target, self.files, mapping)
         self.assertFalse(target.exists())
+
+    def test_install_nested_zip_only_includes_manifest_files(self):
+        target = self.root / "mods/Preview5"
+        self.write(("pkg/" + self.key, b"012"), ("pkg/ui/test.png", b"345"),
+                   ("pkg/scripts/extra.hxc", b"ignored"), ("../outside", b"ignored"))
+        self.assertEqual(install(self.archive, target, self.files), 2)
+        self.assertEqual(inspect(target, self.files), dict.fromkeys(self.files, "ok"))
+        self.assertFalse((target / "scripts").exists())
+        self.assertFalse((self.root / "outside").exists())
+        with self.assertRaises(ValueError):
+            install(self.archive, target, self.files)
+        self.assertEqual((target / self.key).read_bytes(), b"012")
+
+    def test_install_rejects_bad_last_entry_without_partial_output(self):
+        self.write((self.key, b"012"), ("ui/test.png", b"346"))
+        target = self.root / "mods/Preview5"
+        with self.assertRaises(ValueError):
+            install(self.archive, target, self.files)
+        self.assertEqual(list(target.parent.iterdir()), [])
+
+    def test_install_rejects_mixed_roots_and_unsafe_manifest(self):
+        target = self.root / "mods/Preview5"
+        self.write(("a/" + self.key, b"012"), ("b/ui/test.png", b"345"))
+        for files in (self.files, {"../x": spec(b"")}, {"gameplay/../x": spec(b"")},
+                      {"ui/F": spec(b""), "ui/f": spec(b"")}, {"scripts/x": spec(b"")}):
+            with self.subTest(files=files), self.assertRaises(ValueError):
+                install(self.archive, target, files)
+        self.assertFalse(target.exists())
+
+    def test_install_from_local_folder_keeps_source(self):
+        origin = self.root / "assets"
+        target = self.root / "mods/Preview5"
+        for path, data in ((self.key, b"012"), ("ui/test.png", b"345")):
+            (origin / path).parent.mkdir(parents=True, exist_ok=True)
+            (origin / path).write_bytes(data)
+        with self.assertRaises(ValueError):
+            install(origin, origin / "nested", self.files)
+        self.assertEqual(install(origin, target, self.files), 2)
+        self.assertEqual(inspect(origin, self.files), inspect(target, self.files))
+        self.assertEqual((origin / self.key).read_bytes(), b"012")
+
+    def test_install_forbids_symlink_entries(self):
+        entry = zipfile.ZipInfo("ui/test.png")
+        entry.create_system = 3
+        entry.external_attr = 0o120777 << 16
+        self.write((self.key, b"012"), (entry, b"345"))
+        with self.assertRaises(ValueError):
+            install(self.archive, self.root / "pack", self.files)
+        self.assertFalse((self.root / "pack").exists())
+
+    def test_fully_synthetic_pack_uses_all_manifest_paths(self):
+        # Exercise the entire directory layout with tiny, non-game test data.
+        paths = [item["path"] for item in json.loads(LOCK.read_bytes())["files"]]
+        contents = {p: str(i).encode("ascii") for i, p in enumerate(paths)}
+        files = {path: spec(data) for path, data in contents.items()}
+        self.write(*(("nested/" + path, data) for path, data in contents.items()))
+        target = self.root / "mods/Preview5"
+        self.assertEqual(install(self.archive, target, files, "nested"), len(paths))
+        self.assertEqual(inspect(target, files), dict.fromkeys(paths, "ok"))
 
     def test_unknown_layout(self):
         self.write(("other.json", b"ignored"), ("../" + self.key, b"012"))

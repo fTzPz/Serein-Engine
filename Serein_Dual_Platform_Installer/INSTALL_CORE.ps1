@@ -127,7 +127,13 @@ function Ensure-ProjectLibraries {
       Run -Exe $git -Argv @('clone','--filter=blob:none','--no-checkout',$url,$checkout)
     }
     $actual = (& $git -C $checkout rev-parse --verify --quiet HEAD | Out-String).Trim()
-    if ($actual -ne $sha) {
+    $libSource=$checkout
+    if ($v.source_subdir -and [string]$v.source_subdir -ne '.') {
+      $libSource=Join-Path $checkout ([string]$v.source_subdir)
+    }
+    $manifest = Join-Path $libSource 'haxelib.json'
+    # A --no-checkout clone may already point at the pin with an empty worktree.
+    if ($actual -ne $sha -or !(Test-Path -LiteralPath $manifest -PathType Leaf)) {
       Run -Exe $git -Argv @('-C',$checkout,'fetch','--depth','1','origin',$sha)
       Run -Exe $git -Argv @('-c','core.autocrlf=false','-C',$checkout,'checkout','--detach',$sha)
       $actual = (& $git -C $checkout rev-parse --verify HEAD | Out-String).Trim()
@@ -151,11 +157,6 @@ function Ensure-ProjectLibraries {
       [IO.File]::WriteAllText($patchedFile, $canonical, [Text.UTF8Encoding]::new($false))
       if ((Get-FileHash -Algorithm SHA256 $patchedFile).Hash.ToLowerInvariant() -ne [string]$patch.after_sha256) { throw "Dependency patch did not match its lock: $name" }
     }
-    $libSource=$checkout
-    if ($v.source_subdir -and [string]$v.source_subdir -ne '.') {
-      $libSource=Join-Path $checkout ([string]$v.source_subdir)
-    }
-    $manifest = Join-Path $libSource 'haxelib.json'
     if (!(Test-Path -LiteralPath $manifest)) { throw "Missing library manifest: $manifest" }
     $installed = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($installed.name -ne $name -or $installed.version -ne $v.version) { throw "Library metadata mismatch for $name" }

@@ -51,7 +51,7 @@ class Paths {
 'flixel/sound/FlxSound.hx': '''package flixel.sound;class FlxSound {
  public var length:Float;public var time:Float=0;public var pitch:Float=1;public var volume:Float=1;
  public var playing:Bool=false;public var looped:Bool=true;public var pauses:Int=0;public var stops:Int=0;public var plays:Int=0;
- public function new(length:Float){this.length=length;}
+ public function new(length:Float=0){this.length=length;}
  public function pause():FlxSound {pauses++;playing=false;return this;}
  public function stop():FlxSound {stops++;playing=false;time=0;return this;}
  public function play(restart:Bool=false,start:Float=0):FlxSound {plays++;playing=true;time=start;return this;}
@@ -238,6 +238,26 @@ class SongAudioTests {
   Playback.setVolume(tracks,0.3);check(gf.volume==0.3 && opp.volume==0.3,'volume lifecycle includes GF');
   Playback.setPitch(tracks,Math.NaN);check(gf.pitch==1,'invalid rate has finite fallback');
   Playback.stop(tracks);check(gf.stops==1 && bf.stops==1 && gf.time==0,'stop covers all roles exactly once');
+  var delayed=new backend.SongAudioPlayback.VocalTrack(0,120.5);
+  var early=new backend.SongAudioPlayback.VocalTrack(1,-25);
+  delayed.length=1000;early.length=1000;
+  var aligned:Array<FlxSound>=[delayed,early];
+  Playback.sync(aligned,0,true,1.25);
+  check(!delayed.playing && delayed.time==0 && early.time==25 && early.playing,'independent signed offsets');
+  check(!Playback.needsSync(aligned,0),'delayed voice waits for its start');
+  early.time=145.5; Playback.correctDrift(aligned,120.5,1.25);
+  check(delayed.playing && delayed.plays==1 && early.plays==1 && early.time==145.5,'launch only delayed track');
+  Playback.sync(aligned,1000,true);
+  check(delayed.time==879.5 && delayed.playing && !early.playing && early.time==1000,'end per voice');
+  Playback.sync(aligned,200,false);
+  check(!early.playing && !delayed.playing && early.time==225 && delayed.time==79.5,'paused seek keeps voice offsets');
+  delayed.setDelay(Math.NaN);
+  check(delayed.delayMs==0,'non-finite delay is neutral');
+  split.extraPlayer=['harmony']; split.extraOpponent=['echo'];
+  split.applyOffsets({sereinVocalOffsets:{player:120.5,opponent:-25}});
+  check(split.offsetForRole(split.vocalRole(3))==120.5 && split.offsetForRole(split.vocalRole(4))== -25 && split.offsetForRole(2)==0,'additional voices preserve ownership');
+  split.applyOffsets({sereinVocalOffsets:{player:Math.NaN,opponent:'bad'}});
+  check(split.playerOffset==0 && split.opponentOffset==0,'invalid delays reset previous song');
   Sys.println('PASS: '+checks+' production resolver/import/transport checks (recording sound adapter; no device playback claim).');
  }
 }'''

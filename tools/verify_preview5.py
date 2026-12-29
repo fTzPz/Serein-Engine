@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Check a user's local Preview 5 asset directory or ZIP, without unpacking it."""
+"""Verify a local Preview 5 folder or ZIP. Copy verified resources only with --install."""
 import argparse
 from collections import Counter
+from contextlib import ExitStack
 import hashlib
 import json
 from pathlib import Path
 import stat
+import tempfile
 import sys
 import zipfile
 
@@ -92,6 +94,65 @@ def inspect(root, files, prefix=None):
                 for path, spec in files.items()}
 
 
+def install(root, destination, files, prefix=None):
+    """Stage only manifest entries in a new directory. No executable is launched."""
+    root = root.resolve(strict=True)
+    if not files or any(not valid(path) or not path.startswith(("gameplay/", "ui/")) for path in files):
+        raise ValueError("Invalid resource manifest")
+    if len({path.casefold() for path in files}) != len(files):
+        raise ValueError("Case collision in resource manifest")
+    if destination.exists() or destination.is_symlink() or destination.name in ("", ".", ".."):
+        raise ValueError("Choose a new, unused pack directory")
+    if root.is_dir() and destination.resolve().is_relative_to(root):
+        raise ValueError("Keep the installed pack outside its source directory")
+    with ExitStack() as stack:
+        if root.is_dir():
+            if prefix is not None:
+                raise ValueError("Use --prefix only with a ZIP")
+
+            def open_source(relative, size):
+                source = (root / relative).resolve()
+                if not source.is_relative_to(root) or not source.is_file() or source.stat().st_size != size:
+                    raise ValueError(f"Missing or different local file: {relative}")
+                return source.open("rb")
+        else:
+            archive = stack.enter_context(zipfile.ZipFile(root))
+            folder, entries = zip_index(archive, files, prefix)
+            start = folder + "/" if folder else ""
+
+            def open_source(relative, size):
+                entry = entries.get(start + relative)
+                if (entry is None or entry.file_size != size or entry.flag_bits & 1
+                        or stat.S_ISLNK(entry.external_attr >> 16)):
+                    raise ValueError(f"Missing or unsupported ZIP entry: {relative}")
+                return archive.open(entry)
+
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        work = Path(stack.enter_context(tempfile.TemporaryDirectory(
+            dir=destination.parent, prefix=".serein-install-")))
+        pack = work / "pack"
+        for relative, expected in files.items():
+            output = pack / relative
+            output.parent.mkdir(parents=True, exist_ok=True)
+            size = expected["size"]
+            with open_source(relative, size) as source, output.open("xb") as target:
+                remaining = size
+                while remaining:
+                    chunk = source.read(min(remaining, 1024 * 1024))
+                    if not chunk:
+                        raise ValueError(f"Short resource: {relative}")
+                    target.write(chunk)
+                    remaining -= len(chunk)
+                if source.read(1):
+                    raise ValueError(f"Long resource: {relative}")
+            if not matches(output, expected):
+                raise ValueError(f"Resource mismatch: {relative}")
+        if destination.exists() or destination.is_symlink():
+            raise ValueError("Destination appeared during installation")
+        pack.rename(destination)
+    return len(files)
+
+
 def report(files, results, verbose=False):
     incomplete = []
     rows = catalog(files)
@@ -102,6 +163,12 @@ def report(files, results, verbose=False):
           len(rows) - len(incomplete), "/", len(rows))
     if incomplete:
         print("Incomplete or different sets:", ", ".join(incomplete))
+    vocals = [p for p in files if p.startswith("gameplay/songs/")
+              and Path(p).name.startswith("Voices") and p.endswith(".ogg")]
+    missing = [p for p in vocals if results[p] != "ok"]
+    print("Matching vocal files:", len(vocals) - len(missing), "/", len(vocals))
+    if missing:
+        print("Check vocals for:", ", ".join(sorted({p.split("/")[2] for p in missing})))
     for relative, target in ALL_VIDEOS.items():
         print(target, results[relative])
     for section in ("gameplay/songs/", "gameplay/characters/", "gameplay/stages/", "ui/"):
@@ -122,12 +189,21 @@ def main():
     parser.add_argument("root", type=Path, help="Local asset pack root or ZIP")
     parser.add_argument("--prefix", help="ZIP folder directly above gameplay/ and ui/. Use . for the top level.")
     parser.add_argument("--verbose", action="store_true", help="List every missing and different file")
+    parser.add_argument("--install", type=Path, metavar="NEW_PACK_DIR",
+                        help="After a complete match, install into a new folder such as mods/Preview5")
     args = parser.parse_args()
     lock = json.loads(LOCK.read_text(encoding="utf-8"))
     files = {f["path"]: f for f in lock["files"]}
     if len(files) != len(lock["files"]):
         raise ValueError("Duplicate manifest paths")
-    return report(files, inspect(args.root, files, args.prefix), args.verbose)
+    status = report(files, inspect(args.root, files, args.prefix), args.verbose)
+    if args.install is not None:
+        if status:
+            print("Installation skipped. The pack must match the pinned manifest.", file=sys.stderr)
+        else:
+            count = install(args.root, args.install, files, args.prefix)
+            print(f"Installed {count} verified files in {args.install}. No mod settings were changed.")
+    return status
 
 
 if __name__ == "__main__":

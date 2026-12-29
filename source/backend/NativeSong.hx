@@ -37,6 +37,8 @@ class NativeSong {
 	public static function load(selected:NativeMix, difficulty:Int):SwagSong {
 		if (difficulty < 0 || difficulty >= selected.difficulties.length) throw 'Invalid mix difficulty';
 		var next:SwagSong = VSliceLibrary.open(selected,selected.difficulties[difficulty]);
+		// The trusted mix stays in memory. An exported chart must not include local file paths.
+		Reflect.deleteField(next,'sereinMix');
 		var previous = current;
 		var oldMix = mix;
 		current = next;
@@ -52,6 +54,11 @@ class NativeSong {
 		Song.chartPath = null;
 		Song.loadedSongName = selected.id;
 		return next;
+	}
+
+	/** Only transfer an existing session between in-memory editor snapshots. */
+	public static function switchEditorSnapshot(previous:SwagSong,next:SwagSong):Void {
+		if (active(previous) && next != null && previous.song == next.song) current = next;
 	}
 
 	public static function reload(difficulty:Int):SwagSong return load(mix,difficulty);
@@ -293,6 +300,7 @@ class NativeSong {
 	public static function audio():SongAudioSelection {
 		var result = new SongAudioSelection();
 		result.instrumental = mix.instrumental;
+		result.applyOffsets(current);
 		result.player = mix.playerVoices[0];
 		result.opponent = mix.opponentVoices[0];
 		result.extraPlayer = mix.playerVoices.slice(1);

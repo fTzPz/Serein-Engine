@@ -1,6 +1,6 @@
 # Release candidate acceptance — Serein 2.0.4
 
-**Build 20014 · channel candidate · not published.** The current owner has paused compilation. Do not run native builds, launch build workflows, produce packages or publish until authorized. No new native or physical-device acceptance is claimed here.
+**Build 20014 · channel candidate · not published.** Windows and Android test builds are authorized. Publication requires a separate decision. CI results and physical-device acceptance must be recorded separately.
 
 ## New editor: Chart Doctor
 
@@ -20,9 +20,9 @@ python3 tools/test_release_source_contracts.py
 python3 tools/test_apk_variants.py
 ```
 
-These do not compile. Content warnings must be investigated (path coverage, byte differences, missing sets and videos); differing bytes alone do not prove bad audio. Do not retrieve, replace or redistribute game assets without authorization. Run the full Haxe, platform and runtime regressions only after the build freeze is lifted.
+These do not compile. Content warnings must be investigated (path coverage, byte differences, missing sets and videos); differing bytes alone do not prove bad audio. Do not retrieve, replace or redistribute game assets without authorization. For native verification, push a source change to `work/serein-release-candidate` with `[build serein]` in the commit message or manually dispatch both workflows on this branch. The candidate uses test signing for Android. It does not publish releases or supply production signing credentials.
 
-## Acceptance evidence (after compilation is authorized)
+## Acceptance evidence
 
 Use a clean checkout of the exact candidate revision. Store a copy of [release-evidence.example.json](release-evidence.example.json) outside the checkout, set the real revision, version and build, and record each result against actual logs, environment and test observations. For the four artifact gates, record the path relative to the local artifact directory plus SHA-256 of the exact ZIP/APK. The checks are:
 

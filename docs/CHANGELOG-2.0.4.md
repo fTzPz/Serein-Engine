@@ -8,7 +8,11 @@ Not a verified release. Psych API remains 1.0.6.
 - Version/build mirrors and stable update endpoint separated from development metadata.
 - Local release acceptance checker binds all required evidence and distinct package digests to the exact Git revision; it never compiles or publishes.
 - Android package cross-validation rejects reused APKs and empty native-library evidence.
-- Runtime verification pending; no new native builds started.
+- Device verification is pending. Android packaging checks separate ARM64, ARMv7 and universal test APKs against both native builds.
+- Playback, Freeplay and the chart editor use the selected instrumental and signed voice delays. Correcting drift on one track leaves synchronized voices running.
+- Story Mode and Freeplay resolve exact difficulty identifiers first, then unique case-insensitive matches. Custom difficulties can display their own text.
+- The mask event codec retains typed off values. Weekend health reactions follow the current actor after swaps.
+- The local pack checker can install verified files into a new directory without replacing existing mods.
 
 ## Source changes
 - Deterministic chart generation, sensitivity, onset validation and sustain bounds.
@@ -21,7 +25,7 @@ Not a verified release. Psych API remains 1.0.6.
 - Official asset comparison utility.
 
 ## Dependency review
-19 pinned entries; all commit IDs have valid SHA-1 syntax. Project haxelib entries not in lock: hxcpp-debug-server. Resolve debug-only dependency before debug builds. No installation or upstream revision verification performed. Existing Plus-derived dependencies remain pinned.
+19 pinned entries; all commit IDs have valid SHA-1 syntax. Project haxelib entries not in lock: hxcpp-debug-server. Resolve debug-only dependency before debug builds. Matched every package name and version to the manifest at its locked commit and checked both patches against their recorded input and output hashes. Full native installation still requires platform verification. Existing Plus-derived dependencies remain pinned.
 
 ## Release gates (not passed yet)
 - Compare official FNF assets and restore charts, offsets and atlas pairs without redistributing unauthorized assets.
@@ -36,7 +40,7 @@ Not a verified release. Psych API remains 1.0.6.
 - Story Mode checks the next chart before switching states. Freeplay previews, gameplay, external events and editor audio follow bundled Erect remix folders.
 - Stage coordinate validation also covers imported stages. The character camera helper follows the player X sign convention used by gameplay. Campaign lights clean up cached characters. DisableMask and EnableMask with off, false or 0 remove the tank mask.
 - PhillyStreets accepts a Nene Reaction event. An empty first value uses surprised if installed, otherwise hairBlowNormal when available. The stage skips busy characters and knife sequences. No teaser timing or replacement animation is included. The chart author must supply the cue.
-- Cutscene queues work in intro-video.json and ending-video.json. A v1 file still selects a single video. A v2 file uses a clips array of 1–64 entries. Each entry has a relative clip ID and boolean skippable and storyOnly fields. Missing videos are skipped. The last playable video hands control back to the song. Example for a manually authored configuration (the editor still writes v1)
+- Cutscene queues work in intro-video.json and ending-video.json. A v1 file still selects a single video. A v2 file uses a clips array of 1–64 entries. Each entry has a relative clip ID and boolean skippable and storyOnly fields. Missing videos are skipped. The last playable video hands control back to the song. The editor saves one clip as v1 and multiple clips as v2. It can reorder clips and preview both mode filters. Example configuration
 
 ```json
 {"version":2,"clips":[{"clip":"opening","skippable":true,"storyOnly":true},{"clip":"transition","skippable":true,"storyOnly":false}]}

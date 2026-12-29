@@ -19,10 +19,7 @@ case "$1" in
   package)
     cp export/liblime-64.so .haxelib/lime/pinned/ndll/Android/liblime-64.so
     python3 tools/prepare_android.py 2>&1 | tee validation/android-lime-native.log
-    python3 tools/stage_android_libraries.py
-    apk=export/SereinEngine-android-debug.apk
-    python3 tools/assemble_android.py --variant debug --output "$apk" 2>&1 | tee validation/android-assembly.log
-    python3 tools/verify_android.py "$apk"
-    sha256sum "$apk" | tee -a "$GITHUB_STEP_SUMMARY"
+    python3 tools/build_apk_variants.py --variant debug 2>&1 | tee validation/android-assembly.log
+    sha256sum dist/SereinEngine-*-Debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
     ;;
 esac

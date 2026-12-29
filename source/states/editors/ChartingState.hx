@@ -35,6 +35,8 @@ import backend.Highscore;
 import backend.Difficulty;
 import backend.SongAudio;
 import backend.SongAudioPlayback;
+import backend.SongAudioPlayback.VocalTrack;
+import backend.NativeSong;
 import backend.SongAudioResolver.SongAudioSelection;
 import backend.EditorFilePicker;
 import backend.ui.SereinEditorTheme;
@@ -100,11 +102,12 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	var selectingTool:Bool = false;
 	var cleanChartSnapshot:String = null;
 	static var generatorReturnBaseline:{song:String, path:String, clean:String} = null;
-	static var stagePreviewReturn:{chart:String,path:String,clean:String,time:Float} = null;
+	static var stagePreviewReturn:{chart:SwagSong,path:String,clean:String,time:Float} = null;
 	public static function restoreStagePreview():Bool {
 		if(stagePreviewReturn==null)return false;
 		var snapshot=stagePreviewReturn;stagePreviewReturn=null;
-		PlayState.SONG=cast Json.parse(snapshot.chart);
+		NativeSong.switchEditorSnapshot(PlayState.SONG,snapshot.chart);
+		PlayState.SONG=snapshot.chart;
 		Song.chartPath=snapshot.path;
 		Conductor.songPosition=snapshot.time;
 		generatorReturnBaseline={song:PlayState.SONG.song,path:snapshot.path,clean:snapshot.clean};
@@ -137,7 +140,9 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		['V-Slice Bop Camera Once', 'Value 1: JSON with camGame and camHUD intensity multipliers. Omit a camera to leave it untouched.'],
 		['V-Slice Prop Animation', 'Value 1: Case-sensitive stage prop. Value 2: JSON with anim (clip) and force (boolean).'],
 		['V-Slice Raw Event', 'Value 1: Original event name. Value 2: Original JSON. Preserved for export without a built-in gameplay action.'],
-		['EnableMask', 'Enable the alternate mask for the active stage. No values required.'],
+		['EnableMask', 'Enable the alternate tank mask. Value 1 of off, false or 0 releases it.'],
+		['DisableMask', 'Remove the alternate tank mask and restore normal stage lighting.'],
+		['Nene Reaction', 'Weekend reaction on Philly Streets. Leave Value 1 empty for automatic selection, or choose surprised, hairBlowNormal, combo50, combo100 or combo200.'],
 		['Camera Follow Pos', "Value 1: X\nValue 2: Y\n\nThe camera won't change the follow point\nafter using this, for getting it back\nto normal, leave both values blank."],
 		['Alt Idle Animation', "Sets a specified postfix after the idle animation name.\nYou can use this to trigger 'idle-alt' if you set\nValue 2 to -alt\n\nValue 1: Character to set (Dad, BF or GF)\nValue 2: New postfix (Leave it blank to disable)"],
 		['Screen Shake', "Value 1: Camera shake\nValue 2: HUD shake\n\nEvery value works as the following example: \"1, 0.05\".\nThe first number (1) is the duration.\nThe second number (0.05) is the intensity."],
@@ -291,10 +296,23 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	var movingNotesLastData:Int = 0;
 	var movingNotesLastY:Float = 0;
 	
-	var vocals:FlxSound = new FlxSound();
-	var opponentVocals:FlxSound = new FlxSound();
-	var girlfriendVocals:FlxSound = new FlxSound();
-	function vocalTracks():Array<FlxSound> return [vocals, opponentVocals, girlfriendVocals];
+	var vocals:VocalTrack = new VocalTrack(0);
+	var opponentVocals:VocalTrack = new VocalTrack(1);
+	var girlfriendVocals:VocalTrack = new VocalTrack(2);
+	var extraVocals:Array<VocalTrack> = [];
+	function vocalTracks():Array<FlxSound> {
+		var tracks:Array<FlxSound> = [vocals,opponentVocals,girlfriendVocals];
+		for (track in extraVocals) tracks.push(track);
+		return tracks;
+	}
+
+	function disposeExtraVocals():Void {
+		for (track in extraVocals) {
+			FlxG.sound.list.remove(track);
+			track.destroy();
+		}
+		extraVocals.resize(0);
+	}
 
 	var timeLine:FlxSprite;
 	var infoText:FlxText;
@@ -813,7 +831,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		var current = chartSnapshot();
 		var open = function() {
 			generatorReturnBaseline = {song: PlayState.SONG.song, path: Song.chartPath, clean: cleanChartSnapshot};
-			var original:SwagSong = cast haxe.Json.parse(current);
+			var original:SwagSong = NativeSong.active(PlayState.SONG) ? PlayState.SONG : cast haxe.Json.parse(current);
 			chartEditorSave.flush();
 			MusicBeatState.switchState(new ChartGeneratorState(original, Song.chartPath, Conductor.songPosition));
 		};
@@ -881,6 +899,10 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	function importSongAudio(role:String):Void
 	{
 		if(audioPicker.busy || !fileDialog.completed) return;
+		if (NativeSong.active(PlayState.SONG)) {
+			showOutput('Pack audio is read-only. Save a separate chart and reopen it before importing replacement audio.', true);
+			return;
+		}
 		PsychUIInputText.focusOn = null;
 		setSongPlaying(false);
 		audioPicker.openAudio(function(file) {
@@ -1044,8 +1066,9 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 		bpmStepper.value = PlayState.SONG.bpm;
 		scrollSpeedStepper.value = PlayState.SONG.speed;
-		audioOffsetStepper.value = Reflect.hasField(PlayState.SONG, 'offset') ? PlayState.SONG.offset : 0;
-		Conductor.offset = audioOffsetStepper.value;
+		var chartOffset = PlayState.SONG.offset;
+		Conductor.offset = chartOffset != null && Math.isFinite(chartOffset) ? chartOffset : 0;
+		audioOffsetStepper.value = Conductor.offset;
 
 		playerDropDown.selectedLabel = PlayState.SONG.player1;
 		opponentDropDown.selectedLabel = PlayState.SONG.player2;
@@ -1345,7 +1368,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		}
 		else if(FlxG.sound.music != null)
 		{
-			synchronizeVocals();
+			synchronizeVocals(lastTime);
 
 			var section = sectionForTime(Conductor.songPosition);
 			if (section != curSec) loadSection(section);
@@ -2110,6 +2133,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 	function loadChart(song:SwagSong)
 	{
+		if (!NativeSong.active(song)) NativeSong.clear();
 		PlayState.SONG = song;
 		StageData.loadDirectory(PlayState.SONG);
 		Conductor.bpm = PlayState.SONG.bpm;
@@ -2123,6 +2147,8 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		if (!Math.isFinite(Conductor.offset)) Conductor.offset = 0;
 		var time:Float = Math.max(0, Conductor.songPosition - Conductor.offset);
 		audioReady = false;
+		disposeExtraVocals();
+		audioSelection = null;
 		for(track in vocalTracks()) { @:privateAccess track.cleanup(true); }
 		if(FlxG.sound.music != null) FlxG.sound.music.stop();
 		// No old song or placeholder beep can remain behind a failed import.
@@ -2145,11 +2171,14 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		}
 		try
 		{
-			audioSelection = SongAudio.resolve(backend.Song.resourceName(PlayState.SONG), {
+			audioSelection = NativeSong.active(PlayState.SONG) ? NativeSong.audio() : SongAudio.resolve(backend.Song.resourceName(PlayState.SONG), {
 				mode: SongAudio.modeOf(PlayState.SONG), player: characterData.vocalsP1,
 				opponent: characterData.vocalsP2, girlfriend: characterData.vocalsP3
 			});
-			var instrumental = SongAudio.load(audioSelection.instrumental);
+			if (!NativeSong.active(PlayState.SONG)) audioSelection.applyOffsets(PlayState.SONG);
+			vocals.setDelay(audioSelection.playerOffset);
+			opponentVocals.setDelay(audioSelection.opponentOffset);
+			var instrumental = SongAudio.load(audioSelection.instrumental,'inst');
 			if(instrumental == null) throw 'Instrumental not found. Import Inst.ogg for this song.';
 			FlxG.sound.playMusic(instrumental, 0, false);
 			FlxG.sound.music.pause();
@@ -2159,18 +2188,23 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			if(!audioReady) throw 'The instrumental could not be decoded.';
 			if(PlayState.SONG.needsVoices)
 			{
-				var paths = audioSelection.mode == 'mixed' ? [audioSelection.mixed, null, null]
-					: [audioSelection.player, audioSelection.opponent, audioSelection.girlfriend];
-				var tracks = vocalTracks();
-				for(index in 0...tracks.length)
+				var paths = audioSelection.vocalPaths();
+				var primary:Array<VocalTrack> = [vocals,opponentVocals,girlfriendVocals];
+				for(index in 0...paths.length)
 				{
 					var sound = SongAudio.load(paths[index]);
-					if(sound == null) continue;
-					tracks[index].loadEmbedded(sound, false, false);
-					tracks[index].volume = 0;
-					tracks[index].play();
+					if(sound == null || sound.length <= 0) continue;
+					var role = audioSelection.vocalRole(index);
+					var track = index < 3 ? primary[index] : new VocalTrack(role,audioSelection.offsetForRole(role));
+					track.loadEmbedded(sound, false, false);
+					track.autoDestroy = false;
+					track.volume = 0;
+					if (index >= 3) {
+						extraVocals.push(track);
+						FlxG.sound.list.add(track);
+					}
 				}
-				SongAudioPlayback.sync(tracks, time, false, playbackRate);
+				SongAudioPlayback.sync(vocalTracks(), time, false, playbackRate);
 			}
 			if(audioStatus != null) audioStatus.text = 'Audio: ' + (audioSelection.mode == 'mixed' ? 'Inst + mixed vocals' : 'Inst + separate voices');
 			if(audioSelection.warnings.length > 0) showOutput(audioSelection.warnings.join(' / '), true);
@@ -2208,13 +2242,14 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		if(playerMuteCheckBox.checked) vocals.volume = 0;
 		if(opponentMuteCheckBox.checked) opponentVocals.volume = 0;
 		if(girlfriendMuteCheckBox.checked) girlfriendVocals.volume = 0;
+		for (track in extraVocals) track.volume = track.role == 0 ? vocals.volume : opponentVocals.volume;
 	}
 
 	var playbackRate:Float = 1;
 	function setPitch(?value:Null<Float>)
 	{
 		if(value == null) value = playbackRate;
-		SongAudioPlayback.setPitch([FlxG.sound.music, vocals, opponentVocals, girlfriendVocals], value);
+		SongAudioPlayback.setPitch([FlxG.sound.music].concat(vocalTracks()), value);
 	}
 
 	function setSongPlaying(doPlay:Bool)
@@ -2232,16 +2267,12 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		}
 	}
 
-	function synchronizeVocals():Void
+	function synchronizeVocals(previousChartTime:Float):Void
 	{
 		if(!audioReady || FlxG.sound.music == null) return;
 		var master = FlxG.sound.music;
-		for(track in vocalTracks())
-		{
-			if(master.time >= track.length) { track.pause(); continue; }
-			if(Math.abs(track.time - master.time) > 30 || track.playing != master.playing)
-				SongAudioPlayback.sync([track], master.time, master.playing, playbackRate);
-		}
+		if (master.playing) SongAudioPlayback.correctDrift(vocalTracks(),master.time,playbackRate,30);
+		else if (previousChartTime != master.time + Conductor.offset) SongAudioPlayback.sync(vocalTracks(),master.time,false,playbackRate);
 	}
 
 	function reloadNotes()
@@ -4268,7 +4299,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		scrollSpeedStepper = new PsychUINumericStepper(objX + 90, objY, 0.1, 1, 0.1, 10, 2);
 		scrollSpeedStepper.onValueChange = function() PlayState.SONG.speed = scrollSpeedStepper.value;
 
-		audioOffsetStepper = new PsychUINumericStepper(objX + 180, objY, 1, 0, -500, 500, 0);
+		audioOffsetStepper = new PsychUINumericStepper(objX + 180, objY, 1, 0, -86400000, 86400000, 3, 80);
 		audioOffsetStepper.onValueChange = function()
 		{
 			PlayState.SONG.offset = audioOffsetStepper.value;
@@ -5831,8 +5862,10 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		setSongPlaying(false);
 		updateChartData();
 		if(stagePreview){
-			stagePreviewReturn={chart:Json.stringify(PlayState.SONG),path:Song.chartPath,clean:cleanChartSnapshot,time:Conductor.songPosition};
-			PlayState.SONG=cast Json.parse(stagePreviewReturn.chart);
+			var previewSong:SwagSong = cast Json.parse(Json.stringify(PlayState.SONG));
+			stagePreviewReturn={chart:PlayState.SONG,path:Song.chartPath,clean:cleanChartSnapshot,time:Conductor.songPosition};
+			NativeSong.switchEditorSnapshot(PlayState.SONG,previewSong);
+			PlayState.SONG=previewSong;
 			PlayState.startOnTime=0;
 			PlayState.chartingMode=true;
 		}
@@ -5862,6 +5895,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 	override function destroy()
 	{
+		disposeExtraVocals();
 		Note.globalRgbShaders = [];
 		backend.NoteTypesConfig.clearNoteTypesData();
 

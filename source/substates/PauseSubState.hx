@@ -44,7 +44,7 @@ class PauseSubState extends MusicBeatSubstate
     public var practiceText:FlxText;
     public var skipTimeText:FlxText;
     public var skipTimeTracker:Alphabet;
-    public var curTime:Float = Math.max(0, Conductor.songPosition);
+    public var curTime:Float = Math.max(0, Conductor.songPosition - Conductor.offset);
     public var missingTextBG:FlxSprite;
     public var missingText:FlxText;
     public var dateTimeText:FlxText;
@@ -358,8 +358,9 @@ class PauseSubState extends MusicBeatSubstate
 						curTime += 45000 * elapsed * (controls.UI_LEFT ? -1 : 1);
 					}
 
-					if(curTime >= FlxG.sound.music.length) curTime -= FlxG.sound.music.length;
-					else if(curTime < 0) curTime += FlxG.sound.music.length;
+					var length = FlxG.sound.music.length;
+					if (length <= 0) curTime = 0;
+					else if (curTime < 0 || curTime >= length) curTime = ((curTime % length) + length) % length;
 					updateSkipTimeText();
 				}
 		}
@@ -450,17 +451,19 @@ class PauseSubState extends MusicBeatSubstate
 					restartSong();
 					PlayState.chartingMode = false;
 				case 'Skip Time':
-					if(curTime < Conductor.songPosition)
+					// The widget displays audio time. Notes are indexed in chart time.
+					var target = curTime + Conductor.offset;
+					if (target < Conductor.songPosition - 0.001)
 					{
-						PlayState.startOnTime = curTime;
+						PlayState.startOnTime = Math.max(0, target);
 						restartSong(true);
 					}
 					else
 					{
-						if (curTime != Conductor.songPosition)
+						if (target > Conductor.songPosition + 0.001)
 						{
-							PlayState.instance.clearNotesBefore(curTime);
-							PlayState.instance.setSongTime(curTime);
+							PlayState.instance.clearNotesBefore(target);
+							PlayState.instance.setSongTime(target);
 						}
 						close();
 					}
@@ -578,7 +581,7 @@ class PauseSubState extends MusicBeatSubstate
 				item.alpha = 1;
 				if(item == skipTimeTracker)
 				{
-					curTime = Math.max(0, Conductor.songPosition);
+					curTime = Math.max(0, Conductor.songPosition - Conductor.offset);
 					updateSkipTimeText();
 				}
 			}

@@ -172,23 +172,7 @@ class PhillyStreets extends BaseStage
 		add(spraycanPile);
 		darkenable.push(spraycanPile);
 
-		if(gf != null)
-		{
-			gf.animation.callback = function(name:String, frameNumber:Int, frameIndex:Int)
-			{
-				switch(currentNeneState)
-				{
-					case STATE_PRE_RAISE:
-						if (name == 'danceLeft' && frameNumber >= 14)
-						{
-							animationFinished = true;
-							transitionState();
-						}
-					default:
-						// Ignore.
-				}
-			}
-		}
+		bindNene();
 	}
 
 	function startDarnellIntro():Void
@@ -376,28 +360,19 @@ class PhillyStreets extends BaseStage
 	override function startSong()
 	{
 		abot.snd = FlxG.sound.music;
+		bindNene();
+	}
+
+	// Poll the active actor instead of replacing animation callbacks owned by scripts.
+	function bindNene():Void {
+		if (gf == neneActor) return;
+		if (neneActor != null && currentNeneState != STATE_DEFAULT) neneActor.skipDance = false;
 		neneActor = gf;
-		if (gf != null) gf.animation.finishCallback = onNeneAnimationFinished;
+		currentNeneState = STATE_DEFAULT;
+		blinkCountdown = MIN_BLINK_DELAY;
+		animationFinished = false;
 	}
-	
-	function onNeneAnimationFinished(name:String)
-	{
-		if(!game.startedCountdown || gf == null || gf != neneActor) return;
 
-		switch(currentNeneState)
-		{
-			case STATE_RAISE, STATE_LOWER:
-				if (name == 'raiseKnife' || name == 'lowerKnife')
-				{
-					animationFinished = true;
-					transitionState();
-				}
-
-			default:
-				// Ignore.
-		}
-	}
-	
 	var casingGroup:FlxSpriteGroup;
 	var casingFrames:FlxAtlasFrames;
 	var gunPrepSnd:FlxSound;
@@ -510,10 +485,13 @@ class PhillyStreets extends BaseStage
 			rainShader.update(elapsed);
 		}
 		
+		bindNene();
 		if (gf == null || !game.startedCountdown || !gf.hasAnimation('raiseKnife')
 			|| !gf.hasAnimation('idleKnife') || !gf.hasAnimation('lowerKnife')) return;
 
-		animationFinished = gf.isAnimationFinished();
+		animationFinished = gf.isAnimationFinished() ||
+			(currentNeneState == STATE_PRE_RAISE && gf.getAnimationName() == 'danceLeft'
+				&& !gf.isAnimateAtlas && gf.animation.curAnim != null && gf.animation.curAnim.curFrame >= 14);
 		transitionState();
 	}
 
@@ -522,7 +500,7 @@ class PhillyStreets extends BaseStage
 		switch (currentNeneState)
 		{
 			case STATE_DEFAULT:
-				if (game.health <= VULTURE_THRESHOLD)
+				if (game.health <= VULTURE_THRESHOLD && !gf.specialAnim && !gf.skipDance)
 				{
 					currentNeneState = STATE_PRE_RAISE;
 					gf.skipDance = true;
@@ -771,22 +749,28 @@ class PhillyStreets extends BaseStage
 	override function eventCalled(eventName:String, value1:String, value2:String, numeric1:Null<Float>, numeric2:Null<Float>, time:Float):Void
 	{
 		if (eventName == 'Change Character') {
-			if (gf != neneActor) {
-				if (neneActor != null && currentNeneState != STATE_DEFAULT) neneActor.skipDance = false;
-				neneActor = gf;
-				currentNeneState = STATE_DEFAULT;
-				animationFinished = false;
-			}
+			bindNene();
 			return;
 		}
 		if (eventName != 'Nene Reaction' || gf == null || !StringTools.startsWith(gf.curCharacter, 'nene')
 			|| currentNeneState != STATE_DEFAULT || gf.specialAnim || gf.skipDance) return;
 		var clip = StringTools.trim(value1 ?? '');
+		// Native CustomEvent passes the authored JSON. Only accept its clip parameter.
+		if (StringTools.startsWith(clip,'{')) {
+			try {
+				var payload:Dynamic = haxe.Json.parse(clip);
+				if (payload.name != eventName) return;
+				clip = '';
+				if (Std.isOfType(payload.params,Array)) for (param in (cast payload.params:Array<Dynamic>))
+					if (param != null && param.name == 'clip' && Std.isOfType(param.value,String))
+						clip = StringTools.trim(param.value);
+			} catch (_:Dynamic) return;
+		}
 		if (!['', 'surprised', 'combo50', 'combo100', 'combo200', 'hairBlowNormal'].contains(clip)) return;
 		if (clip == '') clip = gf.hasAnimation('surprised') ? 'surprised' : 'hairBlowNormal';
 		if (!gf.hasAnimation(clip)) return;
 		gf.playAnim(clip, true);
-		gf.specialAnim = true;
+		if (gf.getAnimationName() == clip) gf.specialAnim = true;
 	}
 
 	override function goodNoteHit(note:Note)

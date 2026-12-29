@@ -15,6 +15,7 @@ typedef NativeMix = {
 	var chartPath:String;
 	var difficulties:Array<String>;
 	var instrumental:String;
+	@:optional var instrumentalId:String;
 	var playerVoices:Array<String>;
 	var opponentVoices:Array<String>;
 	var mixed:String;
@@ -111,7 +112,7 @@ class VSliceLibrary {
 		var opponent = voices(audio,chars.opponent,chars.opponentVocals,suffix).filter(p -> !player.contains(p));
 		var mixed = '$audio/Voices$suffix.ogg';
 		return {id:id,owner:owner,variation:suffix == '' ? '' : suffix.substr(1),player:chars.player,
-			metadata:meta,chartPath:path,difficulties:diffs,instrumental:track,
+			metadata:meta,chartPath:path,difficulties:diffs,instrumental:track,instrumentalId:inst,
 			playerVoices:player,opponentVoices:opponent,
 			mixed:player.length + opponent.length == 0 && exists(mixed) ? mixed : null};
 	}
@@ -167,7 +168,16 @@ class VSliceLibrary {
 		var input:Dynamic = Reflect.copy(raw);
 		input.notes = {};
 		Reflect.setField(input.notes,difficulty,Reflect.field(raw.notes,difficulty));
-		var result = ChartConverter.convert(input,m.metadata);
+		// The scanner may have inferred the dedicated instrumental from its filename.
+		// Pass its ID to the converter without modifying the original metadata.
+		var meta:Dynamic = m.metadata;
+		if (m.instrumentalId != null && meta.playData.characters.instrumental == null) {
+			meta = Reflect.copy(m.metadata);
+			meta.playData = Reflect.copy(meta.playData);
+			meta.playData.characters = Reflect.copy(meta.playData.characters);
+			meta.playData.characters.instrumental = m.instrumentalId;
+		}
+		var result = ChartConverter.convert(input,meta);
 		var song:Dynamic = result.charts.get(difficulty);
 		if (song == null) throw 'Cannot load ' + m.chartPath;
 		song.song = m.id;

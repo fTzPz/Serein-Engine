@@ -5,6 +5,8 @@ import shaders.ErrorHandledShader;
 
 /** Character illumination presets for Serein's built-in stage variants. */
 class CampaignLighting extends BaseStage {
+    static final enableMask = 'EnableMask'.toLowerCase();
+    static final disableMask = 'DisableMask'.toLowerCase();
     final lamp:Array<Float>;
     var effect:CampaignLightShader;
     var masked:TankMaskLight;
@@ -40,12 +42,12 @@ class CampaignLighting extends BaseStage {
             if (maskedActor != dad) releaseMask();
             createPost();
         }
-        if (action == 'disablemask' || (action == 'enablemask' &&
+        if (action == disableMask || (action == enableMask &&
             ['off', 'false', '0'].contains(StringTools.trim(value1 ?? '').toLowerCase()))) {
             releaseMask();
             return;
         }
-        if (action != 'enablemask' || !tankStage || !ClientPrefs.data.shaders || dad == null
+        if (action != enableMask || !tankStage || !ClientPrefs.data.shaders || dad == null
             || dad.curCharacter != 'tankman-bloody' || masked != null || (dad.shader != effect && dad.shader != null)) return;
         var path = backend.NativeSong.packImage('stages','tankmanBattlefieldErect','masks/mask-tankman-bloody');
         var graphic = path != null ? Paths.image(path,null,false) :

@@ -33,6 +33,29 @@ class SongAudioSelection
 	public var warnings:Array<String> = [];
 	public var extraPlayer:Array<String> = [];
 	public var extraOpponent:Array<String> = [];
+	public var playerOffset:Float = 0;
+	public var opponentOffset:Float = 0;
+
+	/** A converted Psych chart retains timing without a dependency on pack paths. */
+	public function applyOffsets(chart:Dynamic):Void
+	{
+		var data:Dynamic = chart == null ? null : Reflect.field(chart, 'sereinVocalOffsets');
+		function read(key:String):Float {
+			if (Type.typeof(data) != TObject) return 0;
+			var value:Dynamic = Reflect.field(data,key);
+			return (Std.isOfType(value,Float) || Std.isOfType(value,Int)) && Math.isFinite(value) ? value : 0;
+		}
+		playerOffset = read('player');
+		opponentOffset = read('opponent');
+	}
+
+	/** Indices follow vocalPaths; extra stems stay with their character. */
+	public function vocalRole(index:Int):Int
+		return index < 3 ? index : (index - 3 < extraPlayer.length ? 0 : 1);
+
+	public function offsetForRole(role:Int):Float
+		return role == 0 ? playerOffset : role == 1 ? opponentOffset : 0;
+
 	public var ready(get, never):Bool;
 	function get_ready():Bool return instrumental != null;
 	public function new() {}

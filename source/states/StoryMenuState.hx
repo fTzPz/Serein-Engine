@@ -49,6 +49,7 @@ class StoryMenuState extends MusicBeatState
 
 	public var difficultySelectors:FlxGroup;
 	public var sprDifficulty:FlxSprite;
+	var difficultyText:FlxText;
 	public var leftArrow:FlxSprite;
 	public var rightArrow:FlxSprite;
 
@@ -202,6 +203,10 @@ class StoryMenuState extends MusicBeatState
 		sprDifficulty = new FlxSprite(0, leftArrow.y);
 		sprDifficulty.antialiasing = ClientPrefs.data.antialiasing;
 		difficultySelectors.add(sprDifficulty);
+		difficultyText = new FlxText(leftArrow.x + 60,leftArrow.y,308,'',24);
+		difficultyText.setFormat(Paths.font("vcr.ttf"),24,FlxColor.WHITE,CENTER,FlxTextBorderStyle.OUTLINE,FlxColor.BLACK);
+		difficultyText.visible = false;
+		difficultySelectors.add(difficultyText);
 
 		rightArrow = new FlxSprite(leftArrow.x + 376, leftArrow.y);
 		rightArrow.antialiasing = ClientPrefs.data.antialiasing;
@@ -251,7 +256,7 @@ class StoryMenuState extends MusicBeatState
 	function createFingerControls():Void
 	{
 		FlxG.mouse.visible=false;
-		leftArrow.visible=rightArrow.visible=sprDifficulty.visible=false;
+		leftArrow.visible=rightArrow.visible=sprDifficulty.visible=difficultyText.visible=false;
 		var bar=new FlxSprite(0,FlxG.height-76).makeGraphic(FlxG.width,76,0xF21D1B25);
 		bar.scrollFactor.set();add(bar);
 		for (button in backend.ui.StoryTouchInput.buttons(safeWidth(),FlxG.height))
@@ -271,7 +276,7 @@ class StoryMenuState extends MusicBeatState
 	function updateFingerControls(elapsed:Float):Void
 	{
 		if(fingerCursor==null) return;
-		var caption='DIFFICULTY: '+Difficulty.getString(curDifficulty,false);
+		var caption=Difficulty.list.length == 0 ? 'NO CHART' : 'DIFFICULTY: '+Difficulty.getString(curDifficulty,false);
 		if(fingerDifficulty.text!=caption) fingerDifficulty.text=caption;
 		if(subState!=null || movedBack || selectedWeek) {
 			finger.cancel();fingerCursor.alpha=0;return;
@@ -391,7 +396,7 @@ class StoryMenuState extends MusicBeatState
 				openSubState(backend.ScriptableSubstate.tryCreate('GameplayChangersSubstate', new GameplayChangersSubstate()));
 				removeTouchPad();
 			}
-			else if(controls.RESET || (touchPad != null && touchPad.buttonY.justPressed))
+			else if(curDifficulty >= 0 && (controls.RESET || (touchPad != null && touchPad.buttonY.justPressed)))
 			{
 				persistentUpdate = false;
 				openSubState(backend.ScriptableSubstate.tryCreate('ResetScoreSubState', new ResetScoreSubState('', curDifficulty, '', PlayState.storyWeek)));
@@ -526,6 +531,11 @@ class StoryMenuState extends MusicBeatState
 
 	function changeDifficulty(change:Int = 0):Void
 	{
+		if (Difficulty.list.length == 0) {
+			curDifficulty = -1;
+			intendedScore = 0;
+			return;
+		}
 		curDifficulty += change;
 
 		if (curDifficulty < 0)
@@ -536,10 +546,17 @@ class StoryMenuState extends MusicBeatState
 		WeekData.setDirectoryFromWeek(loadedWeeks[curWeek]);
 
 		var diff:String = Difficulty.getString(curDifficulty, false);
-		var newImage:FlxGraphic = Paths.image('menudifficulties/' + Paths.formatToSongPath(diff));
-		//trace(Mods.currentModDirectory + ', menudifficulties/' + Paths.formatToSongPath(diff));
-
-		if(sprDifficulty.graphic != newImage)
+		var key = 'menudifficulties/' + Paths.formatToSongPath(diff);
+		var newImage:FlxGraphic = Paths.fileExists('images/' + key + '.png', IMAGE) ? Paths.image(key) : null;
+		#if !mobile
+		sprDifficulty.visible = newImage != null;
+		difficultyText.visible = newImage == null;
+		if (newImage == null) {
+			difficultyText.text = Difficulty.getString(curDifficulty).toUpperCase();
+			difficultyText.y = leftArrow.y + (leftArrow.height - difficultyText.height) / 2;
+		}
+		#end
+		if(newImage != null && sprDifficulty.graphic != newImage)
 		{
 			sprDifficulty.loadGraphic(newImage);
 			sprDifficulty.x = leftArrow.x + 60;
@@ -553,7 +570,7 @@ class StoryMenuState extends MusicBeatState
 		lastDifficultyName = diff;
 
 		#if !switch
-		intendedScore = Highscore.getWeekScore(loadedWeeks[curWeek].fileName, curDifficulty);
+		intendedScore = curDifficulty < 0 ? 0 : Highscore.getWeekScore(loadedWeeks[curWeek].fileName, curDifficulty);
 		#end
 	}
 
@@ -633,7 +650,7 @@ class StoryMenuState extends MusicBeatState
 		txtTracklist.x = safeX((safeWidth() - txtTracklist.width) / 2 - safeWidth() * 0.35);
 
 		#if !switch
-		intendedScore = Highscore.getWeekScore(loadedWeeks[curWeek].fileName, curDifficulty);
+		intendedScore = curDifficulty < 0 ? 0 : Highscore.getWeekScore(loadedWeeks[curWeek].fileName, curDifficulty);
 		#end
 	}
 }

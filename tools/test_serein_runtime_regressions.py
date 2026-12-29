@@ -326,7 +326,12 @@ class SereinRuntimeRegressions {
   write('backups/manual.bkp','unrelated');
   write('backups/noise_2020-01-01_00-00-00.bkp','{"notes":[]}');
   var newest = backend.ChartBackups.save(typed,'content://storage/123',1);
-  check(FileSystem.exists('backups/'+newest) && !FileSystem.exists('backups/'+oldName),'retention keeps the new copy');
+  check(FileSystem.exists('backups/'+newest) && FileSystem.exists('backups/'+oldName),'URI autosave preserves an untitled draft');
+  var prior = backend.ChartBackups.save(typed,'charts/local.json',1);
+  var other = backend.ChartBackups.save(typed,'charts/local-hard.json',1);
+  var latest = backend.ChartBackups.save(typed,'charts/local.json',1);
+  check(FileSystem.exists('backups/'+latest) && !FileSystem.exists('backups/'+prior),'rotate the same saved chart only');
+  check(FileSystem.exists('backups/'+other) && FileSystem.exists('backups/'+newest),'retain the other difficulty and URI draft');
   check(File.getContent('backups/manual.bkp')=='unrelated' && FileSystem.exists('backups/noise_2020-01-01_00-00-00.bkp'),'unrelated files left untouched');
   var failedBackup=false;
   try { backend.ChartBackups.save(rows,null,1); } catch (_:Dynamic) { failedBackup=true; }
@@ -385,6 +390,9 @@ class SereinRuntimeRegressions {
   check(MenuSelection.difficulty(['Erect','Normal'],null,'missing','Normal')==1,'default uses current difficulty list index');
   check(MenuSelection.difficulty(['Erect','Nightmare'],null,'Nightmare','Normal')==1,'prior difficulty persists when still present');
   check(MenuSelection.difficulty(['Only'],null,null,'Normal')==0,'custom-only difficulty remains selectable');
+  check(MenuSelection.difficulty(['easy','normal'],null,null,'Normal')==1,'match a single case variant');
+  check(MenuSelection.difficulty(['easy','NORMAL','normal'],'normal',null,null)==2,'choose exact key first');
+  check(MenuSelection.difficulty(['easy','NORMAL','normal'],'Normal',null,null)==0,'ambiguous spelling does not select a random chart');
   check(MenuSelection.difficulty([],null,null,'Normal')==-1,'empty difficulty list has no fictitious selection');
   check(MenuSelection.nextSelectable(0,3,6,i->i==1)==1,'credits skips headings even when acceleration would cycle among headings');
   check(MenuSelection.nextSelectable(0,0,3,i->i==2)==2,'zero-change refresh cannot spin on a heading');

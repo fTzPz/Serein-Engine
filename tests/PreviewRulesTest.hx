@@ -8,6 +8,8 @@ import sys.io.File;
 import sys.FileSystem;
 import haxe.Json;
 import serein.converter.ChartEventCodec;
+import serein.converter.ChartConverter;
+import serein.editor.SereinCutsceneIntro as Intro;
 import serein.play.PackCampaign;
 import serein.play.PackDialogue;
 import serein.play.DinerEvents;
@@ -133,12 +135,20 @@ class PreviewRulesTest {
 		var shared = new VSliceLibrary();
 		shared.scan(root,'pack');
 		check(shared.songs[0].mixes[1].instrumental==dir+'/Inst.ogg','explicit shared instrumental');
-		var authored = meta('voice','alt');
+		var authored = meta('voice',null);
+		authored.offsets = {instrumental:10,altInstrumentals:{alt:41.5},
+			vocals:{voice:5},altVocals:{alt:{voice:122.25,echo:-44}}};
 		authored.playData.characters.playerVocals = ['voice','shared','shared','absent'];
 		File.saveContent(dir+'/Voices-shared.ogg','');
 		write('pulse-metadata-alt.json',authored);
 		var stems = new VSliceLibrary();
 		stems.scan(root,'pack');
+		var aligned = VSliceLibrary.open(stems.songs[0].mixes[1],'hard');
+		check(aligned.offset==41.5 && aligned.sereinVocalOffsets.player==122.25 && aligned.sereinVocalOffsets.opponent== -44,'signed offsets of implied instrumental');
+		check(aligned.sourceMetadata.playData.characters.instrumental==null,'inferred instrumental does not mutate metadata');
+		check(ChartConverter.vocalOffset(authored.offsets,'','voice')==5,'default take uses base offsets');
+		check(ChartConverter.vocalOffset(authored.offsets,'missing','voice')==0,'no delay borrowed from base take');
+		check(ChartConverter.vocalOffset({vocals:{voice:Math.NaN}},null,'voice')==0,'invalid time is neutral');
 		var tracks = stems.songs[0].mixes[1].playerVoices;
 		check(tracks.length == 2 && tracks[0] == dir+'/Voices-voice-alt.ogg' && tracks[1] == dir+'/Voices-shared.ogg','preserve mixed local and shared stems once');
 		check(Lambda.exists(stems.issues,issue -> issue.indexOf('absent') >= 0),'missing stem reported');
@@ -150,6 +160,20 @@ class PreviewRulesTest {
 		check(rejected,'no difficulty substitution');
 	}
 	static function movies() {
+		var first = Intro.make('scene/test.webm',false,true);
+		var second = Intro.make('after',true,false);
+		check(Intro.read(Intro.writeQueue([first])).clip==first.clip,'compatibility with v1');
+		var encoded = Intro.writeQueue([first,second]);
+		var queue = Intro.readQueue(encoded);
+		check(Json.parse(encoded).version==2 && queue.length==2 && !queue[0].skippable,'queue round trip');
+		check(Intro.forMode(queue,false).length==1 && Intro.forMode(queue,false)[0].clip=='after','freeplay excludes story only clips');
+		check(Intro.forMode(queue,true).length==2 && queue[0].clip==first.clip,'story order unaffected by preview');
+		check(Intro.readQueue(Intro.writeQueue([for (i in 0...64) first])).length==64,'maximum playlist');
+		for (bad in [[],[for (i in 0...65) first],[first,{version:1,clip:'../bad.mp4',skippable:false,storyOnly:true}]]) {
+			var refused = false;
+			try Intro.writeQueue(bad) catch (_:Dynamic) refused = true;
+			check(refused,'invalid queue rejected in full');
+		}
 		for (mix in ['', 'pico']) for (cursing in [true,false]) {
 			var key = PackVideos.tankIntro('stress',mix,cursing);
 			var expected = (mix == '' ? 'story/' : 'pico/') + (cursing ? 'cutscene.mkv' : 'cutscene-censored.mkv');
@@ -162,6 +186,11 @@ class PreviewRulesTest {
 		check(PackVideos.relative('ugh','','../cutscene.mkv') == null,'reject script path');
 	}
 	static function nativeEvents() {
+		var masks:Array<Dynamic> = Json.parse('[[10,[["EnableMask","off",""],["DisableMask","",""],["EnableMask",false,0]]]]');
+		var exportedMasks = ChartEventCodec.exportRows(masks);
+		check(exportedMasks[0].e=='PsychEvent' && exportedMasks[1].e=='DisableMask','preserve mask switch and native disable');
+		var restoredMasks = ChartEventCodec.importRows(cast exportedMasks);
+		check(restoredMasks[0][1][0][1]=='off' && restoredMasks[2][1][0][1]==false && restoredMasks[2][1][0][2]==0,'mask round trip preserves types');
 		var events:Array<Dynamic> = [
 			{t:0.25,e:'BopCameraOnce',v:{camGame:1.5,camHUD:0}},
 			{t:0.25,e:'PlayAnimation',v:{target:'RailLamp',anim:'on',force:true}},

@@ -6,7 +6,7 @@ import serein.play.CustomTimeline.CustomFrame;
 import serein.converter.VSliceEventPayload;
 import serein.play.GameplayRules.HoldScoring;
 
-import sys.thread.Thread;
+import backend.SongAudioPlayback.VocalTrack;
 import backend.Highscore;
 import backend.StageData;
 import backend.WeekData;
@@ -343,11 +343,11 @@ class PlayState extends MusicBeatState
 		return extraPlayer.length + extraOpponent.length == 0 ? primary : primary.concat(extraPlayer).concat(extraOpponent);
 	}
 
-	function loadExtraVocals(paths:Array<String>, target:Array<FlxSound>, volume:Float):Void {
+	function loadExtraVocals(paths:Array<String>, target:Array<FlxSound>, volume:Float, role:Int):Void {
 		for (path in paths) {
 			var resource = backend.SongAudio.load(path);
 			if (resource == null || resource.length <= 0) continue;
-			var track = new FlxSound().loadEmbedded(resource);
+			var track = new VocalTrack(role,songAudio.offsetForRole(role)).loadEmbedded(resource);
 			track.volume = volume;
 			target.push(track);
 		}
@@ -682,10 +682,7 @@ class PlayState extends MusicBeatState
 	public var startCallback:Void->Void = null;
 	public var endCallback:Void->Void = null;
 
-	private var shutdownThread:Bool = false;
-	private var gameFroze:Bool = false;
-	private var requiresSyncing:Bool = false;
-	private var lastCorrectSongPos:Float = -1.0;
+	private var syncSuspended:Bool = false;
 
 	private static var _lastLoadedModDirectory:String = '';
 	public static var nextReloadAll:Bool = false;
@@ -763,6 +760,9 @@ class PlayState extends MusicBeatState
 
 		PauseSubState.songName = null; //Reset to default
 		configureGameplay();
+		// FlxSound.time and authored note times are both in source milliseconds.
+		// Changing pitch changes elapsed playback time, not the chart's audio offset.
+		Conductor.offset = Reflect.hasField(PlayState.SONG, 'offset') && Math.isFinite(PlayState.SONG.offset) ? PlayState.SONG.offset : 0;
 		playbackRate = ClientPrefs.getGameplaySetting('songspeed');
 
 		keysArray = [
@@ -1835,9 +1835,6 @@ class PlayState extends MusicBeatState
 		}
 		playbackRate = value;
 		FlxG.animationTimeScale = value;
-		// FlxSound.time and authored note times are both in source milliseconds.
-		// Changing pitch changes elapsed playback time, not the chart's audio offset.
-		Conductor.offset = Reflect.hasField(PlayState.SONG, 'offset') && Math.isFinite(PlayState.SONG.offset) ? PlayState.SONG.offset : 0;
 		Conductor.safeZoneOffset = (isSlice() ? 160.0 : (ClientPrefs.data.safeFrames / 60) * 1000) * value;
 		#if VIDEOS_ALLOWED
 		setVideoCutsceneRate(value);
@@ -2081,8 +2078,7 @@ class PlayState extends MusicBeatState
 	#if VIDEOS_ALLOWED
 	function playSongVideos(queue:Array<serein.editor.SereinCutsceneIntro.SereinIntroVideo>):Bool
 	{
-		var playable = queue.filter(function(item) {
-			if (item.storyOnly && !isStoryMode) return false;
+		var playable = SereinCutsceneIntro.forMode(queue,isStoryMode).filter(function(item) {
 			var path = backend.NativeSong.localVideo(item.clip) ?? Paths.video(item.clip);
 			if (AssetLoader.exists(path, BINARY)) return true;
 			FlxG.log.warn('Missing cutscene clip: ' + item.clip);
@@ -2107,13 +2103,13 @@ class PlayState extends MusicBeatState
 		#if VIDEOS_ALLOWED
 		if (seenCutscene || chartingMode || startOnTime > 0 || skipCountdown || videoCutscene != null)
 			return false;
-		var cutscene = AssetLoader.loadText(Paths.json(songName + '/intro-video'));
+		var cutscene = AssetLoader.loadText(Paths.json(Paths.formatToSongPath(Song.resourceName(SONG)) + '/intro-video'));
 		if (cutscene != null)
 		{
 			try
 			{
 				var intro = SereinCutsceneIntro.readQueue(Paths.stripBOM(cutscene));
-				if (!isStoryMode && !Lambda.exists(intro, item -> !item.storyOnly)) return false;
+				if (SereinCutsceneIntro.forMode(intro,isStoryMode).length == 0) return false;
 				if (playSongVideos(intro)) return true;
 			}
 			catch (error:Dynamic) FlxG.log.warn('Invalid song intro for $songName: $error');
@@ -2141,7 +2137,7 @@ class PlayState extends MusicBeatState
 		if (endingVideoAttempted || chartingMode || startingSong || (videoCutscene != null && !videoCutscene.waiting)) return false;
 		endingVideoAttempted = true;
 		var ending:serein.editor.SereinCutsceneIntro.SereinIntroVideo = null;
-		var configuration = AssetLoader.loadText(Paths.json(songName + '/ending-video'));
+		var configuration = AssetLoader.loadText(Paths.json(Paths.formatToSongPath(Song.resourceName(SONG)) + '/ending-video'));
 		if (configuration != null) {
 			try return playSongVideos(SereinCutsceneIntro.readQueue(Paths.stripBOM(configuration)))
 			catch (error:Dynamic) FlxG.log.warn('Invalid song ending for $songName: $error');
@@ -2274,14 +2270,10 @@ class PlayState extends MusicBeatState
 			callOnScripts('onCountdownStarted');
 
 			var swagCounter:Int = 0;
-			if (startOnTime > 0) {
-				clearNotesBefore(startOnTime);
-				setSongTime(startOnTime - 350);
-				return true;
-			}
-			else if (skipCountdown)
-			{
-				setSongTime(0);
+			if (startOnTime > 0 || skipCountdown) {
+				if (startOnTime > 0) clearNotesBefore(startOnTime);
+				// startSong owns the first seek after installing this song's master.
+				Conductor.songPosition = Conductor.offset;
 				return true;
 			}
 			moveCameraSection();
@@ -2790,18 +2782,21 @@ class PlayState extends MusicBeatState
 
 	public function setSongTime(time:Float)
 	{
+		if (!Math.isFinite(time) || FlxG.sound.music == null) return;
 		previewHolds.clear();
 		ghostDelay = 0;
 		FlxG.sound.music.pause();
 		backend.codename.CodenameRuntime.pauseAudio();
 		backend.SongAudioPlayback.pause(vocalTracks());
 
-		FlxG.sound.music.time = time - Conductor.offset;
+		var masterTime = Math.max(0, Math.min(time - Conductor.offset, Math.max(0, FlxG.sound.music.length - 1)));
+		FlxG.sound.music.time = masterTime;
+		time = masterTime + Conductor.offset;
 		#if FLX_PITCH FlxG.sound.music.pitch = playbackRate; #end
-		FlxG.sound.music.play();
+		if (!paused) FlxG.sound.music.play(false, masterTime);
 
-		backend.SongAudioPlayback.sync(vocalTracks(), time - Conductor.offset, true, playbackRate);
-		backend.codename.CodenameRuntime.syncAudio(this, time - Conductor.offset, true);
+		backend.SongAudioPlayback.sync(vocalTracks(), masterTime, !paused, playbackRate);
+		backend.codename.CodenameRuntime.syncAudio(this, masterTime, !paused);
 		Conductor.songPosition = time;
 		Conductor.bpm = Conductor.getBPMFromSeconds(time - ClientPrefs.data.noteOffset).bpm;
 		setOnScripts('curBpm', Conductor.bpm);
@@ -2828,7 +2823,7 @@ class PlayState extends MusicBeatState
 		FlxG.sound.playMusic(inst._sound, ClientPrefs.data.instrumentalVolume, false);
 		#if FLX_PITCH FlxG.sound.music.pitch = playbackRate; #end
 		FlxG.sound.music.onComplete = finishSong.bind();
-		setSongTime(Math.max(0, startOnTime - 500) + Conductor.offset);
+		setSongTime(startOnTime > 0 ? Math.max(Conductor.offset, startOnTime - 500) : Conductor.offset);
 		startOnTime = 0;
 
 		if(paused) {
@@ -2900,6 +2895,7 @@ class PlayState extends MusicBeatState
 			girlfriend:gf == null ? null : gf.vocalsFile,
 			directory:customAudioPath
 		});
+		if (!backend.NativeSong.active(songData)) songAudio.applyOffsets(songData);
 		// Preserve StepMania's explicitly selected audio directory. Its files
 		// need not use FNF names, but never fall back into another song or mod.
 		if (customAudioPath != null && !songAudio.ready)
@@ -2917,9 +2913,9 @@ class PlayState extends MusicBeatState
 		if (inst.length <= 0) throw 'The instrumental is empty or cannot be decoded: ' + songAudio.instrumental;
 		FlxG.sound.list.add(inst);
 
-		vocals = new FlxSound();
-		opponentVocals = new FlxSound();
-		girlfriendVocals = new FlxSound();
+		vocals = new VocalTrack(0,songAudio.playerOffset);
+		opponentVocals = new VocalTrack(1,songAudio.opponentOffset);
+		girlfriendVocals = new VocalTrack(2);
 		if (songData.needsVoices != false)
 		{
 			var paths = songAudio.mode == 'mixed' ? [songAudio.mixed, null, null]
@@ -2930,8 +2926,8 @@ class PlayState extends MusicBeatState
 				var sound = backend.SongAudio.load(paths[i]);
 				if (sound != null) tracks[i].loadEmbedded(sound);
 			}
-			loadExtraVocals(songAudio.extraPlayer,extraPlayer,ClientPrefs.data.playerVoiceVolume);
-			loadExtraVocals(songAudio.extraOpponent,extraOpponent,ClientPrefs.data.opponentVoiceVolume);
+			loadExtraVocals(songAudio.extraPlayer,extraPlayer,ClientPrefs.data.playerVoiceVolume,0);
+			loadExtraVocals(songAudio.extraOpponent,extraOpponent,ClientPrefs.data.opponentVoiceVolume,1);
 		}
 		backend.SongAudioPlayback.setPitch(vocalTracks(), playbackRate);
 		vocals.volume = ClientPrefs.data.playerVoiceVolume;
@@ -3343,7 +3339,6 @@ class PlayState extends MusicBeatState
 		}
 	}
 
-	#if DISCORD_ALLOWED
 	override public function onFocus():Void
 	{
 		super.onFocus();
@@ -3351,12 +3346,10 @@ class PlayState extends MusicBeatState
 		{
 			resetRPC(Conductor.songPosition > 0.0);
 		}
-		shutdownThread = false;
+		syncSuspended = false;
 		runSongSyncThread();
 	}
-	#end
 
-	#if (DISCORD_ALLOWED || android)
 	override public function onFocusLost():Void
 	{
 		super.onFocusLost();
@@ -3369,10 +3362,9 @@ class PlayState extends MusicBeatState
 			var iconChar:String = (iconP2 != null) ? iconP2.getCharacter() : 'dad';
 			DiscordClient.changePresence(detailsPausedText, SONG.song + " (" + storyDifficultyText + ")", iconChar);
 		}
-		shutdownThread = true;
 		#end
+		syncSuspended = true;
 	}
-	#end
 
 	// Updating Discord Rich Presence.
 	public var autoUpdateRPC:Bool = true; //performance setting for custom RPC things
@@ -3383,7 +3375,7 @@ class PlayState extends MusicBeatState
 
 		var iconChar:String = (iconP2 != null) ? iconP2.getCharacter() : 'dad';
 		if (showTime)
-			DiscordClient.changePresence(detailsText, SONG.song + " (" + storyDifficultyText + ")", iconChar, true, songLength - Conductor.songPosition - ClientPrefs.data.noteOffset);
+			DiscordClient.changePresence(detailsText, SONG.song + " (" + storyDifficultyText + ")", iconChar, true, songLength - (Conductor.songPosition - Conductor.offset) - ClientPrefs.data.noteOffset);
 		else
 			DiscordClient.changePresence(detailsText, SONG.song + " (" + storyDifficultyText + ")", iconChar);
 		#end
@@ -3549,8 +3541,8 @@ class PlayState extends MusicBeatState
 				breakTimerHud.updateDisplay(Conductor.songPosition, startingSong, playerStrums, ClientPrefs.data.downScroll, getRenderedStrumCenterX,
 					getRenderedStrumTopY);
 
-			var curTime:Float = Math.max(0, Conductor.songPosition - ClientPrefs.data.noteOffset);
-			songPercent = (curTime / songLength);
+			var curTime:Float = Math.max(0, Conductor.songPosition - Conductor.offset - ClientPrefs.data.noteOffset);
+			songPercent = songLength > 0 ? Math.min(1, curTime / songLength) : 0;
 			var songCalc:Float = (songLength - curTime);
 			if(ClientPrefs.data.timeBarType == 'Time Elapsed') songCalc = curTime;
 
@@ -7080,7 +7072,7 @@ class PlayState extends MusicBeatState
 	serein.scripting.ScriptDiagnostics.session.profiling = false;
 	serein.scripting.ScriptDiagnostics.session.clear();
 	instance = null;
-	shutdownThread = true;
+	syncSuspended = true;
 	FlxG.signals.preUpdate.remove(checkForResync);
 	Conductor.clearBPMChanges();
 
@@ -8166,44 +8158,18 @@ class PlayState extends MusicBeatState
 	}
 	#end
 
-	function checkForResync()
+	function checkForResync():Void
 	{
-		if (endingSong || paused || shutdownThread)
-			return;
-
-		if (requiresSyncing)
-		{
-			requiresSyncing = false;
-			setSongTime(lastCorrectSongPos);
-		}
-		else if (!startingSong && canResync && FlxG.sound.music != null && FlxG.sound.music.playing
-			&& backend.SongAudioPlayback.needsSync(vocalTracks(), FlxG.sound.music.time))
-			backend.SongAudioPlayback.sync(vocalTracks(), FlxG.sound.music.time, true, playbackRate);
-
-		gameFroze = false;
+		if (endingSong || paused || syncSuspended || startingSong || !canResync) return;
+		var master = FlxG.sound.music;
+		if (master != null && master.playing)
+			backend.SongAudioPlayback.correctDrift(vocalTracks(), master.time, playbackRate);
 	}
 
-	public function runSongSyncThread()
+	/** Retain the script API. SongClock follows the audio after a stalled frame.
+	 * A second worker here used to spin while waiting and seek back to stale time. */
+	public function runSongSyncThread():Void
 	{
-		Thread.create(function()
-		{
-			while (!endingSong && !paused && !shutdownThread)
-			{
-				if (requiresSyncing)
-					continue;
-
-				if (gameFroze)
-				{
-					lastCorrectSongPos = Conductor.songPosition;
-					requiresSyncing = true;
-					continue;
-				}
-				gameFroze = true;
-
-				Sys.sleep(0.25);
-			}
-		});
-
 		if (!FlxG.signals.preUpdate.has(checkForResync))
 			FlxG.signals.preUpdate.add(checkForResync);
 	}

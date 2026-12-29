@@ -1,10 +1,11 @@
 name: Serein Android APK
 on:
   push:
-    branches: [work/serein-foundation-20261214, work/serein-2.0.4]
+    branches: [work/serein-foundation-20261214, work/serein-2.0.4, work/serein-release-candidate]
     paths:
       - '.github/workflows/serein-android.yml'
       - 'tools/*android*'
+      - 'tools/build_apk_variants.py'
       - 'tools/verify_jslice_release.py'
       - 'tools/run_native_target.sh'
       - 'tools/codename_resource_manifest.py'
@@ -36,6 +37,7 @@ env:
 
 jobs:
   native:
+    if: github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/work/serein-release-candidate' || contains(github.event.head_commit.message, '[build serein]')
     strategy:
       fail-fast: false
       matrix:
@@ -130,13 +132,15 @@ jobs:
         with:
           pattern: native-*
           merge-multiple: true
-      - name: Assemble and verify signed APK, native symbols and assets
+      - name: Verify ARM64, ARMv7 and universal test APKs
         run: bash tools/ci_android.sh package
-      - name: Upload single APK
+      - name: Upload verified APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          archive: false
-          path: export/SereinEngine-android-debug.apk
+          name: Serein-Android-test-APKs
+          path: |
+            dist/SereinEngine-*-Debug.apk
+            validation/apk-variants-debug.json
           if-no-files-found: error
           retention-days: 5
       - name: Show compiler diagnostics
