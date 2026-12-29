@@ -179,7 +179,7 @@ def main():
                 path = dest/name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT/'source'/name,path)
-            command = [args.haxe,'-cp',str(dest),'-D','MODS_ALLOWED','-D','HSCRIPT_ALLOWED']
+            command = [args.haxe,'-cp',str(dest),'-cp',str(ROOT/'shared'),'-D','MODS_ALLOWED','-D','HSCRIPT_ALLOWED']
             if platform == 'android':
                 command += ['-D','android']
             subprocess.run(command+['--run','ExactTimingRegressions'],cwd=dest,check=True,timeout=30)

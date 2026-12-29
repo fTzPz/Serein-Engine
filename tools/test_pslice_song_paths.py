@@ -235,4 +235,4 @@ if __name__ == '__main__':
             path.write_text(content)
         for name in ['Song', 'Difficulty', 'PSliceSongPaths', 'ChartNoteLane', 'SongTiming', 'ChartCameraFocus', 'AssetFile']:
             shutil.copy2(ROOT/'source/backend'/f'{name}.hx', dest/'backend'/f'{name}.hx')
-        subprocess.run(['haxe', '-cp', str(dest), '-D', 'MODS_ALLOWED', '--run', 'PSliceTests', str(dest)], cwd=ROOT, check=True)
+        subprocess.run(['haxe', '-cp', str(dest), '-cp', str(ROOT/'shared'), '-D', 'MODS_ALLOWED', '--run', 'PSliceTests', str(dest)], cwd=ROOT, check=True)

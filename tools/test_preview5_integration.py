@@ -19,7 +19,7 @@ TARGETS = [{"cpp", "sys", "windows"}, {"cpp", "sys", "mobile", "android"}]
 NATIVE = {
     "FocusCamera", "ZoomCamera", "SetCameraBop", "BopCameraOnce", "PlayAnimation",
     "SetHealthIcon", "RenderDistance", "ScrollVelocity", "ScrollSpeed", "CustomEvent",
-    "SetTargetBopSpeed", "EnableMask",
+    "SetTargetBopSpeed", "EnableMask", "DisableMask",
 }
 CUES = {"sserafim" + suffix for suffix in (
     "Show", "Sing", "Dark", "Lights", "Cover", "PulseLights", "Kick",
@@ -72,6 +72,37 @@ class Campaigns(unittest.TestCase):
                 with self.subTest(target=target, command=cmd):
                     for body in (game, editor, codec):
                         self.assertTrue("'" + cmd + "'" in body, cmd)
+
+    def test_school_dialogue_assets(self):
+        for name in ("School", "SchoolEvil"):
+            stage = source(f"source/states/stages/{name}.hx")
+            self.assertIn("NativeSong.schoolDialogue()", stage)
+            self.assertIn("Dialogue_${ClientPrefs.data.language}", stage)
+            self.assertEqual(stage.count("backend.AssetLoader.exists(file, AssetType.TEXT)"), 2)
+            self.assertIn("if (lines.length == 0) return", stage)
+
+    def test_cutscene_queue_routing(self):
+        editor = source("source/states/editors/CutsceneEditorState.hx")
+        game = source("source/states/PlayState.hx")
+        for code in (editor, game):
+            self.assertIn("SereinCutsceneIntro.forMode(", code)
+            self.assertIn("SereinCutsceneIntro.readQueue(", code)
+        self.assertIn("SereinCutsceneIntro.writeQueue(snapshot())", editor)
+        self.assertIn("SereinCutsceneIntro.MAX_CLIPS", editor)
+        self.assertIn("Song.resourceName(SONG)", game)
+
+    def test_audio_timing_paths(self):
+        for name in ("FreeplayState", "FreeplayState_Psych", "PlayState", "editors/ChartingState"):
+            code = source(f"source/states/{name}.hx")
+            with self.subTest(state=name):
+                self.assertIn("VocalTrack(", code)
+                self.assertIn(".offsetForRole(", code)
+        for target in TARGETS:
+            play = active_haxe_source(source("source/states/PlayState.hx"), target | {"MODS_ALLOWED"})
+            self.assertIn("syncSuspended = false", play)
+            self.assertIn("SongAudioPlayback.correctDrift(", play)
+            self.assertIn("masterTime + Conductor.offset", play)
+            self.assertNotIn("Thread.create(", play[play.index("function runSongSyncThread"):])
 
     def test_stage_bindings(self):
         stage = source("source/states/stages/DinerStage.hx")

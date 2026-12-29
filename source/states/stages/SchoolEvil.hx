@@ -4,7 +4,7 @@ import flixel.addons.effects.FlxTrail;
 import states.stages.objects.*;
 import substates.GameOverSubstate;
 import cutscenes.DialogueBox;
-import openfl.utils.Assets as OpenFlAssets;
+import openfl.utils.AssetType;
 
 class SchoolEvil extends BaseStage
 {
@@ -95,8 +95,8 @@ class SchoolEvil extends BaseStage
 		if (backend.NativeSong.active(PlayState.SONG)) lines = backend.NativeSong.schoolDialogue();
 		else {
 			var file = Paths.txt('$songName/${songName}Dialogue_${ClientPrefs.data.language}');
-			if (!backend.AssetLoader.exists(file)) file = Paths.txt('$songName/${songName}Dialogue');
-			if (backend.AssetLoader.exists(file)) lines = CoolUtil.coolTextFile(file);
+			if (!backend.AssetLoader.exists(file, AssetType.TEXT)) file = Paths.txt('$songName/${songName}Dialogue');
+			if (backend.AssetLoader.exists(file, AssetType.TEXT)) lines = CoolUtil.coolTextFile(file);
 		}
 		if (lines.length == 0) return;
 		doof = new DialogueBox(false,lines);

@@ -43,7 +43,7 @@ class StageCommit {
  public var curAnim=0;public var anim="idle";
  public var animsTxtGroup={members:[{text:""}]};
  public function new(item:AnimArray) target={animations:[item]};
- public function apply():Void {''' + stage_commit + '''}
+ public function apply():Void {var offsets = spr.animOffsets;''' + stage_commit + '''}
 }
 class CharacterCommit {
  public var character=new OffsetSprite();public var unsavedProgress=false;

@@ -8,10 +8,10 @@ Not a verified release. Psych API remains 1.0.6.
 - Version/build mirrors and stable update endpoint separated from development metadata.
 - Local release acceptance checker binds all required evidence and distinct package digests to the exact Git revision; it never compiles or publishes.
 - Android package cross-validation rejects reused APKs and empty native-library evidence.
-- Device verification is pending. Android packaging checks separate ARM64, ARMv7 and universal test APKs against both native builds.
+- Native builds are paused. Device verification is pending.
 - Playback, Freeplay and the chart editor use the selected instrumental and signed voice delays. Correcting drift on one track leaves synchronized voices running.
 - Story Mode and Freeplay resolve exact difficulty identifiers first, then unique case-insensitive matches. Custom difficulties can display their own text.
-- The mask event codec retains typed off values. Weekend health reactions follow the current actor after swaps.
+- Week 6 checks the requested language and fallback dialogue as text assets. The mask event codec retains typed off values. Weekend health reactions follow the current actor after swaps.
 - The local pack checker can install verified files into a new directory without replacing existing mods.
 
 ## Source changes
