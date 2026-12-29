@@ -74,6 +74,8 @@ class NativeSong {
 			|| backend.codename.CodenameCompat.active || PlayState.chartingMode || game.stagePreviewMode) return null;
 		var file = VSliceLibrary.songScript(mix);
 		if (file == null) return null;
+		var diagnostics = game.vsliceEvents.diagnostics;
+		var beforeLoad = diagnostics.errorCount;
 		try {
 			if (!FileSystem.exists(file) || FileSystem.isDirectory(file)) return null;
 			if (FileSystem.stat(file).size > 1024 * 1024) throw 'Song class exceeds 1 MiB';
@@ -89,6 +91,8 @@ class NativeSong {
 			bindings.set('flixel.util.FlxTimer',flixel.util.FlxTimer);
 			return serein.scripting.SongClassAdapter.bind(game.vsliceEvents,file,code,mix.id,bindings);
 		} catch (error:Dynamic) {
+			// The adapter already records parser failures. Also report errors before bind().
+			if (diagnostics.errorCount == beforeLoad) diagnostics.report('hxc-song',file,'load',error);
 			var message = '[HXC] ' + file + ' / ' + Std.string(error);
 			trace(message);
 			game.addTextToDebug(message,flixel.util.FlxColor.RED);

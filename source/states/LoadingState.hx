@@ -15,6 +15,7 @@ import flash.media.Sound;
 
 import backend.Song;
 import backend.StageData;
+import backend.AssetLoader;
 
 import sys.thread.Mutex;
 
@@ -34,9 +35,9 @@ class LoadingState extends MusicBeatState
 	public static var loaded:Int = 0;
 	public static var loadMax:Int = 0;
 
-	static var originalBitmapKeys:Map<String, String> = [];
 	static var requestedBitmaps:Map<String, BitmapData> = [];
-	static var mutex:Mutex;
+	static var cachedAtStart:Map<String,BitmapData> = [];
+	static final mutex = new Mutex();
 	static var threadPool:FixedThreadPool = null;
 	
 	// Timeout system
@@ -274,23 +275,31 @@ class LoadingState extends MusicBeatState
 		initialThreadCompleted = true;
 		isIntrusive = false;
 
+		cachedAtStart.clear();
 		FlxTransitionableState.skipNextTransIn = true;
 		if (threadPool != null) threadPool.shutdown(); // kill all workers safely
 		threadPool = null;
-		mutex = null;
 	}
 
 	public static function checkLoaded():Bool
 	{
-		for (key => bitmap in requestedBitmaps)
-		{
-			if (bitmap != null && Paths.cacheBitmap(originalBitmapKeys.get(key), bitmap) != null) {} //trace('finished preloading image $key');
-			else trace('failed to cache image $key');
+		// Detach a consistent batch. Upload on the render thread without blocking file reads.
+		mutex.acquire();
+		var batch = requestedBitmaps;
+		var done = initialThreadCompleted && loaded >= loadMax;
+		if (batch.keys().hasNext()) {
+			requestedBitmaps = [];
+		} else {
+			mutex.release();
+			return done;
 		}
-		requestedBitmaps.clear();
-		originalBitmapKeys.clear();
-		// trace('we checked if loaded');
-		return (loaded >= loadMax && initialThreadCompleted);
+		mutex.release();
+		for (key => bitmap in batch)
+		{
+			if (bitmap == null || Paths.cacheBitmap(key, null, bitmap) == null)
+				trace('failed to cache image $key');
+		}
+		return done;
 	}
 
 	public static function loadNextDirectory()
@@ -313,7 +322,6 @@ class LoadingState extends MusicBeatState
 		#end
 
 		LoadingState.isIntrusive = intrusive;
-		_startPool();
 		loadNextDirectory();
 
 		if(intrusive)
@@ -349,6 +357,7 @@ class LoadingState extends MusicBeatState
 	static var dontPreloadDefaultVoices:Bool = false;
 	static function _startPool()
 	{
+		if (threadPool != null) return;
 		#if MULTITHREADED_LOADING
 		// Due to the Main thread and Discord thread, we decrease it by 2.
 		var threadCount:Int = Std.int(Math.max(1, CoolUtil.getCPUThreadsCount() - #if DISCORD_ALLOWED 2 #else 1 #end));
@@ -373,33 +382,31 @@ class LoadingState extends MusicBeatState
 			return;
 		}
 
-		_startPool();
 		imagesToPrepare = [];
 		soundsToPrepare = [];
 		musicToPrepare = [];
 		songsToPrepare = [];
 
+		cachedAtStart = [];
+		for (file => graphic in Paths.currentTrackedAssets)
+			if (graphic != null && graphic.bitmap != null) cachedAtStart.set(file,graphic.bitmap);
 		initialThreadCompleted = false;
-		var threadsCompleted:Int = 0;
-		var threadsMax:Int = 0;
-		function completedThread()
-		{
-			threadsCompleted++;
-			if(threadsCompleted == threadsMax)
-			{
-				clearInvalids();
-				startThreads();
-				initialThreadCompleted = true;
-			}
-		}
-
 		var song:SwagSong = PlayState.SONG;
-		var folder:String = Paths.formatToSongPath(Song.loadedSongName);
+		var folder = Song.resourceFolder(song);
+		var nativePack = backend.NativeSong.active(song);
+		var preloadAudio = !nativePack && PlayState.customAudioPath == null;
+		#if (lime_miniaudio && sys)
+		if (ClientPrefs.data.streamSongAudio) preloadAudio = false;
+		#end
 		new Future<Bool>(() -> {
+			song.stage = StageData.resolveSongStage(song);
+			var stageData:StageFile = StageData.getStageFile(song.stage);
+			var style = StageData.interfaceStyle(stageData);
+			var pixel = style == 'pixel' || style.endsWith('-pixel');
 			// LOAD NOTE IMAGE
-			var noteSkin:String = Note.getDefaultNoteSkinPath(PlayState.isPixelStage);
+			var noteSkin:String = Note.getDefaultNoteSkinPath(pixel);
 			if(PlayState.SONG.arrowSkin != null && PlayState.SONG.arrowSkin.length > 1) noteSkin = PlayState.SONG.arrowSkin;
-			noteSkin = Note.resolveNoteSkinPath(noteSkin, PlayState.isPixelStage);
+			noteSkin = Note.resolveNoteSkinPath(noteSkin, pixel);
 			imagesToPrepare.push(noteSkin);
 			//
 
@@ -411,17 +418,9 @@ class LoadingState extends MusicBeatState
 
 			try
 			{
-				var path:String = Paths.json('$folder/preload');
-				var json:Dynamic = null;
-
-				#if MODS_ALLOWED
-				var moddyFile:String = Paths.modsJson('$folder/preload');
-				if (FileSystem.exists(moddyFile)) json = Json.parse(File.getContent(moddyFile));
-				else json = Json.parse(File.getContent(path));
-				#else
-				json = Json.parse(Assets.getText(path));
-				#end
-
+				var path = Paths.json('$folder/preload');
+				var raw = nativePack ? null : AssetLoader.loadText(path);
+				var json:Dynamic = raw == null ? null : Json.parse(Paths.stripBOM(raw));
 				if(json != null)
 				{
 					var imgs:Array<String> = [];
@@ -446,13 +445,7 @@ class LoadingState extends MusicBeatState
 				}
 			}
 			catch(e:Dynamic) {}
-			return true;
-		}, isIntrusive)
-		.then((_) -> new Future<Bool>(() -> {
-			if (song.stage == null || song.stage.length < 1)
-				song.stage = StageData.vanillaSongStage(folder);
 
-			var stageData:StageFile = StageData.getStageFile(song.stage);
 			if (stageData != null)
 			{
 				var imgs:Array<String> = [];
@@ -489,12 +482,12 @@ class LoadingState extends MusicBeatState
 				prepare(imgs, snds, mscs);
 			}
 
-			songsToPrepare.push('$folder/Inst');
+			if (preloadAudio) songsToPrepare.push('$folder/Inst');
 
 			var player1:String = song.player1;
 			var player2:String = song.player2;
 			var gfVersion:String = song.gfVersion;
-			var prefixVocals:String = song.needsVoices ? '$folder/Voices' : null;
+			var prefixVocals:String = preloadAudio && song.needsVoices ? '$folder/Voices' : null;
 			if (gfVersion == null) gfVersion = 'gf';
 
 			dontPreloadDefaultVoices = false;
@@ -510,33 +503,20 @@ class LoadingState extends MusicBeatState
 					songsToPrepare.push(prefixVocals);
 			}
 
-			if (player2 != player1)
-			{
-				threadsMax++;
-				threadPool.run(() -> {
-					try { preloadCharacter(player2, prefixVocals); } catch (e:Dynamic) {}
-					completedThread();
-				});
-			}
-			if (!stageData.hide_girlfriend && gfVersion != player2 && gfVersion != player1)
-			{
-				threadsMax++;
-				threadPool.run(() -> {
-					try { preloadCharacter(gfVersion); } catch (e:Dynamic) {}
-					completedThread();
-				});
-			}
-
-			if(threadsCompleted == threadsMax)
-			{
-				clearInvalids();
-				startThreads();
-				initialThreadCompleted = true;
-			}
+			// Collect into the shared queues once. Only the actual asset loads fan out.
+			if (player2 != player1) preloadCharacter(player2, prefixVocals);
+			if ((stageData == null || !stageData.hide_girlfriend) && gfVersion != player2 && gfVersion != player1)
+				preloadCharacter(gfVersion);
+			clearInvalids();
+			startThreads();
+			initialThreadCompleted = true;
 			return true;
-		}, isIntrusive))
+		}, isIntrusive)
 		.onError((err:Dynamic) -> {
 			trace('ERROR! while preparing song: $err');
+			// Preloading is optional. A bad preload entry must not trap the user on this screen.
+			loadMax = loaded;
+			initialThreadCompleted = true;
 		});
 	}
 
@@ -621,7 +601,6 @@ class LoadingState extends MusicBeatState
 
 	public static function startThreads()
 	{
-		mutex = new Mutex();
 		loadMax = imagesToPrepare.length + soundsToPrepare.length + musicToPrepare.length + songsToPrepare.length;
 		loaded = 0;
 
@@ -663,9 +642,9 @@ class LoadingState extends MusicBeatState
 			catch(e:Dynamic) {
 				trace('ERROR! fail on preloading $traceData: $e');
 			}
-			// mutex.acquire();
+			mutex.acquire();
 			loaded++;
-			// mutex.release();
+			mutex.release();
 		});
 	}
 
@@ -673,12 +652,12 @@ class LoadingState extends MusicBeatState
 	{
 		try
 		{
-			var path:String = Paths.getPath('characters/$char.json', TEXT);
-			#if MODS_ALLOWED
-			var character:Dynamic = Json.parse(File.getContent(path));
-			#else
-			var character:Dynamic = Json.parse(Assets.getText(path));
-			#end
+			var nativePath = backend.NativeSong.active(PlayState.SONG) ? backend.NativeSong.localJSON('characters',char) : null;
+			var path = nativePath ?? Paths.getPath('characters/$char.json', TEXT);
+			var raw = AssetLoader.loadText(path);
+			if (raw == null) throw 'Missing character definition: $path';
+			var character:Dynamic = Json.parse(Paths.stripBOM(raw));
+			if (nativePath != null) character = backend.NativeSong.character(character,char,char == PlayState.SONG.player1);
 
 			var isAnimateAtlas:Bool = false;
 			var img:String = character.image;
@@ -707,9 +686,7 @@ class LoadingState extends MusicBeatState
 	
 					if(Paths.fileExists('images/$img/spritemap$st.png', IMAGE))
 					{
-						//trace('found Sprite PNG');
 						imagesToPrepare.push('$img/spritemap$st');
-						break;
 					}
 				}
 			}
@@ -737,7 +714,8 @@ class LoadingState extends MusicBeatState
 		{
 			if (#if sys FileSystem.exists(file) || #end OpenFlAssets.exists(file, SOUND))
 			{
-				var sound:Sound = #if sys Sound.fromFile(file) #else OpenFlAssets.getSound(file, false) #end;
+				var sound = AssetLoader.loadSound(file);
+				if (sound == null) return null;
 				mutex.acquire();
 				Paths.currentTrackedSounds.set(file, sound);
 				mutex.release();
@@ -765,19 +743,15 @@ class LoadingState extends MusicBeatState
 			if(requestKey.lastIndexOf('.') < 0) requestKey += '.png';
 
 			var file:String = Paths.getPath(requestKey, IMAGE);
-			if (!Paths.currentTrackedAssets.exists(file))
+			// Workers only decode. Access the render cache on the main thread.
+			if (!cachedAtStart.exists(file))
 			{
 				if (#if sys FileSystem.exists(file) || #end OpenFlAssets.exists(file, IMAGE))
 				{
-					#if sys
-					var bitmap:BitmapData = BitmapData.fromFile(file);
-					#else
-					var bitmap:BitmapData = OpenFlAssets.getBitmapData(file, false);
-					#end
-
+					var bitmap = AssetLoader.loadBitmap(file);
+					if (bitmap == null) return null;
 					mutex.acquire();
 					requestedBitmaps.set(file, bitmap);
-					originalBitmapKeys.set(file, requestKey);
 					mutex.release();
 					return bitmap;
 				}
@@ -787,7 +761,7 @@ class LoadingState extends MusicBeatState
 			mutex.acquire();
 			Paths.localTrackedAssets.push(file);
 			mutex.release();
-			return Paths.currentTrackedAssets.get(file).bitmap;
+			return cachedAtStart.get(file);
 		}
 		catch(e:haxe.Exception)
 		{

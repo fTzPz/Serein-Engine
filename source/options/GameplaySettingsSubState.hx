@@ -14,6 +14,10 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			BOOL); //Variable type
 		addOption(option);
 
+		addOption(new Option('Auto Song Preview',
+			'Preview the highlighted instrumental in the new Freeplay menu. Manual playback stays available.',
+			'autoFreeplayPreview', BOOL));
+
 		#if lime_miniaudio
 		addOption(new Option('Stream Song Audio',
 			'Read loose song files during playback to reduce memory use. Turn off if storage is slow. Applies to the next song.',

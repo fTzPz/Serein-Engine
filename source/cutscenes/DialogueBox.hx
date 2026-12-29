@@ -25,7 +25,7 @@ class DialogueBox extends FlxSpriteGroup
 	var bgFade:FlxSprite;
 	var skipText:FlxText;
 
-	var songName:String = Paths.formatToSongPath(Song.loadedSongName);
+	var songName:String = backend.SchoolDialogue.scene(Paths.formatToSongPath(Song.loadedSongName));
 	public function new(talkingRight:Bool = true, ?dialogueList:Array<String>)
 	{
 		super();
@@ -241,7 +241,7 @@ class DialogueBox extends FlxSpriteGroup
 					if (songName == 'senpai') portraitLeft.visible = true;
 					portraitLeft.animation.play('enter');
 				}
-			case 'pico','nene','other':
+			case 'pico','nene','gf','other':
 				portraitLeft.visible = portraitRight.visible = false;
 			case 'bf':
 				portraitLeft.visible = false;
@@ -261,7 +261,7 @@ class DialogueBox extends FlxSpriteGroup
 		var end = line.indexOf(':',1);
 		curCharacter = line.startsWith(':') && end > 1 ? line.substring(1,end) : 'other';
 		var page = curCharacter == 'other' && !line.startsWith(':other:') ? line : line.substr(end+1).trim();
-		if (curCharacter == 'pico' || curCharacter == 'nene') page = curCharacter.toUpperCase() + ': ' + page;
+		if (curCharacter == 'pico' || curCharacter == 'nene' || curCharacter == 'gf') page = curCharacter.toUpperCase() + ': ' + page;
 		dialogueList[0] = page;
 	}
 }

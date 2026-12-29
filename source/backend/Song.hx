@@ -224,6 +224,14 @@ class Song
 		return chart.song;
 	}
 
+	/** Keep custom folders, including chart overrides, and use the resolved Erect folder for built-ins. */
+	public static function resourceFolder(chart:SwagSong):String
+	{
+		var base = Paths.formatToSongPath(loadedSongName ?? chart.song);
+		var resource = Paths.formatToSongPath(resourceName(chart));
+		return resource == base + '-erect' ? resource : base;
+	}
+
 	public static function loadFromJson(jsonInput:String, ?folder:String):SwagSong
 	{
 		if(CodenameCompat.active) return CodenameCompat.reloadChart();

@@ -4,21 +4,31 @@ class MenuItem extends FlxSprite
 {
 	public var targetY:Float = 0;
 
-	public function new(x:Float, y:Float, weekName:String = '', ?caption:String)
+	public function new(x:Float, y:Float, weekName:String = '', ?caption:String, ?artwork:String)
 	{
 		super(x, y);
 		if (caption == null) loadGraphic(Paths.image('storymenu/' + weekName));
 		else {
-			// A native level has no Psych storymenu texture with its score key.
-			var label = new FlxText(0,0,500,caption.toUpperCase(),32);
-			label.setFormat(Paths.font('vcr.ttf'),32,FlxColor.WHITE,CENTER,OUTLINE,FlxColor.BLACK);
-			label.borderSize = 3;
-			label.drawFrame(true);
-			loadGraphic(label.pixels.clone(),false,0,0,true);
-			label.destroy();
+			var art = artwork == null ? null : Paths.image(artwork);
+			if (art == null) renderCaption(caption);
+			else {
+				loadGraphic(art);
+				var factor = Math.min(500 / Math.max(1,width), 110 / Math.max(1,height));
+				scale.set(factor,factor);
+				updateHitbox();
+			}
 		}
 		antialiasing = ClientPrefs.data.antialiasing;
-		//trace('Test added: ' + WeekData.getWeekNumber(weekNum) + ' (' + weekNum + ')');
+	}
+
+	function renderCaption(caption:String):Void
+	{
+		var label = new FlxText(0,0,500,caption.toUpperCase(),32);
+		label.setFormat(Paths.font('vcr.ttf'),32,FlxColor.WHITE,CENTER,OUTLINE,FlxColor.BLACK);
+		label.borderSize = 3;
+		label.drawFrame(true);
+		loadGraphic(label.pixels.clone(),false,0,0,true);
+		label.destroy();
 	}
 
 	public var isFlashing(default, set):Bool = false;

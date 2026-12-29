@@ -4,7 +4,8 @@ import flixel.addons.effects.FlxTrail;
 import states.stages.objects.*;
 import substates.GameOverSubstate;
 import cutscenes.DialogueBox;
-import openfl.utils.AssetType;
+import backend.SchoolDialogue;
+import backend.Song;
 
 class SchoolEvil extends BaseStage
 {
@@ -36,7 +37,7 @@ class SchoolEvil extends BaseStage
 		}
 
 		if (onPlayState && isStoryMode && !seenCutscene && !PlayState.chartingMode
-			&& PlayState.startOnTime<=0 && !game.skipCountdown && ['senpai','roses','thorns'].contains(songName)) {
+			&& PlayState.startOnTime<=0 && !game.skipCountdown && ['senpai','roses','thorns'].contains(SchoolDialogue.scene(dialogueFolder()))) {
 			initDoof();
 			if (doof != null) setStartCallback(() -> {
 				FlxG.sound.playMusic(Paths.music('LunchboxScary'), 0);
@@ -89,15 +90,12 @@ class SchoolEvil extends BaseStage
 	}
 
 	var doof:DialogueBox = null;
+	function dialogueFolder():String
+		return Paths.formatToSongPath(Song.resourceName(PlayState.SONG));
+
 	function initDoof()
 	{
-		var lines:Array<String> = [];
-		if (backend.NativeSong.active(PlayState.SONG)) lines = backend.NativeSong.schoolDialogue();
-		else {
-			var file = Paths.txt('$songName/${songName}Dialogue_${ClientPrefs.data.language}');
-			if (!backend.AssetLoader.exists(file, AssetType.TEXT)) file = Paths.txt('$songName/${songName}Dialogue');
-			if (backend.AssetLoader.exists(file, AssetType.TEXT)) lines = CoolUtil.coolTextFile(file);
-		}
+		var lines = SchoolDialogue.lines(dialogueFolder());
 		if (lines.length == 0) return;
 		doof = new DialogueBox(false,lines);
 		doof.cameras = [camHUD];

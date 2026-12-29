@@ -44,6 +44,13 @@ class NativeStory {
 	static function label(c:PackCampaign):String
 		return c.title + (c.variation == '' ? '' : ' / ' + c.variation.toUpperCase());
 
+	public static function artwork(week:WeekData):String {
+		var c = campaigns.get(week.fileName);
+		if (c == null || c.variation != '') return null;
+		var key = serein.play.PackLayout.menuImage(c.owner,'story-mode/levels',c.level);
+		return key != null && Paths.fileExists('images/' + key + '.png', IMAGE) ? key : null;
+	}
+
 	public static function caption(week:WeekData):String {
 		var c = campaigns.get(week.fileName);
 		return c == null ? null : label(c);

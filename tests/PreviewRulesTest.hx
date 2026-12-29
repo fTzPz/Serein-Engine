@@ -224,6 +224,9 @@ class PreviewRulesTest {
 		check(PackDialogue.key('roses','pico',false)=='roses-pico-censored' && PackDialogue.key('roses','erect',true)==null,'mix and censorship');
 		var lines = PackDialogue.read({dialogue:[{speaker:'pico-pixel',text:['a','b']}]});
 		check(lines.join('|')==':pico:a|:pico:b','dialogue pages');
+		var bundled = PackDialogue.read({dialogue:[{portrait:'senpai-pixel',text:' First: second '},
+			{portrait:'bf-pixel',text:'Reply'}, {portrait:'gf',text:' '}]});
+		check(bundled.join('|')==':dad:First: second|:bf:Reply','bundled dialogue portraits and punctuation');
 	}
 	static function main() {
 		nativeEvents();

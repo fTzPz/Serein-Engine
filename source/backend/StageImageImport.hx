@@ -33,6 +33,21 @@ class StageImageImport {
         return FileSystem.fullPath(actual).replace('\\','/') == path ? key : null;
     }
 
+    /** Validate the exact sidecar selected by Paths.getAtlas, including installed overrides. */
+    public static function installedAtlas(png:EditorPickedFile, key:String):Bool {
+        for (ext in ['xml','json','txt']) {
+            var file = Paths.getPath('images/'+key+'.'+ext,TEXT);
+            if (!AssetLoader.exists(file,TEXT)) continue;
+            if (FileSystem.exists(file) && FileSystem.stat(file).size > 16*1024*1024)
+                throw 'Atlas exceeds 16 MiB.';
+            var text = AssetLoader.loadText(file);
+            if (text == null || text.length > 16*1024*1024) throw 'Unreadable or oversized atlas.';
+            checkAtlas(png, ext, Paths.stripBOM(text).trim());
+            return true;
+        }
+        return false;
+    }
+
     public static function sibling(png:EditorPickedFile):EditorPickedFile {
         #if desktop
         for (ext in ['xml','json','txt']) {
@@ -108,6 +123,13 @@ class StageImageImport {
             if (atlas.bytes.length > 16*1024*1024) throw 'Atlas exceeds 16 MiB.';
             checkAtlas(png, ext, Paths.stripBOM(atlas.bytes.toString()).trim());
         }
+        // A valid IHDR alone does not guarantee a decodable image. Reject before creating files.
+        var decoded = openfl.display.BitmapData.fromBytes(openfl.utils.ByteArray.fromBytes(png.bytes));
+        if (decoded == null) throw 'Cannot decode PNG.';
+        var matches = decoded.width == ((png.bytes.get(18) << 8) | png.bytes.get(19))
+            && decoded.height == ((png.bytes.get(22) << 8) | png.bytes.get(23));
+        decoded.dispose();
+        if (!matches) throw 'Decoded image dimensions differ from the PNG header.';
         var base = ~/[^a-zA-Z0-9_-]+/g.replace(Path.withoutExtension(Path.withoutDirectory(png.name)), '_').substr(0,80);
         if (base == '') base = 'layer';
         var mod = Mods.currentModDirectory;

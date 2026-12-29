@@ -42,6 +42,13 @@ class PackLayout {
         return key;
     }
 
+    /** Keep UI filenames within the pack, even if two mods use the same album ID. */
+    public static function menuImage(owner:String,section:String,id:String):String {
+        if (owner == null || owner == '' || !valid(id) || id.contains('/') || !~/^[a-zA-Z0-9_-]+$/.match(id)) return null;
+        if (section != 'story-mode/levels' && section != 'freeplay/albums') return null;
+        return prefix(owner)+'ui/'+section+'/'+id;
+    }
+
     public static function scoped(path:String):Bool return path != null && path.startsWith('images/'+PREFIX);
 
     /** A key from an earlier mod cannot resolve against a different owner. */
@@ -50,6 +57,8 @@ class PackLayout {
         var start = 'images/'+prefix(owner);
         if (!path.startsWith(start)) return null;
         var key = path.substr(start.length);
+        if (~/^ui\/(story-mode\/levels|freeplay\/albums)\/[a-zA-Z0-9_-]+\.png$/.match(key))
+            return Path.join([root,key]);
         if (!valid(key) || (!key.startsWith('characters/') && !key.startsWith('stages/'))) return null;
         if (!['png','json','xml','txt'].contains(Path.extension(key).toLowerCase())) return null;
         return Path.join([root,'gameplay',key]);

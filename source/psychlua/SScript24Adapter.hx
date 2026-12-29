@@ -53,7 +53,7 @@ class SScript24Adapter extends HScript
         var started = HScript.scriptDiagnostics.begin();
         var result = try modern.call(name, args == null ? [] : args) catch (error:Dynamic) {
             HScript.scriptDiagnostics.finish('sscript24', filePath, name, started);
-            failed.set(name, true);
+            if (ClientPrefs.data.isolateScriptErrors) failed.set(name, true);
             HScript.scriptDiagnostics.report('sscript24', filePath, name, error);
             trace('[sscript24] ' + filePath + ' / ' + name + ': ' + Std.string(error));
             return null;
@@ -61,7 +61,7 @@ class SScript24Adapter extends HScript
         HScript.scriptDiagnostics.finish('sscript24', filePath, name, started);
         if (!result.succeeded)
         {
-            failed.set(name, true);
+            if (ClientPrefs.data.isolateScriptErrors) failed.set(name, true);
             HScript.scriptDiagnostics.report('sscript24', filePath, name, result.exceptions);
             trace('[SScript24] ' + filePath + ' / ' + name + ': ' + Std.string(result.exceptions));
             return null;

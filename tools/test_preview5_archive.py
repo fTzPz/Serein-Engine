@@ -8,10 +8,10 @@ import warnings
 import zipfile
 
 if __package__:
-    from .verify_preview5 import inspect, install
+    from .verify_preview5 import inspect, install, spaghetti_files
     from .preview5_local import ALL_VIDEOS, LOCK, stage_videos
 else:
-    from verify_preview5 import inspect, install
+    from verify_preview5 import inspect, install, spaghetti_files
     from preview5_local import ALL_VIDEOS, LOCK, stage_videos
 
 
@@ -32,6 +32,29 @@ class LocalPackTest(unittest.TestCase):
         with zipfile.ZipFile(self.archive, "w", zipfile.ZIP_DEFLATED) as out:
             for name, data in pairs:
                 out.writestr(name, data)
+
+    def test_spaghetti_selection_and_integrity(self):
+        pinned = {e["path"]: e for e in json.loads(LOCK.read_bytes())["files"]}
+        selection = spaghetti_files(pinned)
+        self.assertEqual(len(selection), 108)
+        for path in ("gameplay/stages/sserafim/sserafim.json", "ui/story-mode/levels/sserafim.png",
+                     "ui/freeplay/albums/spaghetti.png", "gameplay/characters/sserafim-gf/sserafim-gf.json"):
+            self.assertIn(path, selection)
+        self.assertFalse(any(p.startswith("gameplay/songs/tutorial/") for p in selection))
+        entries = {path: spec(path.encode()) for path in selection}
+        audio = "gameplay/songs/spaghetti/Inst.ogg"
+        with self.assertRaises(ValueError):
+            spaghetti_files({p: v for p, v in pinned.items() if p != audio})
+        self.write(*[("data/" + p, p.encode()) for p in entries if p != audio])
+        self.assertEqual(inspect(self.archive, entries)[audio], "missing")
+        dest = self.root / "subset"
+        with self.assertRaises((ValueError, KeyError)):
+            install(self.archive, dest, entries)
+        self.assertFalse(dest.exists())
+        self.write(*[("data/" + p, p.encode()) for p in entries], ("data/secret.bin", b"skip"))
+        self.assertEqual(install(self.archive, dest, entries), len(entries))
+        self.assertEqual(inspect(dest, entries), dict.fromkeys(entries, "ok"))
+        self.assertFalse((dest / "secret.bin").exists())
 
     def test_nested_and_no_extraction(self):
         self.write(("pkg/assets/" + self.key, b"012"), ("pkg/assets/ui/test.png", b"345"),

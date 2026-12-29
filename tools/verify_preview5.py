@@ -153,6 +153,21 @@ def install(root, destination, files, prefix=None):
     return len(files)
 
 
+def spaghetti_files(files):
+    """The standalone level has its own cast, stage and song folder."""
+    prefixes = ("gameplay/songs/spaghetti/", "gameplay/characters/sserafim-",
+                "gameplay/stages/sserafim/", "ui/freeplay/albums/spaghetti.",
+                "ui/freeplay/albums/spaghetti-text.", "ui/story-mode/props/spaghetti.",
+                "ui/freeplay/characters/sserafim-", "ui/editors/chart-editor/events/sserafim")
+    level = "ui/story-mode/levels/sserafim.json"
+    subset = {p: spec for p, spec in files.items() if p in (level, "ui/story-mode/levels/sserafim.png") or p.startswith(prefixes)}
+    required = {level, "gameplay/songs/spaghetti/Voices-sserafim-sakura.ogg"}
+    if (not required.issubset(subset) or any(not any(p.startswith(base) for p in subset) for base in prefixes)
+            or [(name, suffix) for name, suffix, _ in catalog(subset)] != [("spaghetti", "")]):
+        raise ValueError("Incomplete Spaghetti manifest")
+    return subset
+
+
 def report(files, results, verbose=False):
     incomplete = []
     rows = catalog(files)
@@ -170,7 +185,8 @@ def report(files, results, verbose=False):
     if missing:
         print("Check vocals for:", ", ".join(sorted({p.split("/")[2] for p in missing})))
     for relative, target in ALL_VIDEOS.items():
-        print(target, results[relative])
+        if relative in results:
+            print(target, results[relative])
     for section in ("gameplay/songs/", "gameplay/characters/", "gameplay/stages/", "ui/"):
         counts = Counter(status for path, status in results.items() if path.startswith(section))
         print(section, counts["ok"], "/", sum(counts.values()))
@@ -188,6 +204,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="Local asset pack root or ZIP")
     parser.add_argument("--prefix", help="ZIP folder directly above gameplay/ and ui/. Use . for the top level.")
+    parser.add_argument("--spaghetti-only", action="store_true",
+                        help="Check or install only the Spaghetti level, its stage, cast and song files")
     parser.add_argument("--verbose", action="store_true", help="List every missing and different file")
     parser.add_argument("--install", type=Path, metavar="NEW_PACK_DIR",
                         help="After a complete match, install into a new folder such as mods/Preview5")
@@ -196,6 +214,8 @@ def main():
     files = {f["path"]: f for f in lock["files"]}
     if len(files) != len(lock["files"]):
         raise ValueError("Duplicate manifest paths")
+    if args.spaghetti_only:
+        files = spaghetti_files(files)
     status = report(files, inspect(args.root, files, args.prefix), args.verbose)
     if args.install is not None:
         if status:

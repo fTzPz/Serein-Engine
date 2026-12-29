@@ -76,10 +76,14 @@ class Campaigns(unittest.TestCase):
     def test_school_dialogue_assets(self):
         for name in ("School", "SchoolEvil"):
             stage = source(f"source/states/stages/{name}.hx")
-            self.assertIn("NativeSong.schoolDialogue()", stage)
-            self.assertIn("Dialogue_${ClientPrefs.data.language}", stage)
-            self.assertEqual(stage.count("backend.AssetLoader.exists(file, AssetType.TEXT)"), 2)
+            self.assertIn("SchoolDialogue.lines(dialogueFolder())", stage)
+            self.assertIn("Song.resourceName(PlayState.SONG)", stage)
             self.assertIn("if (lines.length == 0) return", stage)
+        reader = source("source/backend/SchoolDialogue.hx")
+        for token in ("NativeSong.schoolDialogue()", "ClientPrefs.data.language", "'_safe'",
+                      "Paths.txt(base)", "Paths.json(base)", "AssetLoader.exists(file, AssetType.TEXT)",
+                      "PackDialogue.read(", "'-(pico-mix)'", "'-erect'"):
+            self.assertIn(token, reader)
 
     def test_cutscene_queue_routing(self):
         editor = source("source/states/editors/CutsceneEditorState.hx")

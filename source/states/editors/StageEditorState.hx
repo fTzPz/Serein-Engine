@@ -1861,8 +1861,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 			try {
 				StageImageImport.checkImage(png);
 				var key = StageImageImport.installed(png);
-				if (key != null && (!animated || Paths.fileExists('images/'+key+'.xml',TEXT)
-					|| Paths.fileExists('images/'+key+'.json',TEXT) || Paths.fileExists('images/'+key+'.txt',TEXT))) {
+				if (key != null && (!animated || StageImageImport.installedAtlas(png,key))) {
 					apply(key);
 					return;
 				}
@@ -1956,11 +1955,11 @@ class StageEditorMetaSprite
 			if (animate) throw 'This layer needs an Animate atlas. Keep its original directory and labels.';
 			switch(type) {
 				case 'sprite':
-					var graphic = Paths.image(v);
+					var graphic = Paths.image(v, null, false);
 					if (graphic == null) throw 'Cannot decode PNG.';
 					sprite.loadGraphic(graphic);
 				case 'animatedSprite':
-					var sheet = Paths.getAtlas(v);
+					var sheet = Paths.getAtlas(v, null, false);
 					if (sheet == null || sheet.frames == null || sheet.frames.length == 0) throw 'Atlas has no frames.';
 					sprite.frames = sheet;
 			}

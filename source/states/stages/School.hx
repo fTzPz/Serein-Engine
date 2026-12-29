@@ -4,7 +4,8 @@ import states.stages.objects.*;
 import substates.GameOverSubstate;
 import cutscenes.DialogueBox;
 
-import openfl.utils.AssetType;
+import backend.SchoolDialogue;
+import backend.Song;
 
 class School extends BaseStage
 {
@@ -76,13 +77,13 @@ class School extends BaseStage
 		}
 
 		if (onPlayState && isStoryMode && !seenCutscene && !PlayState.chartingMode
-			&& PlayState.startOnTime<=0 && !game.skipCountdown && ['senpai','roses','thorns'].contains(songName)) {
+			&& PlayState.startOnTime<=0 && !game.skipCountdown && ['senpai','roses','thorns'].contains(SchoolDialogue.scene(dialogueFolder()))) {
 			initDoof();
 			if (doof != null) setStartCallback(() -> {
-				if (songName == 'senpai') {
+				if (SchoolDialogue.scene(dialogueFolder()) == 'senpai') {
 					FlxG.sound.playMusic(Paths.music('Lunchbox'), 0);
 					if (FlxG.sound.music != null) FlxG.sound.music.fadeIn(1,0,0.8);
-				} else if (songName == 'roses') {
+				} else if (SchoolDialogue.scene(dialogueFolder()) == 'roses') {
 					FlxG.sound.play(Paths.sound('ANGRY_TEXT_BOX'));
 					FlxG.sound.play(Paths.sound('ANGRY'));
 				}
@@ -107,15 +108,12 @@ class School extends BaseStage
 	}
 
 	var doof:DialogueBox = null;
+	function dialogueFolder():String
+		return Paths.formatToSongPath(Song.resourceName(PlayState.SONG));
+
 	function initDoof()
 	{
-		var lines:Array<String> = [];
-		if (backend.NativeSong.active(PlayState.SONG)) lines = backend.NativeSong.schoolDialogue();
-		else {
-			var file = Paths.txt('$songName/${songName}Dialogue_${ClientPrefs.data.language}');
-			if (!backend.AssetLoader.exists(file, AssetType.TEXT)) file = Paths.txt('$songName/${songName}Dialogue');
-			if (backend.AssetLoader.exists(file, AssetType.TEXT)) lines = CoolUtil.coolTextFile(file);
-		}
+		var lines = SchoolDialogue.lines(dialogueFolder());
 		if (lines.length == 0) return;
 		doof = new DialogueBox(false,lines);
 		doof.cameras = [camHUD];
@@ -130,7 +128,7 @@ class School extends BaseStage
 		inCutscene = true;
 		var black:FlxSprite = new FlxSprite(-100, -100).makeGraphic(FlxG.width * 2, FlxG.height * 2, FlxColor.BLACK);
 		black.scrollFactor.set();
-		if(songName == 'senpai') add(black);
+		if(SchoolDialogue.scene(dialogueFolder()) == 'senpai') add(black);
 
 		new FlxTimer().start(0.3, function(tmr:FlxTimer)
 		{

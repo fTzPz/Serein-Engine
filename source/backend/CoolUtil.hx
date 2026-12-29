@@ -184,7 +184,6 @@ class CoolUtil
 		return Math.floor(value * Math.pow(10, decimals)) / Math.pow(10, decimals);
 	}
 
-	#if linux
 	public static function sortAlphabetically(list:Array<String>):Array<String> {
 		if (list == null) return [];
 
@@ -192,11 +191,10 @@ class CoolUtil
 			var upperA = a.toUpperCase();
 			var upperB = b.toUpperCase();
 			
-			return upperA < upperB ? -1 : upperA > upperB ? 1 : 0;
+			return upperA < upperB ? -1 : upperA > upperB ? 1 : Reflect.compare(a,b);
 		});
 		return list;
 	}
-	#end
 
 	inline public static function dominantColor(sprite:flixel.FlxSprite):Int
 	{

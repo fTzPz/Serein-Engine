@@ -287,8 +287,8 @@ class FreeplayState_Psych extends MusicBeatState
 		if(songs.length < 1)
 			return;
 
-		if (FlxG.sound.music.volume < 0.7)
-			FlxG.sound.music.volume += 0.5 * elapsed;
+		if (!player.playingMusic && FlxG.sound.music.volume < 0.7)
+			FlxG.sound.music.volume = Math.min(0.7, FlxG.sound.music.volume + 0.5 * elapsed);
 
 		lerpScore = Math.floor(FlxMath.lerp(intendedScore, lerpScore, Math.exp(-elapsed * 24)));
 		lerpRating = FlxMath.lerp(intendedRating, lerpRating, Math.exp(-elapsed * 12));
@@ -422,7 +422,7 @@ class FreeplayState_Psych extends MusicBeatState
 					destroyFreeplayVocals();
 					var inst = songStreams.load(audio.instrumental, 'inst');
 					if (inst == null || inst.length <= 0) throw 'Unable to decode the selected instrumental.';
-					loadFreeplayVocals(audio);
+					if (chart.needsVoices) loadFreeplayVocals(audio);
 					FlxG.sound.playMusic(inst, 0.8 * ClientPrefs.data.instrumentalVolume);
 				}
 				catch (error:Dynamic)
@@ -478,7 +478,7 @@ class FreeplayState_Psych extends MusicBeatState
 			DiscordClient.loadModRPC();
 			#end
 		}
-		else if((controls.RESET || (touchPad != null && touchPad.buttonY.justPressed)) && !player.playingMusic)
+		else if(curDifficulty >= 0 && (controls.RESET || (touchPad != null && touchPad.buttonY.justPressed)) && !player.playingMusic)
 		{
 			persistentUpdate = false;
 			openSubState(new ResetScoreSubState(songs[curSelected].songName, curDifficulty, songs[curSelected].songCharacter, -1, songs[curSelected].recordName()));
@@ -630,7 +630,7 @@ class FreeplayState_Psych extends MusicBeatState
 	}
 
 	inline private function _updateSongLastDifficulty()
-		songs[curSelected].lastDifficulty = Difficulty.getString(curDifficulty, false);
+		if (curDifficulty >= 0) songs[curSelected].lastDifficulty = Difficulty.getString(curDifficulty, false);
 
 	private function positionHighscore()
 	{

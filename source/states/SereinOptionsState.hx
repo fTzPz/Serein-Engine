@@ -130,12 +130,13 @@ class SereinOptionsState extends MusicBeatState
                 item('Downscroll', 'downScroll', 'toggle', 'Move the strumline to the bottom.'),
                 item('Middlescroll', 'middleScroll', 'toggle', 'Center the player strumline.'),
                 item('Opponent Notes', 'opponentStrums', 'toggle', 'Show the opponent strumline.'),
+                item('Auto Song Preview', 'autoFreeplayPreview', 'toggle', 'Preview the highlighted instrumental in the new Freeplay menu. Manual playback stays available.'),
                 item('Psych Freeplay Menu', 'usePsychFreeplay', 'toggle', 'Select the classic freeplay menu for the next visit.'),
                 choices('Restart Style', 'restartStyle', ['V-Slice', 'Psych'], 'Skip restart transitions or use the classic Psych restart.'),
                 #if VIDEOS_ALLOWED
                 item('Freeplay Pack Videos', 'freeplayPackVideos', 'toggle', 'Show available Week 7 and Weekend videos from the selected native pack in both Freeplay menus.'),
-                item('Cursing', 'cursing', 'toggle', 'Allow uncensored dialogue when a cutscene offers both versions.'),
                 #end
+                item('Cursing', 'cursing', 'toggle', 'Allow uncensored dialogue and cutscenes when available.'),
                 action('All Gameplay Settings', 'Gameplay', 'Open timing, judgement, gameplay and camera preferences.')
             ],
             [
@@ -155,7 +156,7 @@ class SereinOptionsState extends MusicBeatState
             ],
             [
                 #if lime_miniaudio
-                item('Stream Song Audio', 'streamSongAudio', 'toggle', 'Stream local tracks to save memory. Switch off for slow storage. Applies to the next song.'),
+                item('Stream Song Audio', 'streamSongAudio', 'toggle', 'Stream loose tracks in gameplay and Freeplay previews. Turn off for slow storage.'),
                 #end
                 slider('Music Volume', 'musicVolume', 'Volume of menu music and song tracks. Applied immediately.', 0, 1, 0.05),
                 slider('Instrumental', 'instrumentalVolume', 'Song instrumental gain relative to Music Volume.', 0, 1, 0.05),
@@ -168,7 +169,7 @@ class SereinOptionsState extends MusicBeatState
                 action('Pause Music', 'Visuals', 'Choose the soundtrack for the pause menu.', 'pauseMusic')
             ],
             [
-                item('Isolate Script Errors', 'isolateScriptErrors', 'toggle', 'Stop retrying a failing Lua or Iris callback until its script reloads. Other callbacks keep running.'),
+                item('Isolate Script Errors', 'isolateScriptErrors', 'toggle', 'Stop retrying a failing Lua, Iris, SScript or HScript callback until its script reloads. Other callbacks keep running.'),
                 action('Script Compatibility', 'Scripts', 'Configure HScript, SScript and Lua compatibility.'),
                 #if MODS_ALLOWED action('Mod Directories', 'Mods', 'Enable, order and import installed mods.'), #end
                 action('Codename to Psych Converter', 'Converter', 'Convert a Codename mod ZIP or folder.'),

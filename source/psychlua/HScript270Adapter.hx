@@ -60,7 +60,7 @@ class HScript270Adapter extends HScript
         }
         catch (error:Dynamic)
         {
-            failed.set(name, true);
+            if (ClientPrefs.data.isolateScriptErrors) failed.set(name, true);
             HScript.scriptDiagnostics.finish('hscript270', filePath, name, started);
             HScript.scriptDiagnostics.report('hscript270', filePath, name, error);
             trace('[hscript270] ' + filePath + ' / ' + name + ': ' + Std.string(error));

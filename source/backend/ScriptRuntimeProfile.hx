@@ -12,7 +12,7 @@ class ScriptRuntimeProfile
         var selected = ClientPrefs.data.scriptRuntime;
         return switch (selected) {
             case 'Both', 'HX / SScript', 'Lua', 'Off', 'Auto': selected;
-            default: 'Both';
+            default: 'Off';
         };
     }
 

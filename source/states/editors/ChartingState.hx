@@ -2148,6 +2148,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		var time:Float = Math.max(0, Conductor.songPosition - Conductor.offset);
 		audioReady = false;
 		disposeExtraVocals();
+		var previousSelection = audioSelection;
 		audioSelection = null;
 		for(track in vocalTracks()) { @:privateAccess track.cleanup(true); }
 		if(FlxG.sound.music != null) FlxG.sound.music.stop();
@@ -2155,15 +2156,15 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		if(FlxG.sound.music == null) FlxG.sound.music = new FlxSound();
 		else { @:privateAccess FlxG.sound.music.cleanup(true); }
 
-		if(killAudio)
+		// A folder name is shared by multiple mods. Only evict the files used by these selections.
+		function clearSelection(selection:SongAudioSelection):Void
 		{
-			var keys:Array<String> = [];
-			for(key => sound in Paths.currentTrackedSounds)
-				if(key.contains('/songs/${Paths.formatToSongPath(PlayState.SONG.song)}/') || key.contains('/song/${Paths.formatToSongPath(PlayState.SONG.song)}/')) keys.push(key);
-			for(key in keys)
+			if (!killAudio || selection == null) return;
+			for (key in [selection.instrumental].concat(selection.vocalPaths()))
 			{
+				if (key == null || !Paths.currentTrackedSounds.exists(key)) continue;
 				var sound = Paths.currentTrackedSounds.get(key);
-				if(sound != null) sound.close();
+				if (sound != null) sound.close();
 				Assets.cache.clear(key);
 				Paths.currentTrackedSounds.remove(key);
 				Paths.localTrackedAssets.remove(key);
@@ -2171,10 +2172,12 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		}
 		try
 		{
+			clearSelection(previousSelection);
 			audioSelection = NativeSong.active(PlayState.SONG) ? NativeSong.audio() : SongAudio.resolve(backend.Song.resourceName(PlayState.SONG), {
 				mode: SongAudio.modeOf(PlayState.SONG), player: characterData.vocalsP1,
 				opponent: characterData.vocalsP2, girlfriend: characterData.vocalsP3
 			});
+			clearSelection(audioSelection);
 			if (!NativeSong.active(PlayState.SONG)) audioSelection.applyOffsets(PlayState.SONG);
 			vocals.setDelay(audioSelection.playerOffset);
 			opponentVocals.setDelay(audioSelection.opponentOffset);

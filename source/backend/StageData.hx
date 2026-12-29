@@ -64,15 +64,21 @@ class StageData {
 	}
 
 	public static var forceNextDirectory:String = null;
-	public static function loadDirectory(SONG:SwagSong) {
-		var stage:String = '';
-		if(SONG.stage != null && StringTools.trim(SONG.stage).length > 0)
-			stage = SONG.stage;
-		else if(Song.loadedSongName != null)
-			stage = vanillaSongStage(Paths.formatToSongPath(Song.loadedSongName));
-		else
-			stage = 'stage';
+	public static function resolveSongStage(song:SwagSong):String
+	{
+		if (song.stage != null && StringTools.trim(song.stage).length > 0) return song.stage;
+		return vanillaSongStage(Song.resourceFolder(song));
+	}
 
+	public static function interfaceStyle(data:StageFile):String
+	{
+		if (data == null) return 'normal';
+		if (data.stageUI != null && StringTools.trim(data.stageUI).length > 0) return StringTools.trim(data.stageUI);
+		return data.isPixelStage == true ? 'pixel' : 'normal';
+	}
+
+	public static function loadDirectory(SONG:SwagSong) {
+		var stage = resolveSongStage(SONG);
 		var stageFile:StageFile = getStageFile(stage);
 		forceNextDirectory = (stageFile != null) ? stageFile.directory : ''; //preventing crashes
 	}

@@ -857,9 +857,7 @@ class PlayState extends MusicBeatState
 
 		GameOverSubstate.resetVariables();
 		songName = Paths.formatToSongPath(SONG.song);
-		if(SONG.stage == null || SONG.stage.trim().length < 1)
-			SONG.stage = StageData.vanillaSongStage(Paths.formatToSongPath(Song.resourceName(SONG) != SONG.song
-				? Song.resourceName(SONG) : (Song.loadedSongName ?? SONG.song)));
+		SONG.stage = StageData.resolveSongStage(SONG);
 
 		// Detectar si es una canción de StepMania y usar stage NotITG
 		if (isStepManiaLevel()) {
@@ -880,11 +878,7 @@ class PlayState extends MusicBeatState
 		nativeBeatZoom=backend.BeatZoom.config(ClientPrefs.data,SONG);
 		if(nativeBeatZoom.base>0) defaultCamZoom=nativeBeatZoom.base;
 
-		stageUI = "normal";
-		if (stageData.stageUI != null && stageData.stageUI.trim().length > 0)
-			stageUI = stageData.stageUI;
-		else if (stageData.isPixelStage == true) //Backward compatibility
-			stageUI = "pixel";
+		stageUI = StageData.interfaceStyle(stageData);
 
 		BF_X = stageData.boyfriend[0];
 		BF_Y = stageData.boyfriend[1];
@@ -1031,11 +1025,7 @@ class PlayState extends MusicBeatState
 		#if (LUA_ALLOWED || HSCRIPT_ALLOWED)
 		// "SCRIPTS FOLDER" SCRIPTS
 		for (folder in Mods.directoriesWithFile(Paths.getSharedPath(), 'scripts/'))
-			#if linux
 			for (file in CoolUtil.sortAlphabetically(Paths.readDirectory(folder)))
-			#else
-			for (file in Paths.readDirectory(folder))
-			#end
 			{
 				#if LUA_ALLOWED
 				if(file.toLowerCase().endsWith('.lua'))
@@ -1303,7 +1293,7 @@ class PlayState extends MusicBeatState
 
 			if (sys.FileSystem.exists(smFolder))
 			{
-				var files:Array<String> = sys.FileSystem.readDirectory(smFolder);
+				var files = CoolUtil.sortAlphabetically(sys.FileSystem.readDirectory(smFolder));
 
 				for (file in files)
 				{
@@ -1332,12 +1322,9 @@ class PlayState extends MusicBeatState
 		}
 		else // Para canciones normales, buscar en data/
 		{
-			for (folder in Mods.directoriesWithFile(Paths.getSharedPath(), 'data/$songName/'))
-				#if linux
+			var scriptFolder = Paths.formatToSongPath(Song.resourceName(SONG));
+			for (folder in Mods.directoriesWithFile(Paths.getSharedPath(), 'data/$scriptFolder/'))
 				for (file in CoolUtil.sortAlphabetically(Paths.readDirectory(folder)))
-				#else
-				for (file in Paths.readDirectory(folder))
-				#end
 				{
 					#if LUA_ALLOWED
 					if(file.toLowerCase().endsWith('.lua'))
