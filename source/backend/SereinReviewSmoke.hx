@@ -197,7 +197,9 @@ class SereinReviewSmoke
     static function linkedStageShaders(play:states.PlayState):Array<String>
     {
         if (FlxG.renderBlit || FlxG.stage.context3D == null) return [];
+        #if !lime_bgfx
         var gl = @:privateAccess FlxG.stage.context3D.gl;
+        #end
         var candidates:Array<openfl.display.Shader> = [play.dad.shader, play.boyfriend.shader];
         if (play.camGame.filtersEnabled && play.camGame.filters != null)
             for (filter in play.camGame.filters)
@@ -207,7 +209,12 @@ class SereinReviewSmoke
         var linked:Array<String> = [];
         for (shader in candidates)
         {
+            #if lime_bgfx
+            @:privateAccess
+            if (shader == null || shader.program == null || shader.program.__shaderProgram == null) continue;
+            #else
             if (shader == null || shader.glProgram == null || gl.getProgramParameter(shader.glProgram, gl.LINK_STATUS) == 0) continue;
+            #end
             var name = Type.getClassName(Type.getClass(shader)).split('.').pop();
             if (!linked.contains(name)) linked.push(name);
         }

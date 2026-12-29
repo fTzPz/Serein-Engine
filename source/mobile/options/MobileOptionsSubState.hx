@@ -31,7 +31,9 @@ class MobileOptionsSubState extends BaseOptionsMenu
   addOption(new Option('Touch Haptics','Use the phone\'s system touch feedback for buttons.','mobileHaptics',BOOL));
   o=new Option('Mobile Controls Opacity','Opacity of touch buttons and lane indicators.','controlsAlpha',PERCENT);o.minValue=0.05;o.maxValue=1;o.changeValue=0.05;o.decimals=2;addOption(o);
   addOption(new Option('Shaders','Enable Psych and Codename shader effects. Unsupported shaders fall back to normal drawing.','shaders',BOOL));
+		#if !lime_bgfx
   addOption(new Option('Shader Precision','High preserves shader math. Medium can reduce cost on older GPUs, with less accurate effects.','mobileShaderPrecision',STRING,['High','Medium']));
+		#end
   o=new Option('Allow Phone Screensaver','Allow the display to sleep while the game is idle.','screensaver',BOOL);o.onChange=MobileRuntime.apply;addOption(o);
   addOption(new Option('Show FPS','Show measured engine FPS and the requested rendering limit.','showFPS',BOOL));
   super();

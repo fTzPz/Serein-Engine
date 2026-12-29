@@ -23,9 +23,11 @@ class CodenameShader extends shaders.ErrorHandledShader.ErrorHandledRuntimeShade
   applyDefaults(fragmentSource);applyDefaults(vertexSource);
  }
  static function prepareSource(source:String,version:String):String
-  return mobile.backend.MobileShader.source(CodenameShaderSource.prepare(source,version,#if android true #else false #end));
+  return mobile.backend.MobileShader.source(CodenameShaderSource.prepare(source,version,#if (android || lime_bgfx) true #else false #end));
+ #if !lime_bgfx
  override function __createGLProgram(vertexSource:String,fragmentSource:String):lime.graphics.opengl.GLProgram
   return super.__createGLProgram(CodenameShaderSource.program(vertexSource),CodenameShaderSource.program(fragmentSource));
+ #end
  function applyDefaults(source:String):Void {
   if(!ClientPrefs.data.shaders) return;
   for(name=>value in CodenameShaderSource.defaults(source)) {

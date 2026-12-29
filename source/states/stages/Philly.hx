@@ -116,8 +116,8 @@ class Philly extends BaseStage
 							doFlash();
 							if(ClientPrefs.data.camZooms)
 							{
-								FlxG.camera.zoom += 0.5;
-								camHUD.zoom += 0.1;
+								FlxG.camera.zoom += 0.5 * ClientPrefs.data.cameraPulseStrength;
+								camHUD.zoom += 0.1 * ClientPrefs.data.hudPulseStrength;
 							}
 
 							blammedLightsBlack.visible = false;
@@ -142,8 +142,8 @@ class Philly extends BaseStage
 							doFlash();
 							if(ClientPrefs.data.camZooms)
 							{
-								FlxG.camera.zoom += 0.5;
-								camHUD.zoom += 0.1;
+								FlxG.camera.zoom += 0.5 * ClientPrefs.data.cameraPulseStrength;
+								camHUD.zoom += 0.1 * ClientPrefs.data.hudPulseStrength;
 							}
 
 							blammedLightsBlack.visible = true;

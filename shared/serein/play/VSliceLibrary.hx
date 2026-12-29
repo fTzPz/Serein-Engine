@@ -117,32 +117,34 @@ class VSliceLibrary {
 			mixed:player.length + opponent.length == 0 && exists(mixed) ? mixed : null};
 	}
 
+	/** Strip character variants one component at a time, within the requested
+	 * mix first. A detailed ID such as bf-pixel may use a shared bf stem. */
+	function voicePath(audio:String, id:String, suffix:String):String {
+		for (ending in (suffix == '' ? [''] : [suffix,''])) {
+			var parts = id.split('-');
+			while (parts.length > 0) {
+				var path = audio + '/Voices-' + parts.join('-') + ending + '.ogg';
+				if (exists(path)) return path;
+				parts.pop();
+			}
+		}
+		return null;
+	}
+
 	function voices(audio:String,role:String,explicit:Dynamic,suffix:String):Array<String> {
 		if (Std.isOfType(explicit,Array)) {
 			var wanted:Array<Dynamic> = cast explicit;
 			var paths = new Array<String>();
-			var unique = new Map<String,Bool>();
 			for (id in wanted) {
 				if (!Std.isOfType(id,String) || !idOk(id)) throw 'Invalid voice ID';
-				if (unique.exists(id)) continue;
-				unique.set(id,true);
-				var path = '$audio/Voices-$id$suffix.ogg';
-				if (suffix != '' && !exists(path)) path = '$audio/Voices-$id.ogg';
-				if (exists(path)) paths.push(path);
-				else issues.push('$audio: missing voice $id$suffix');
+				var path = voicePath(audio,id,suffix);
+				if (path == null) issues.push('$audio: missing voice $id$suffix');
+				else if (!paths.contains(path)) paths.push(path);
 			}
-			// A missing backing track must not silence the other authored stems.
 			if (paths.length > 0 || wanted.length == 0) return paths;
 		}
-		for (ending in (suffix == '' ? [''] : [suffix,''])) {
-			var parts = role.split('-');
-			while (parts.length > 0) {
-				var path = audio + '/Voices-' + parts.join('-') + ending + '.ogg';
-				if (exists(path)) return [path];
-				parts.pop();
-			}
-		}
-		return [];
+		var fallback = voicePath(audio,role,suffix);
+		return fallback == null ? [] : [fallback];
 	}
 
 	// Length-prefixed fields make independent keys even for hyphenated song and mix IDs.

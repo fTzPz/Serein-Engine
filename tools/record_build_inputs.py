@@ -6,6 +6,9 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def source_inputs():
     files=set((ROOT/'source').rglob('*.hx'))
+    files.update((ROOT/'backends').rglob('*.hx'))
+    files.add(ROOT/'tools/preview5-backends.lock.json')
+    files.add(ROOT/'tools/setup_deps.py')
     files.update((ROOT/'shared').rglob('*.hx'))
     for folder in ['vendor/SScript-7.7.0','vendor/hscript-improved']:files.update((ROOT/folder).rglob('*.hx'))
     files.update((ROOT/'source/mobile/android').rglob('*.java'))

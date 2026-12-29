@@ -108,7 +108,7 @@ class SereinOptionsState extends MusicBeatState
                 choices('3D Model', 'scene3dModel', modelChoices(), 'Choose a model for scenes that allow selection. Reopen the scene or song to apply.'),
                 action('Open 3D Preview', '3DPreview', 'Inspect the selected model and test its animations in the 3D viewer.'),
                 #end
-                #if mobile
+                #if (mobile && !lime_bgfx)
                 choices('Shader Precision', 'mobileShaderPrecision', ['High', 'Medium'], 'High preserves effect precision. Medium can improve compatibility on older GPUs. Reopen the song to apply.'),
                 #end
                 choices('FPS Counter', 'fpsCounterMode', ['Hidden', 'Visible No Background', 'Visible with Background', 'Basic Debug', 'Extended Debug'], 'Extended Debug shows input, dropped taps and the two most costly script callbacks. Profiling is off in lighter modes.'),
@@ -154,6 +154,9 @@ class SereinOptionsState extends MusicBeatState
                 action('Note Splash Editor', 'SplashEditor', 'Edit splash animations, offsets and colors.')
             ],
             [
+                #if lime_miniaudio
+                item('Stream Song Audio', 'streamSongAudio', 'toggle', 'Stream local tracks to save memory. Switch off for slow storage. Applies to the next song.'),
+                #end
                 slider('Music Volume', 'musicVolume', 'Volume of menu music and song tracks. Applied immediately.', 0, 1, 0.05),
                 slider('Instrumental', 'instrumentalVolume', 'Song instrumental gain relative to Music Volume.', 0, 1, 0.05),
                 slider('Player Vocals', 'playerVoiceVolume', 'Player or combined vocal track.', 0, 1, 0.05),
@@ -165,6 +168,7 @@ class SereinOptionsState extends MusicBeatState
                 action('Pause Music', 'Visuals', 'Choose the soundtrack for the pause menu.', 'pauseMusic')
             ],
             [
+                item('Isolate Script Errors', 'isolateScriptErrors', 'toggle', 'Stop retrying a failing Lua or Iris callback until its script reloads. Other callbacks keep running.'),
                 action('Script Compatibility', 'Scripts', 'Configure HScript, SScript and Lua compatibility.'),
                 #if MODS_ALLOWED action('Mod Directories', 'Mods', 'Enable, order and import installed mods.'), #end
                 action('Codename to Psych Converter', 'Converter', 'Convert a Codename mod ZIP or folder.'),
@@ -175,6 +179,8 @@ class SereinOptionsState extends MusicBeatState
             [
                 item('Flashing Lights', 'flashing', 'toggle', 'Enable flash effects.'),
                 item('Camera Zooms', 'camZooms', 'toggle', 'Enable camera zoom effects on beats.'),
+                slider('Camera Pulse Strength', 'cameraPulseStrength', 'Scale beat and impact zooms without changing authored camera framing. Camera Zooms must be on.', 0, 1, 0.05),
+                slider('HUD Pulse Strength', 'hudPulseStrength', 'Reduce movement of notes and HUD during camera pulses. Set to 0 to keep the HUD steady.', 0, 1, 0.05),
                 action('Visual Accessibility', 'Graphics', 'Open display and color accessibility settings.')
             ]
         ];

@@ -30,19 +30,22 @@ class AssetCache
 		if (bitmap == null)
 			return null;
 
-		if (allowGPU && ClientPrefs.data.cacheOnGPU && bitmap.image != null)
+		// BGFX retains CPU data for editor readback and device resets.
+		#if !lime_bgfx
+		if (allowGPU && ClientPrefs.data.cacheOnGPU && bitmap.image != null && FlxG?.stage?.context3D != null)
 		{
-			bitmap.lock();
 			if (bitmap.__texture == null)
 			{
 				bitmap.image.premultiplied = true;
 				bitmap.getTexture(FlxG.stage.context3D);
 			}
-			bitmap.getSurface();
-			bitmap.disposeImage();
-			bitmap.image.data = null;
-			bitmap.image = null;
-			bitmap.readable = true;
+			// Never advertise a GPU-only texture as readable. If the upload
+			// failed, keep the original image for the next context.
+			if (bitmap.__texture != null)
+			{
+				bitmap.disposeImage();
+				bitmap.image = null;
+			}
 		}
 		#if android
 		else
@@ -51,6 +54,7 @@ class AssetCache
 		}
 		#end
 
+		#end
 		var graphic:FlxGraphic = FlxGraphic.fromBitmapData(bitmap, false, cacheKey);
 		graphic.persist = true;
 		graphic.destroyOnNoUse = false;
@@ -75,8 +79,10 @@ class AssetCache
 		if (graphic.useCount > 0)
 			return false;
 
+		#if !lime_bgfx
 		if (graphic.bitmap != null && graphic.bitmap.__texture != null)
 			graphic.bitmap.__texture.dispose();
+		#end
 		FlxG.bitmap.remove(graphic);
 
 		return true;

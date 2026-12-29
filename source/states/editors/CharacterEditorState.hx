@@ -1115,15 +1115,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 					character.offset.x = dragStartPos[0] - deltaX;
 					character.offset.y = dragStartPos[1] - deltaY;
 
-					var anim = anims[curAnim];
-					if (anim != null && anim.offsets != null)
-					{
-						anim.offsets[0] = character.offset.x;
-						anim.offsets[1] = character.offset.y;
-						character.addOffset(anim.anim, character.offset.x, character.offset.y);
-						updateText();
-						unsavedProgress = true;
-					}
+					commitOffset(anims[curAnim]);
 				}
 			}
 		}
@@ -1242,16 +1234,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			changedOffset = true;
 		}
 
-		var anim = anims[curAnim];
-		if(changedOffset && anim != null && anim.offsets != null)
-		{
-			unsavedProgress = true;
-			anim.offsets[0] = character.offset.x;
-			anim.offsets[1] = character.offset.y;
-
-			character.addOffset(anim.anim, character.offset.x, character.offset.y);
-			updateText();
-		}
+		if (changedOffset) commitOffset(anims[curAnim]);
 
 		var txt = 'ERROR: No Animation Found';
 		var clr = FlxColor.RED;
@@ -1504,6 +1487,19 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 				name.endsWith('-opponent') || name.startsWith('gf-') || name.endsWith('-gf') || name == 'gf';
 	}
 
+	/** Keep keyboard, mouse and touch edits consistent on imported animations
+	 * whose optional offsets were absent or incomplete in the original JSON. */
+	function commitOffset(anim:AnimArray):Void
+	{
+		if (anim == null || !Math.isFinite(character.offset.x) || !Math.isFinite(character.offset.y)) return;
+		if (anim.offsets == null || anim.offsets.length != 2) anim.offsets = [0, 0];
+		anim.offsets[0] = character.offset.x;
+		anim.offsets[1] = character.offset.y;
+		character.addOffset(anim.anim, character.offset.x, character.offset.y);
+		unsavedProgress = true;
+		updateText();
+	}
+
 	inline function newAnim(anim:String, name:String):AnimArray
 	{
 		return {
@@ -1744,15 +1740,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 					character.offset.x = dragStartPos[0] - deltaX;
 					character.offset.y = dragStartPos[1] - deltaY;
 
-					var anim = anims[curAnim];
-					if (anim != null && anim.offsets != null)
-					{
-						anim.offsets[0] = character.offset.x;
-						anim.offsets[1] = character.offset.y;
-						character.addOffset(anim.anim, character.offset.x, character.offset.y);
-						updateText();
-						unsavedProgress = true;
-					}
+					commitOffset(anims[curAnim]);
 					mouseWorld.put();
 				}
 

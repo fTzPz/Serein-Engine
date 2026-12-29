@@ -33,11 +33,28 @@ class ScriptDiagnostics {
     public var overflow(default, null):Bool = false;
     public var profiling:Bool = false;
     public var errors(default, null):Array<ScriptDiagnostic> = [];
+    public var errorCount(default, null):Int = 0;
     public var timings(default, null):Map<String, ScriptTiming> = [];
     public function new() {}
 
     public function report(runtime:String, file:String, callback:String, error:Dynamic, ?line:Int):Void {
-        errors.push({runtime:runtime, file:file, line:line, callback:callback, message:Std.string(error)});
+        errorCount++;
+        var message = try Std.string(error) catch (_:Dynamic) '<unprintable error>';
+        if (message == null) message = '<missing error>';
+        if (message.length > 2048) message = message.substr(0,2045) + '...';
+        if (file == null) file = '<script>';
+        if (callback == null) callback = '<anonymous>';
+        if (line == null) {
+            var location = ~/:(\d{1,8}):/;
+            if (location.match(message)) line = Std.parseInt(location.matched(1));
+        }
+        // Repeated frame callbacks should not evict earlier distinct failures.
+        if (errors.length > 0) {
+            var prev = errors[errors.length-1];
+            if (prev.runtime == runtime && prev.file == file && prev.callback == callback
+                && prev.line == line && prev.message == message) return;
+        }
+        errors.push({runtime:runtime, file:file, line:line, callback:callback, message:message});
         if (errors.length > 256) errors.shift();
     }
 
@@ -87,7 +104,13 @@ class ScriptDiagnostics {
 
     /** Called only by the throttled Extended Debug view. */
     public function summary():String {
-        var text = 'Callback errors: ' + errors.length + (overflow ? ' (timing table full)' : '');
+        var text = 'Callback errors: ' + errorCount + (overflow ? ' (timing table full)' : '');
+        if (errors.length > 0) {
+            var last = errors[errors.length-1];
+            var shortFile = haxe.io.Path.withoutDirectory(StringTools.replace(last.file, '\\', '/'));
+            text += '\n' + last.runtime + ' ' + shortFile.substr(0,25)
+                + (last.line == null ? '' : ':' + last.line) + ' ' + last.callback.substr(0,22);
+        }
         for (row in hottest(2)) {
             var name = haxe.io.Path.withoutDirectory(StringTools.replace(row.file, '\\', '/'));
             if (name.length > 22) name = '...' + name.substr(-19);
@@ -99,6 +122,7 @@ class ScriptDiagnostics {
     }
 
     public function clear():Void {
+        errorCount = 0;
         errors.resize(0);
         timings.clear();
         keyCache.clear();

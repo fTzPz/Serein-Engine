@@ -66,8 +66,8 @@ class Spooky extends BaseStage
 			gf.playAnim('scared', true);
 
 		if(ClientPrefs.data.camZooms) {
-			FlxG.camera.zoom += 0.015;
-			camHUD.zoom += 0.03;
+			FlxG.camera.zoom += 0.015 * ClientPrefs.data.cameraPulseStrength;
+			camHUD.zoom += 0.03 * ClientPrefs.data.hudPulseStrength;
 
 			if(!game.camZooming) { //Just a way for preventing it to be permanently zoomed until Skid & Pump hits a note
 				FlxTween.tween(FlxG.camera, {zoom: defaultCamZoom}, 0.5);

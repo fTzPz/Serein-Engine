@@ -146,6 +146,7 @@ class SongAudio
 		if (!Paths.currentTrackedSounds.exists(path))
 		{
 			var sound:Sound = null;
+			#if !lime_miniaudio
 			// Keep Codename's existing streaming preference while still loading
 			// the single resolved file, without another namespace lookup.
 			if (backend.codename.CodenameCompat.active)
@@ -154,6 +155,7 @@ class SongAudio
 				var streamed = instrumental ? ClientPrefs.data.codenameStreamedMusic : ClientPrefs.data.codenameStreamedVocals;
 				if (streamed) try sound = backend.codename.CodenamePaths.CodenameAssets.getMusic(path) catch (_:Dynamic) {}
 			}
+			#end
 			if (sound == null) sound = AssetLoader.loadSound(path);
 			if (sound == null) return null;
 			Paths.currentTrackedSounds.set(path, sound);

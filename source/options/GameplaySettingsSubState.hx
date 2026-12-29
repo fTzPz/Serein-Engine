@@ -14,6 +14,12 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			BOOL); //Variable type
 		addOption(option);
 
+		#if lime_miniaudio
+		addOption(new Option('Stream Song Audio',
+			'Read loose song files during playback to reduce memory use. Turn off if storage is slow. Applies to the next song.',
+			'streamSongAudio', BOOL));
+		#end
+
 		var option:Option = new Option('Middlescroll',
 			'If checked, your notes get centered.',
 			'middleScroll',

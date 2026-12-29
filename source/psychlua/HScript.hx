@@ -890,8 +890,9 @@ class HScript extends Iris
 	#end
 
 	public static final scriptDiagnostics = serein.scripting.ScriptDiagnostics.session;
+	final isolatedIrisCallbacks:Map<String,Bool> = [];
 	override function call(funcToRun:String, ?args:Array<Dynamic>):IrisCall {
-		if (funcToRun == null || interp == null) return null;
+		if (funcToRun == null || interp == null || isolatedIrisCallbacks.exists(funcToRun)) return null;
 
 		if (!exists(funcToRun)) {
 			Iris.error('No function named: $funcToRun', this.interp.posInfos());
@@ -907,6 +908,7 @@ class HScript extends Iris
 		}
 		catch(e:IrisError) {
 			scriptDiagnostics.finish('iris', origin, funcToRun, started);
+			if (ClientPrefs.data.isolateScriptErrors) isolatedIrisCallbacks.set(funcToRun, true);
 			scriptDiagnostics.report('iris', origin, funcToRun, e);
 			if (interp == null) return null;
 			var pos:HScriptInfos = cast this.interp.posInfos();
@@ -922,6 +924,7 @@ class HScript extends Iris
 		}
 		catch (e:ValueException) {
 			scriptDiagnostics.finish('iris', origin, funcToRun, started);
+			if (ClientPrefs.data.isolateScriptErrors) isolatedIrisCallbacks.set(funcToRun, true);
 			scriptDiagnostics.report('iris', origin, funcToRun, e);
 			if (interp == null) return null;
 			var pos:HScriptInfos = cast this.interp.posInfos();
@@ -937,6 +940,7 @@ class HScript extends Iris
 		}
 		catch(e:Dynamic) {
 			scriptDiagnostics.finish('iris', origin, funcToRun, started);
+			if (ClientPrefs.data.isolateScriptErrors) isolatedIrisCallbacks.set(funcToRun, true);
 			scriptDiagnostics.report('iris', origin, funcToRun, e);
 			if (interp == null) return null;
 			var pos:HScriptInfos = cast this.interp.posInfos();

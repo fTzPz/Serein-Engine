@@ -74,6 +74,9 @@
 	<classpath name="vendor/hscript-2.7.0/src" if="SEREIN_MODERN_SCRIPTS" />
 	<define name="SEREIN_SSCRIPT24" if="SEREIN_MODERN_SCRIPTS" />
 	<define name="SEREIN_HSCRIPT270" if="SEREIN_MODERN_SCRIPTS" />
+	<!-- The Preview 5 fork owns the MiniAudio engine and focus lifecycle. -->
+	<haxedef name="SEREIN_PREVIEW5" if="SEREIN_PREVIEW5" />
+	<classpath name="backends/openal" unless="SEREIN_PREVIEW5" />
 	<classpath name="source" />
 	<classpath name="shared" />
 	<java path="source/mobile/android/java" if="android" />
@@ -150,7 +153,7 @@
 	<assets path='art/readme.txt' rename='do NOT readme.txt' />
 
 	<!-- OpenAL config -->
-	<section if="desktop">
+	<section if="desktop" unless="SEREIN_PREVIEW5">
 		<assets path="alsoft.txt" rename="plugins/alsoft.ini" type="text" if="windows"/>
 		<assets path="alsoft.txt" rename="plugins/alsoft.conf" type="text" unless="windows"/>
 	</section>

@@ -331,6 +331,7 @@ class PlayState extends MusicBeatState
 	public var boyfriendHealthColor:Array<Int> = [];
 	public var gfHealthColor:Array<Int> = [];
 
+	final songStreams = new backend.audio.SongStreams();
 	public var inst:FlxSound;
 	public var vocals:FlxSound;
 	public var opponentVocals:FlxSound;
@@ -345,7 +346,7 @@ class PlayState extends MusicBeatState
 
 	function loadExtraVocals(paths:Array<String>, target:Array<FlxSound>, volume:Float, role:Int):Void {
 		for (path in paths) {
-			var resource = backend.SongAudio.load(path);
+			var resource = songStreams.load(path);
 			if (resource == null || resource.length <= 0) continue;
 			var track = new VocalTrack(role,songAudio.offsetForRole(role)).loadEmbedded(resource);
 			track.volume = volume;
@@ -2907,7 +2908,7 @@ class PlayState extends MusicBeatState
 			#end
 		}
 		if (!songAudio.ready) throw songAudio.warnings.join('\n');
-		var instrumental = backend.SongAudio.load(songAudio.instrumental, 'inst');
+		var instrumental = songStreams.load(songAudio.instrumental, 'inst');
 		if (instrumental == null) throw 'Cannot decode ' + songAudio.instrumental;
 		inst = new FlxSound().loadEmbedded(instrumental);
 		if (inst.length <= 0) throw 'The instrumental is empty or cannot be decoded: ' + songAudio.instrumental;
@@ -2923,7 +2924,7 @@ class PlayState extends MusicBeatState
 			var tracks = vocalTracks();
 			for (i in 0...tracks.length)
 			{
-				var sound = backend.SongAudio.load(paths[i]);
+				var sound = songStreams.load(paths[i]);
 				if (sound != null) tracks[i].loadEmbedded(sound);
 			}
 			loadExtraVocals(songAudio.extraPlayer,extraPlayer,ClientPrefs.data.playerVoiceVolume,0);
@@ -4257,10 +4258,17 @@ class PlayState extends MusicBeatState
 				var line=backend.codename.CodenameRuntime.getLine(lineID);
 				if(line!=null) line.visible=eventName=='Create Extra Strumline' || (eventName=='Strumline Visibility' && value2!='false' && value2!='0');
 			case 'Camera Base Zoom':
-				if(!Math.isNaN(flValue1) && flValue1>0) defaultCamZoom=Math.max(0.05,Math.min(4,flValue1));
+				if (flValue1 != null && flValue1 > 0) {
+					updateVSliceTransitions(strumTime);
+					vsliceZoom = null;
+					if (cameraTwn != null) { cameraTwn.cancel(); cameraTwn = null; }
+					var baseZoom = Math.max(0.05, Math.min(4, flValue1));
+					FlxG.camera.zoom = Math.max(0.05, FlxG.camera.zoom + baseZoom - defaultCamZoom);
+					defaultCamZoom = baseZoom;
+				}
 			case 'Beat Zoom':
 				nativeBeatZoom.enabled=value1!='false' && value1!='0';
-				if(!Math.isNaN(flValue2)) nativeBeatZoom.interval=Std.int(Math.max(1,Math.min(64,flValue2)));
+				if(flValue2 != null) nativeBeatZoom.interval=Std.int(Math.max(1,Math.min(64,flValue2)));
 			case 'Set GF Speed':
 				if(flValue1 == null || flValue1 < 1) flValue1 = 1;
 				gfSpeed = Math.round(flValue1);
@@ -4270,8 +4278,8 @@ class PlayState extends MusicBeatState
 					if(flValue1 == null) flValue1 = 0.015;
 					if(flValue2 == null) flValue2 = 0.03;
 
-					FlxG.camera.zoom += flValue1;
-					camHUD.zoom += flValue2;
+					FlxG.camera.zoom += (flValue1) * ClientPrefs.data.cameraPulseStrength;
+					camHUD.zoom += (flValue2) * ClientPrefs.data.hudPulseStrength;
 				}
 
 			case 'V-Slice Play Animation':
@@ -4614,8 +4622,8 @@ class PlayState extends MusicBeatState
 			case 'V-Slice Bop Camera Once':
 				var punch = VSliceEventPayload.parse(value1,'once');
 				if (punch != null && ClientPrefs.data.camZooms) {
-					if (camGame != null && punch.camGame > 0) camGame.zoom += defaultCamZoom * 0.015 * cameraBopIntensity * punch.camGame;
-					if (camHUD != null && punch.camHUD > 0) camHUD.zoom += 0.03 * cameraBopIntensity * punch.camHUD;
+					if (camGame != null && punch.camGame > 0) camGame.zoom += (defaultCamZoom * 0.015 * cameraBopIntensity * punch.camGame) * ClientPrefs.data.cameraPulseStrength;
+					if (camHUD != null && punch.camHUD > 0) camHUD.zoom += (0.03 * cameraBopIntensity * punch.camHUD) * ClientPrefs.data.hudPulseStrength;
 				}
 			case 'V-Slice Camera Bop':
 				var payload = serein.converter.VSliceEventPayload.parse(value1,'bop');
@@ -7077,6 +7085,7 @@ class PlayState extends MusicBeatState
 	Conductor.clearBPMChanges();
 
 	super.destroy();
+	songStreams.dispose();
 
 		backend.codename.CodenameRuntime.clear();
 		#if HSCRIPT_ALLOWED backend.codename.CodenameCompat.scriptLines=null; #end
@@ -7091,8 +7100,8 @@ class PlayState extends MusicBeatState
 
 	lastStepHit = curStep;
 	if(vsliceBop&&ClientPrefs.data.camZooms&&cameraBopEnabled&&serein.converter.VSliceEventPayload.bopDue(curStep,cameraBopFrequency,vsliceBopOffset)){
-		FlxG.camera.zoom += defaultCamZoom * 0.015 * cameraBopIntensity;
-		camHUD.zoom += 0.03 * cameraBopIntensity;
+		FlxG.camera.zoom += (defaultCamZoom * 0.015 * cameraBopIntensity) * ClientPrefs.data.cameraPulseStrength;
+		camHUD.zoom += (0.03 * cameraBopIntensity) * ClientPrefs.data.hudPulseStrength;
 	}
 	setOnScripts('curStep', curStep);
 	callOnScripts('onStepHit');
@@ -7163,19 +7172,19 @@ class PlayState extends MusicBeatState
 		{
 			if (!vsliceBop && ClientPrefs.data.camZooms && cameraBopEnabled && curBeat % Std.int(Math.max(1,cameraBopFrequency)) == 0)
 			{
-				FlxG.camera.zoom += 0.015 * cameraBopIntensity;
-				camHUD.zoom += 0.03 * cameraBopIntensity;
+				FlxG.camera.zoom += (0.015 * cameraBopIntensity) * ClientPrefs.data.cameraPulseStrength;
+				camHUD.zoom += (0.03 * cameraBopIntensity) * ClientPrefs.data.hudPulseStrength;
 			}
 		}
 		else if (nativeBeatZoom!=null && nativeBeatZoom.enabled && ClientPrefs.data.camZooms && backend.BeatZoom.due(curBeat,nativeBeatZoom.interval))
 		{
-			FlxG.camera.zoom=backend.BeatZoom.pulse(FlxG.camera.zoom,defaultCamZoom,nativeBeatZoom.game*camZoomingMult);
-			camHUD.zoom=backend.BeatZoom.pulse(camHUD.zoom,1,nativeBeatZoom.hud*camZoomingMult);
+			FlxG.camera.zoom=backend.BeatZoom.pulse(FlxG.camera.zoom,defaultCamZoom,nativeBeatZoom.game*camZoomingMult*ClientPrefs.data.cameraPulseStrength);
+			camHUD.zoom=backend.BeatZoom.pulse(camHUD.zoom,1,nativeBeatZoom.hud*camZoomingMult*ClientPrefs.data.hudPulseStrength);
 		}
 		else if ((nativeBeatZoom == null || !nativeBeatZoom.enabled) && ClientPrefs.data.camZooms && cameraBopEnabled && Std.int(curBeat) % Std.int(Math.max(1,cameraBopFrequency)) == 0)
 		{
-			FlxG.camera.zoom += 0.015 * cameraBopIntensity;
-			camHUD.zoom += 0.03 * cameraBopIntensity;
+			FlxG.camera.zoom += (0.015 * cameraBopIntensity) * ClientPrefs.data.cameraPulseStrength;
+			camHUD.zoom += (0.03 * cameraBopIntensity) * ClientPrefs.data.hudPulseStrength;
 		}
 
 		for (dancer in stageDancers) {
@@ -7343,8 +7352,8 @@ class PlayState extends MusicBeatState
 
 			if (!cameraBopFromChart && (nativeBeatZoom==null || !nativeBeatZoom.enabled) && camZooming && FlxG.camera.zoom < 1.35 && ClientPrefs.data.camZooms)
 			{
-				FlxG.camera.zoom += 0.015 * camZoomingMult;
-				camHUD.zoom += 0.03 * camZoomingMult;
+				FlxG.camera.zoom += (0.015 * camZoomingMult) * ClientPrefs.data.cameraPulseStrength;
+				camHUD.zoom += (0.03 * camZoomingMult) * ClientPrefs.data.hudPulseStrength;
 			}
 
 			if (SONG.notes[curSection].changeBPM)

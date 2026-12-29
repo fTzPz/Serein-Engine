@@ -103,7 +103,7 @@ class CodenameAssets
  public static function getMusic(path:Dynamic):Sound {
   if(Std.isOfType(path,Sound)) return cast path;
   var file=resolve(Std.string(path));
-  #if lime_vorbis
+  #if (lime_vorbis && !lime_miniaudio)
   if(FileSystem.exists(file) && haxe.io.Path.extension(file).toLowerCase()=='ogg') {
    var vorbis=lime.media.vorbis.VorbisFile.fromFile(file);
    if(vorbis!=null) return Sound.fromAudioBuffer(lime.media.AudioBuffer.fromVorbisFile(vorbis));

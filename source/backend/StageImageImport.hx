@@ -10,9 +10,9 @@ using StringTools;
 /** Import a pair under a fresh key. Neither an existing texture nor its atlas is overwritten. */
 class StageImageImport {
     public static function checkImage(png:EditorPickedFile):Void {
-        var bytes = png.bytes;
+        var bytes = png == null ? null : png.bytes;
         if (bytes == null || bytes.length < 33 || bytes.sub(0,8).toHex() != '89504e470d0a1a0a'
-            || bytes.getString(12,4) != 'IHDR') throw 'Select a PNG image first.';
+            || bytes.sub(8,4).toHex() != '0000000d' || bytes.getString(12,4) != 'IHDR') throw 'Select a PNG image first.';
         var width = 0, height = 0;
         for (i in 0...4) {
             width = (width << 8) | bytes.get(16+i);
@@ -45,6 +45,58 @@ class StageImageImport {
         return null;
     }
 
+    /** Validate the physical crop. Trimmed logical frame sizes may exceed the PNG. */
+    static function checkAtlas(png:EditorPickedFile, ext:String, text:String):Void {
+        var width = (png.bytes.get(18) << 8) | png.bytes.get(19);
+        var height = (png.bytes.get(22) << 8) | png.bytes.get(23);
+        var names = new Map<String,Bool>();
+        var count = 0;
+        function integer(value:Dynamic):Int {
+            var raw = Std.string(value).trim();
+            if (!~/^[0-9]{1,8}$/.match(raw)) throw 'Expected a non-negative integer frame coordinate.';
+            return Std.parseInt(raw);
+        }
+        function frame(name:String, x:Dynamic, y:Dynamic, w:Dynamic, h:Dynamic):Void {
+            if (name == null || name.trim() == '' || names.exists(name)) throw 'Empty or duplicate atlas frame: ' + name;
+            if (++count > 100000) throw 'Too many atlas frames.';
+            names.set(name,true);
+            var left = integer(x), top = integer(y), sw = integer(w), sh = integer(h);
+            if (sw < 1 || sh < 1 || left + sw > width || top + sh > height)
+                throw 'Frame ' + name + ' lies outside the selected PNG.';
+        }
+        switch (ext) {
+            case 'xml':
+                var root = Xml.parse(text).firstElement();
+                if (root == null || root.nodeName != 'TextureAtlas') throw 'Expected a Sparrow TextureAtlas.';
+                for (node in root.elementsNamed('SubTexture'))
+                    frame(node.get('name'),node.get('x'),node.get('y'),node.get('width'),node.get('height'));
+            case 'json':
+                var data:Dynamic = haxe.Json.parse(text);
+                var frames:Dynamic = data == null ? null : data.frames;
+                if (frames == null) throw 'Missing atlas frames.';
+                function entry(name:String, item:Dynamic):Void {
+                    var rect:Dynamic = item == null ? null : item.frame;
+                    if (rect == null) throw 'Missing frame rectangle for ' + name;
+                    frame(name,rect.x,rect.y,rect.w,rect.h);
+                }
+                if (Std.isOfType(frames,Array)) {
+                    for (item in (cast frames:Array<Dynamic>)) entry(item == null ? null : item.filename,item);
+                } else {
+                    for (name in Reflect.fields(frames)) entry(name,Reflect.field(frames,name));
+                }
+            case 'txt':
+                for (line in text.split('\n')) {
+                    if (line.trim() == '' || line.trim().startsWith('#')) continue;
+                    var split = line.lastIndexOf('=');
+                    var parts = ~/\s+/g.split(line.substr(split+1).trim());
+                    if (split <= 0 || parts.length != 4) throw 'Expected SpriteSheet Packer data.';
+                    frame(line.substr(0,split).trim(),parts[0],parts[1],parts[2],parts[3]);
+                }
+            default: throw 'Unsupported atlas.';
+        }
+        if (count == 0) throw 'The atlas contains no frames.';
+    }
+
     public static function copy(png:EditorPickedFile, atlas:EditorPickedFile, apply:String->Void):Void {
         #if MODS_ALLOWED
         checkImage(png);
@@ -53,10 +105,8 @@ class StageImageImport {
             ext = Path.extension(atlas.name).toLowerCase();
             if (!['xml','json','txt'].contains(ext) || atlas.bytes == null || atlas.bytes.length == 0)
                 throw 'Select a matching XML, JSON or TXT atlas.';
-            var text = Paths.stripBOM(atlas.bytes.toString()).trim();
-            if (ext == 'xml' && Xml.parse(text).firstElement().nodeName != 'TextureAtlas') throw 'Expected a Sparrow TextureAtlas.';
-            if (ext == 'json' && Reflect.field(haxe.Json.parse(text),'frames') == null) throw 'Missing atlas frames.';
-            if (ext == 'txt' && !text.contains('=')) throw 'Expected SpriteSheet Packer data.';
+            if (atlas.bytes.length > 16*1024*1024) throw 'Atlas exceeds 16 MiB.';
+            checkAtlas(png, ext, Paths.stripBOM(atlas.bytes.toString()).trim());
         }
         var base = ~/[^a-zA-Z0-9_-]+/g.replace(Path.withoutExtension(Path.withoutDirectory(png.name)), '_').substr(0,80);
         if (base == '') base = 'layer';

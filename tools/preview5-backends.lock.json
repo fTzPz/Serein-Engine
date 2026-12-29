@@ -1,0 +1,48 @@
+{
+  "sourceCommit": "613f4f0f5e44c97ca951d1902a70f512933e6f8e",
+  "overrides": {
+    "funkin.vis": {
+      "url": "https://github.com/FunkinCrew/funkVis.git",
+      "commit": "b6717304eb154f7b1201ca56b789c01b6a43439f",
+      "version": "0.0.1",
+      "source_subdir": "."
+    },
+    "lime": {
+      "url": "https://github.com/FunkinCrew/lime.git",
+      "commit": "f635a8a7ff9c5a012bb62a821606dc7a809ab2b6",
+      "version": "8.3.1",
+      "source_subdir": ".",
+      "submodules": {
+        "project/lib/bgfx": "0221d89eab76b73d4c1ae93efa211eb2e5178537",
+        "project/lib/bimg": "38ceda5c7778228f976f75900623fb5923b49107",
+        "project/lib/bx": "c6b9a68aaf2e255c501aa4e334ae33e3e74a9b44",
+        "project/lib/cairo": "74755964edef651691d5cd36ff140108298e4e6e",
+        "project/lib/freetype": "c4a3c188e82bc5b457390a87630ac782316421a1",
+        "project/lib/harfbuzz": "09aff9962a8b07d9d03ebdea00a628f9826b9e2a",
+        "project/lib/miniaudio": "616a271125f93ba58eb38c351c5a4713e7bf6273",
+        "project/lib/ogg": "06a5e0262cdc28aa4ae6797627a783b5010440f0",
+        "project/lib/opus": "0145a6248c2171bb6c4e03fb54fe016b5123e37e",
+        "project/lib/opusfile": "6dfd29e7adb87f2e193575fc3fa88cbf1a0b27df",
+        "project/lib/pixman": "3174212a815d95e46a72cffe3a5d7891f787c57c",
+        "project/lib/sdl": "f4ad441df83cf567da4c9f4c94763c1e9df0b169",
+        "project/lib/sdl_image": "4f023e210f1ab9989d24fe2c86c1370a27badd27",
+        "project/lib/vorbis": "1b75110b5a2754ba1931d82dd83cb822b266a21d",
+        "project/lib/zlib": "99623ef7097352da7993ba614161fd6a311e046e"
+      }
+    },
+    "openfl": {
+      "url": "https://github.com/FunkinCrew/openfl.git",
+      "commit": "edfc913dfc0c987bb8967746f1ed37681565b950",
+      "version": "9.5.0",
+      "source_subdir": ".",
+      "patches": [
+        {
+          "path": "tools/dependency-patches/preview5-sound.patch",
+          "file": "src/openfl/media/Sound.hx",
+          "before_sha256": "81762ba63513a7bd20ba452fcef31f6a11714bb7a55a988ba5cbbe450aa868ca",
+          "after_sha256": "01ef602047fb28c9bfcc444c422bb9a6c47220ca198988f9e89077d489a38bca"
+        }
+      ]
+    }
+  }
+}

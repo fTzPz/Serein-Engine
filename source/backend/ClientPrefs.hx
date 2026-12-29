@@ -15,6 +15,7 @@ import states.TitleState;
 	public var cameraMovement:Bool = false;
 	public var cameraMovementAmount:Int = 20;
 	public var modcharts:Bool = true;
+	public var isolateScriptErrors:Bool = false;
 	public var scriptRuntime:String = 'Both'; // Both, HX / SScript, Lua, Off
 	public var autoFullscreen:Bool = false;
 	public var boostFramerate:Bool = false;
@@ -105,6 +106,7 @@ import states.TitleState;
 	public var sfxVolume:Float = 1;
 	public var codenameColorHealthBar:Bool = true;
 	public var codenamePixelPerfect:Bool = true;
+	public var streamSongAudio:Bool = true;
 	public var codenameStreamedMusic:Bool = false;
 	public var codenameStreamedVocals:Bool = false;
 	public var codenameQuality:Int = 2;
@@ -124,6 +126,8 @@ import states.TitleState;
 	public var mobileExtra1Key:String = 'SPACE';
 	public var mobileExtra2Key:String = 'SHIFT';
 	public var camZooms:Bool = true;
+	public var cameraPulseStrength:Float = 1;
+	public var hudPulseStrength:Float = 1;
 	public var beatZoom:Bool = false;
 	public var beatZoomGame:Float = 0.15;
 	public var beatZoomHUD:Float = 0.015;
@@ -572,12 +576,35 @@ class ClientPrefs {
 		FlxG.log.add("Settings saved!");
 	}
 
+	static function restorePreference(key:String, value:Dynamic):Void {
+		var original = Reflect.field(defaultData, key);
+		if (original != null) {
+			if (Std.isOfType(original, Bool) && !Std.isOfType(value, Bool)) value = original;
+			if (Std.isOfType(original, String) && !Std.isOfType(value, String)) value = key == 'scriptRuntime' ? 'Off' : original;
+			if ((Std.isOfType(original, Int) || Std.isOfType(original, Float))
+				&& (!(Std.isOfType(value, Int) || Std.isOfType(value, Float)) || !Math.isFinite(value))) value = original;
+		}
+		switch (key) {
+			case 'cameraPulseStrength', 'hudPulseStrength', 'beatZoomGame', 'beatZoomHUD',
+				'musicVolume', 'instrumentalVolume', 'playerVoiceVolume', 'opponentVoiceVolume',
+				'backingVoiceVolume', 'sfxVolume', 'hitsoundVolume', 'splashAlpha':
+				value = Math.max(0, Math.min(1, value));
+			case 'cameraBaseZoom': value = Math.max(0, Math.min(4, value));
+			case 'beatZoomInterval': value = Std.int(Math.max(1, Math.min(64, value)));
+			case 'beatZoomDecay': value = Math.max(0.1, Math.min(30, value));
+			case 'scriptRuntime':
+				if (!['Both','Auto','HX / SScript','Lua','Off'].contains(value)) value = 'Off';
+			default:
+		}
+		Reflect.setField(data, key, value);
+	}
+
 	public static function loadPrefs() {
 		#if ACHIEVEMENTS_ALLOWED Achievements.load(); #end
 
 		for (key in Reflect.fields(data))
 			if (key != 'gameplaySettings' && Reflect.hasField(FlxG.save.data, key))
-				Reflect.setField(data, key, Reflect.field(FlxG.save.data, key));
+				restorePreference(key, Reflect.field(FlxG.save.data, key));
 
 		if (!Reflect.hasField(FlxG.save.data, 'fpsCounterMode'))
 		{

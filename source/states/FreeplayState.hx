@@ -225,7 +225,22 @@ class FreeplayState extends MusicBeatState
 
 	#if funkin.vis
 	public var _analyzer:SpectralAnalyzer = null;
+	#if lime_miniaudio
+	var analyzerSource:lime.media.AudioSource;
+	public var _analyzerLevels:Array<funkin.vis.dsp.Bar> = null;
+	#else
 	public var _analyzerLevels:Array<funkin.vis.dsp.SpectralAnalyzer.Bar> = null;
+	#end
+
+	function releaseAnalyzer():Void
+	{
+		#if lime_miniaudio
+		if (_analyzer != null) _analyzer.dispose();
+		analyzerSource = null;
+		#end
+		_analyzer = null;
+		_analyzerLevels = null;
+	}
 	public var _needsAnalyzerInit:Bool = false;
 	public var _vizMusicRef:FlxSound = null;
 	public var _vizBeatPulse:Float = 0;
@@ -1065,8 +1080,7 @@ class FreeplayState extends MusicBeatState
 				Conductor.bpm = pendingBpm;
 
                 #if funkin.vis
-                _analyzer = null;
-                _analyzerLevels = null;
+                releaseAnalyzer();
                 _needsAnalyzerInit = true;
                 #end
             } catch(e:Dynamic) {
@@ -1092,11 +1106,15 @@ class FreeplayState extends MusicBeatState
 		
 		// Full-width bottom spectral visualizer bars — driven exclusively by SpectralAnalyzer.
         #if funkin.vis
+        #if lime_miniaudio
+        var liveSource = backend.audio.SongStreams.sourceOf(FlxG.sound.music);
+        if (liveSource != analyzerSource || FlxG.sound.music != _vizMusicRef)
+        #else
         if (FlxG.sound.music != _vizMusicRef)
+        #end
         {
             _vizMusicRef = FlxG.sound.music;
-            _analyzer = null;
-            _analyzerLevels = null;
+            releaseAnalyzer();
             _needsAnalyzerInit = _vizMusicRef != null;
         }
 
@@ -1106,6 +1124,9 @@ class FreeplayState extends MusicBeatState
             @:privateAccess
             if(FlxG.sound.music._channel != null && FlxG.sound.music._channel.__audioSource != null) {
                 _analyzer = new SpectralAnalyzer(FlxG.sound.music._channel.__audioSource, VIZ_BAR_COUNT, 0.08, 25);
+                #if lime_miniaudio
+                analyzerSource = liveSource;
+                #end
                 _analyzer.minFreq = 40;
                 _analyzer.maxFreq = 18000;
                 _analyzer.minDb = -80;
@@ -1387,7 +1408,8 @@ class FreeplayState extends MusicBeatState
 					else
 					{
 						if (!selectedAudio.ready) throw selectedAudio.warnings.join('\n');
-						var resource = backend.SongAudio.load(selectedAudio.instrumental, 'inst');
+						destroyFreeplayVocals();
+						var resource = songStreams.load(selectedAudio.instrumental, 'inst');
 						if (resource == null || resource.length <= 0) throw 'The instrumental could not be decoded.';
 						if (PlayState.SONG.needsVoices) loadFreeplayVocals(selectedAudio);
 						FlxG.sound.playMusic(resource, 0.8 * ClientPrefs.data.instrumentalVolume);
@@ -1547,14 +1569,13 @@ class FreeplayState extends MusicBeatState
 
 	function loadFreeplayVocals(selection:backend.SongAudioResolver.SongAudioSelection):Void
 	{
-		destroyFreeplayVocals();
 		if (selection == null || !PlayState.SONG.needsVoices) return;
 		var paths = selection.mode == 'mixed' ? [selection.mixed, null, null]
 			: selection.vocalPaths();
 		// Assign each role before loading the next, so a failed load can clean up.
 		for (i in 0...paths.length)
 		{
-			var resource = backend.SongAudio.load(paths[i]);
+			var resource = songStreams.load(paths[i]);
 			if (resource == null || resource.length <= 0) continue;
 			var role = selection.vocalRole(i);
 			var track = new backend.SongAudioPlayback.VocalTrack(role,selection.offsetForRole(role)).loadEmbedded(resource);
@@ -1572,6 +1593,8 @@ class FreeplayState extends MusicBeatState
 		}
 	}
 
+	static final songStreams = new backend.audio.SongStreams();
+
 	public static function destroyFreeplayVocals():Void
 	{
 		for (track in backend.SongAudioPlayback.unique(vocalTracks()))
@@ -1582,6 +1605,7 @@ class FreeplayState extends MusicBeatState
 		}
 		vocals = opponentVocals = girlfriendVocals = null;
 		extraVocals.resize(0);
+		songStreams.dispose();
 	}
 
 	function changeDiff(change:Int = 0)
@@ -3117,8 +3141,7 @@ class FreeplayState extends MusicBeatState
                 Conductor.bpm = currentBPM;
 
                 #if funkin.vis
-                _analyzer = null;
-                _analyzerLevels = null;
+                releaseAnalyzer();
                 _needsAnalyzerInit = true;
                 #end
             } catch(e:Dynamic) {
@@ -3148,8 +3171,7 @@ class FreeplayState extends MusicBeatState
         }
         
         #if funkin.vis
-        _analyzer = null;
-        _analyzerLevels = null;
+        releaseAnalyzer();
         _needsAnalyzerInit = true;
         #end
         
@@ -3499,6 +3521,9 @@ class FreeplayState extends MusicBeatState
 		previewLoadToken++;
 		songInfoCardLoadToken++;
 		selectedSongDataLoadToken++;
+		#if funkin.vis
+		releaseAnalyzer();
+		#end
 		destroyFreeplayVocals();
 		#if (target.threaded && sys)
 		_instLoadMutex.acquire();
@@ -3558,11 +3583,6 @@ class FreeplayState extends MusicBeatState
 		    vizBarsGroup.destroy();
 		    vizBarsGroup = null;
 		}
-
-		#if funkin.vis
-		_analyzer = null;
-		_analyzerLevels = null;
-		#end
 
 		Conductor.bpm = 102;
 		FlxG.mouse.visible = false;

@@ -1,0 +1,33 @@
+--- a/src/openfl/media/Sound.hx
++++ b/src/openfl/media/Sound.hx
+@@ -470,5 +470,5 @@
+ 		@param	bytes
+ 	**/
+-	public function loadCompressedDataFromByteArray(bytes:ByteArray):Void
++	public function loadCompressedDataFromByteArray(bytes:ByteArray, ?bytesLength:UInt):Void
+ 	{
+ 		if (bytes == null)
+@@ -627,5 +627,5 @@
+ 		@see [Playing sounds](https://books.openfl.org/openfl-developers-guide/working-with-sound/playing-sounds.html)
+ 	**/
+-	public function play(startTime:Float = 0.0, loop:Bool = false, sndTransform:SoundTransform = null):SoundChannel
++	public function play(startTime:Float = 0.0, loop:haxe.extern.EitherType<Bool, Int> = false, sndTransform:SoundTransform = null):SoundChannel
+ 	{
+ 		if (sndTransform == null)
+@@ -640,5 +640,8 @@
+ 		var audioSource = new AudioSource(__buffer);
+
+-		audioSource.loop = loop;
++		// Legacy FlxSound passes zero and handles looping on SOUND_COMPLETE.
++		var setting:Dynamic = loop;
++		audioSource.loop = Std.isOfType(setting, Bool) ? cast setting : (cast setting:Int) != 0;
++		if (startTime > 0 && Math.isFinite(startTime)) audioSource.currentTime = startTime;
+
+ 		audioSource.gain = SoundMixer.__soundTransform.volume * sndTransform.volume;
+@@ -692,5 +695,5 @@
+ 				var bytesPerFrame = __buffer.channels * (__buffer.bitsPerSample / 8.0);
+
+-				var totalFrames = __buffer.data.length / bytesPerFrame;
++				var totalFrames = __buffer.data.byteLength / bytesPerFrame;
+
+ 				return (totalFrames / __buffer.sampleRate) * 1000.0;

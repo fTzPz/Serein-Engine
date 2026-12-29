@@ -43,7 +43,7 @@ class Option
 	public var defaultKeys:Keybind = null; //Only used in keybind type
 	public var keys:Keybind = null; //Only used in keybind type
 
-	public function new(name:String, description:String = '', variable:String, type:OptionType = BOOL, ?options:Array<String> = null, ?translation:String = null)
+	public function new(name:String, description:String = '', variable:String, type:OptionType = BOOL, ?options:Array<String> = null, ?translation:String = null, modOwned:Bool = false)
 	{
 		_name = name;
 		_translationKey = translation != null ? translation : _name;
@@ -53,7 +53,7 @@ class Option
 		this.type = type;
 		this.options = options;
 
-		if(this.type != KEYBIND) this.defaultValue = Reflect.getProperty(ClientPrefs.defaultData, variable);
+		if(!modOwned && this.type != KEYBIND) this.defaultValue = Reflect.getProperty(ClientPrefs.defaultData, variable);
 		switch(type)
 		{
 			case BOOL:
@@ -69,10 +69,10 @@ class Option
 				scrollSpeed = 0.5;
 				decimals = 2;
 			case STRING:
-				if(options.length > 0)
+				if (options == null || options.length == 0)
+					this.options = options = [defaultValue == null ? '' : Std.string(defaultValue)];
+				if (defaultValue == null || !options.contains(defaultValue))
 					defaultValue = options[0];
-				if(defaultValue == null)
-					defaultValue = '';
 
 			case KEYBIND:
 				defaultValue = '';
@@ -80,6 +80,9 @@ class Option
 				keys = {gamepad: 'NONE', keyboard: 'NONE'};
 		}
 
+		// Mod values are bound by ModSettingsSubState after construction.
+		// A colliding mod key must never write to the user's engine settings.
+		if (modOwned) return;
 		try
 		{
 			if(getValue() == null)
@@ -89,7 +92,11 @@ class Option
 			{
 				case STRING:
 					var num:Int = options.indexOf(getValue());
-					if(num > -1) curOption = num;
+					if (num >= 0) curOption = num;
+					else {
+						curOption = options.indexOf(defaultValue);
+						if (Reflect.hasField(ClientPrefs.data, variable)) setValue(defaultValue);
+					}
 
 				default:
 			}

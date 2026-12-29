@@ -2,6 +2,9 @@ package states.stages.objects;
 
 #if funkin.vis
 import funkin.vis.dsp.SpectralAnalyzer;
+#if lime_miniaudio
+import funkin.vis.dsp.Bar;
+#end
 #end
 
 class ABotSpeaker extends FlxSpriteGroup
@@ -90,6 +93,9 @@ class ABotSpeaker extends FlxSpriteGroup
 	override function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
+		#if lime_miniaudio
+		if (analyzerSource != backend.audio.SongStreams.sourceOf(snd)) initAnalyzer();
+		#end
 		if(analyzer == null) return;
 
 		levels = analyzer.getLevels(levels);
@@ -119,10 +125,36 @@ class ABotSpeaker extends FlxSpriteGroup
 	}
 
 	#if funkin.vis
+	#if lime_miniaudio
+	var analyzerSource:lime.media.AudioSource;
+
+	override public function destroy():Void
+	{
+		if (analyzer != null) analyzer.dispose();
+		analyzer = null;
+		analyzerSource = null;
+		levels = null;
+		super.destroy();
+	}
+	#end
+
 	public function initAnalyzer()
 	{
+		#if lime_miniaudio
+		var live = backend.audio.SongStreams.sourceOf(snd);
+		if (live == analyzerSource) return;
+		if (analyzer != null) analyzer.dispose();
+		analyzer = null;
+		levels = null;
+		analyzerSource = live;
+		if (live == null) return;
+		analyzer = new SpectralAnalyzer(live, 7, 0.1, 40);
+		#else
 		@:privateAccess
-		analyzer = new SpectralAnalyzer(snd._channel.__audioSource, 7, 0.1, 40);
+		if (snd != null && snd._channel != null && snd._channel.__audioSource != null)
+			analyzer = new SpectralAnalyzer(snd._channel.__audioSource, 7, 0.1, 40);
+		else { analyzer = null; return; }
+		#end
 
 		#if !web
 		// On native it uses FFT stuff that isn't as optimized as the direct browser stuff we use on HTML5

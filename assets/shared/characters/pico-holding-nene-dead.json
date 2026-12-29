@@ -6,6 +6,7 @@
 			"anim": "deathLoop",
 			"fps": 24,
 			"name": "loop",
+			"atlasAnimType": "framelabel",
 			"indices": []
 		},
 		{
@@ -14,6 +15,7 @@
 			"anim": "firstDeath",
 			"fps": 24,
 			"name": "intro",
+			"atlasAnimType": "framelabel",
 			"indices": []
 		},
 		{
@@ -22,6 +24,7 @@
 			"anim": "deathConfirm",
 			"fps": 24,
 			"name": "confirm",
+			"atlasAnimType": "framelabel",
 			"indices": []
 		}
 	],

@@ -19,6 +19,7 @@ class FlxShader extends OriginalFlxShader
 		super();
 	}
 
+	#if !lime_bgfx
 	@:noCompletion private override function __initGL():Void
 	{
 		if (__glSourceDirty || __paramBool == null)
@@ -168,4 +169,5 @@ class FlxShader extends OriginalFlxShader
 			}
 		}
 	}
+	#end
 }

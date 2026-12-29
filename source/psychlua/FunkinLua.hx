@@ -1798,13 +1798,15 @@ class FunkinLua {
 	/** Failed initialization must not retain a half-loaded Lua state. */
 	function loadScriptSource():Bool
 	{
+		var isString = true;
 		try
 		{
-			var isString:Bool = !FileSystem.exists(scriptName);
+			isString = !FileSystem.exists(scriptName);
 			var status:Int = isString ? LuaL.dostring(lua, scriptName) : LuaL.dofile(lua, scriptName);
 			if (status != Lua.LUA_OK)
 			{
 				var message = getErrorMessage(status);
+				scriptDiagnostics.report('lua', isString ? '<inline>' : scriptName, 'load', message);
 				luaTrace(scriptName + '\n' + message, true, false, FlxColor.RED);
 				stop();
 				return false;
@@ -1815,7 +1817,8 @@ class FunkinLua {
 		}
 		catch (error:Dynamic)
 		{
-			backend.Startup.mark('Lua load error: ' + scriptName + ': ' + Std.string(error));
+			scriptDiagnostics.report('lua', isString ? '<inline>' : scriptName, 'load', error);
+			backend.Startup.mark('Lua load error: ' + (isString ? '<inline>' : scriptName) + ': ' + Std.string(error));
 			stop();
 			return false;
 		}
@@ -1825,8 +1828,11 @@ class FunkinLua {
 	public var lastCalledFunction:String = '';
 	public static var lastCalledScript:FunkinLua = null;
 	public static final scriptDiagnostics = serein.scripting.ScriptDiagnostics.session;
+	final isolatedCallbacks:Map<String,Bool> = [];
 	public function call(func:String, args:Array<Dynamic>):Dynamic {
-		if(closed) return LuaUtils.Function_Continue;
+		if (closed || lua == null || func == null || isolatedCallbacks.exists(func)) return LuaUtils.Function_Continue;
+		if (args == null) args = [];
+		var stackBase = Lua.gettop(lua);
 
 		lastCalledFunction = func;
 		lastCalledScript = this;
@@ -1854,6 +1860,7 @@ class FunkinLua {
 			// Checks if it's not successful, then show a error.
 			if (status != Lua.LUA_OK) {
 				var error:String = getErrorMessage(status);
+				if (ClientPrefs.data.isolateScriptErrors) isolatedCallbacks.set(func, true);
 				scriptDiagnostics.report('lua', scriptName, func, error);
 				luaTrace("ERROR (" + func + "): " + error, false, false, FlxColor.RED);
 				return LuaUtils.Function_Continue;
@@ -1875,6 +1882,11 @@ class FunkinLua {
 		}
 		catch (e:Dynamic) {
 			scriptDiagnostics.finish('lua', scriptName, func, started);
+			if (lua != null) {
+				var extra = Lua.gettop(lua) - stackBase;
+				if (extra > 0) Lua.pop(lua, extra);
+			}
+			if (ClientPrefs.data.isolateScriptErrors) isolatedCallbacks.set(func, true);
 			scriptDiagnostics.report('lua', scriptName, func, e);
 			trace(e);
 		}

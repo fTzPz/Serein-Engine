@@ -38,7 +38,8 @@ class ModSettingsSubState extends BaseOptionsMenu
 					option.save,
 					convertType(option.type),
 					option.options,
-					option.translation_key
+					option.translation_key,
+					true
 				);
 
 				switch(newOption.type)
@@ -119,7 +120,13 @@ class ModSettingsSubState extends BaseOptionsMenu
 					{
 						case STRING:
 							var num:Int = newOption.options.indexOf(myValue);
-							if(num > -1) newOption.curOption = num;
+							if (num < 0) {
+								num = newOption.options.indexOf(newOption.defaultValue);
+								if (num < 0) num = 0;
+								myValue = newOption.options[num];
+								newOption.defaultValue = myValue;
+							}
+							newOption.curOption = num;
 
 						default:
 					}

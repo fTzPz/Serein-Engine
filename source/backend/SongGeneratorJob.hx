@@ -40,11 +40,12 @@ class SongGeneratorJob {
                     OggVorbisInfo.inspect(bytes);
                     buffer=AudioBuffer.fromBytes(bytes);
                     bytes=null;
-                    if(buffer==null || buffer.data==null || buffer.data.length==0)throw 'Could not decode '+role+' as Ogg Vorbis.';
+                    var pcm = backend.audio.SongPcm.bytes(buffer);
+                    if(pcm==null || pcm.length==0)throw 'Could not decode '+role+' as Ogg Vorbis.';
                     if(buffer.sampleRate<=0 || buffer.channels<=0 || buffer.bitsPerSample<=0)throw 'The decoder returned invalid audio metadata.';
-                    if(role=='inst')duration=buffer.data.length*8000.0/(buffer.bitsPerSample*buffer.channels*buffer.sampleRate);
+                    if(role=='inst')duration=pcm.length*8000.0/(buffer.bitsPerSample*buffer.channels*buffer.sampleRate);
                     if(role!='inst' || config.autoBpm==true) {
-                        var features=AudioAnalysis.fromPcm(buffer.data.toBytes(),buffer.sampleRate,buffer.channels,buffer.bitsPerSample,
+                        var features=AudioAnalysis.fromPcm(pcm,buffer.sampleRate,buffer.channels,buffer.bitsPerSample,
                             cancelled,function(p)publish((index+p)/keys.length*0.9,'Analyzing '+role+'...'));
                         if(role=='inst') {
                             var report = ChartGenerator.tempoReport(features,config.bpm);
@@ -54,7 +55,7 @@ class SongGeneratorJob {
                         }
                         else tracks.push({role:role,features:features});
                     }
-                    buffer.data=null;buffer.dispose();buffer=null;
+                    pcm=null;buffer.dispose();buffer=null;
                     #if cpp
                     cpp.vm.Gc.run(false);
                     #end

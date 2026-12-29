@@ -8,6 +8,13 @@ import backend.Screenshot;
 import objects.MaterialVolumeTray;
 import flixel.FlxGame;
 import flixel.FlxState;
+#if (SEREIN_PREVIEW5 && (!lime_bgfx || !lime_miniaudio || !lime_funkin || lime_openal))
+#error "SEREIN_PREVIEW5 requires the pinned BGFX and MiniAudio forks in a separate checkout"
+#end
+#if (!SEREIN_PREVIEW5 && (lime_bgfx || lime_miniaudio))
+#error "The installed Lime backend does not match the standard Serein profile"
+#end
+
 import openfl.Lib;
 import openfl.display.Sprite;
 import openfl.display.Bitmap;

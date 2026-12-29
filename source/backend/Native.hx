@@ -136,8 +136,14 @@ class Native
 			info += 'GPU: Unknown\n';
 		}
 		
-		// OpenGL Version Detection
-		#if (!flash && sys)
+		#if lime_miniaudio
+		info += lime.media.AudioManager.engine != null ? 'Audio: MiniAudio\n' : 'Audio: not initialized\n';
+		#end
+		#if lime_bgfx
+		if (FlxG?.stage?.context3D?.isBGFX == true)
+			info += 'BGFX: ' + lime.graphics.bgfx.BGFX.getRendererName(lime.graphics.bgfx.BGFX.getRendererType()) + '\n';
+		else info += 'BGFX: no active context\n';
+		#elseif (!flash && sys)
 		try {
 			@:privateAccess
 			var gl = FlxG.stage.context3D.gl;
@@ -167,7 +173,7 @@ class Native
 	 */
 	private static function detectGPU():String
 	{
-		#if (!flash && sys)
+		#if (!flash && sys && !lime_bgfx)
 		try {
 			@:privateAccess
 			var gl = FlxG.stage.context3D.gl;

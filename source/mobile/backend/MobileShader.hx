@@ -5,7 +5,9 @@ class MobileShader
 {
  public static function source(value:String):String
  {
-  #if android
+  #if lime_bgfx
+  return backend.codename.CodenameShaderSource.prepare(value, null, true);
+  #elseif android
   if(value==null) return null;
   // GLES does not allow desktop versions or source-level uniform defaults.
   value=backend.codename.CodenameShaderSource.prepare(value,null,true);

@@ -27,6 +27,47 @@ def campaigns(playlists, songs):
     return runs
 
 
+def voice_path(entries, folder, voice, suffix):
+    if not isinstance(voice, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", voice):
+        raise ValueError("Invalid voice ID")
+    parts = voice.split("-")
+    for ending in dict.fromkeys((suffix, "")):
+        for count in range(len(parts), 0, -1):
+            key = folder + "Voices-" + "-".join(parts[:count]) + ending + ".ogg"
+            if key in entries:
+                return key
+
+
+def bindings(entries, song, suffix, info):
+    """Check the authored IDs before the runtime's permissive mod fallbacks."""
+    folder = f"gameplay/songs/{song}/"
+    chars = info["characters"]
+    for role in ("player", "opponent", "girlfriend"):
+        name = chars.get(role)
+        if role == "girlfriend" and not name:
+            continue
+        if not name or f"gameplay/characters/{name}/{name}.json" not in entries:
+            raise ValueError(f"{song}{suffix} missing {role} definition for {name}")
+    inst = chars.get("instrumental")
+    if inst is None and suffix and folder + "Inst" + suffix + ".ogg" in entries:
+        inst = suffix[1:]
+    if folder + "Inst" + ("-" + inst if inst else "") + ".ogg" not in entries:
+        raise ValueError(f"{song}{suffix} missing instrumental {inst}")
+    stems = set()
+    for role in ("player", "opponent"):
+        explicit = chars.get(role + "Vocals")
+        wanted = [chars[role]] if explicit is None else explicit
+        if not isinstance(wanted, list):
+            raise ValueError(f"{song}{suffix} invalid list of voices for {role}")
+        for voice in wanted:
+            selected = voice_path(entries, folder, voice, suffix)
+            if selected:
+                stems.add(selected)
+            elif explicit is not None:
+                raise ValueError(f"{song}{suffix} missing {role} voice {voice}")
+    return stems
+
+
 def audit(root, entries):
     root = root.resolve(strict=True)
 
@@ -40,6 +81,7 @@ def audit(root, entries):
     stages = set()
     for song, suffix, (_, metadata, _) in catalog(entries):
         info = data(metadata)["playData"]
+        bindings(entries, song, suffix, info)
         stage = info["stage"]
         if f"gameplay/stages/{stage}/{stage}.json" not in entries:
             raise ValueError(f"Missing stage definition for {song}{suffix}")

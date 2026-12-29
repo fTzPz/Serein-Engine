@@ -419,7 +419,8 @@ class FreeplayState_Psych extends MusicBeatState
 					});
 					if (!NativeSong.active(chart)) audio.applyOffsets(chart);
 					if (!audio.ready) throw audio.warnings.join('\n');
-					var inst = SongAudio.load(audio.instrumental, 'inst');
+					destroyFreeplayVocals();
+					var inst = songStreams.load(audio.instrumental, 'inst');
 					if (inst == null || inst.length <= 0) throw 'Unable to decode the selected instrumental.';
 					loadFreeplayVocals(audio);
 					FlxG.sound.playMusic(inst, 0.8 * ClientPrefs.data.instrumentalVolume);
@@ -517,14 +518,13 @@ class FreeplayState_Psych extends MusicBeatState
 
 	function loadFreeplayVocals(selection:backend.SongAudioResolver.SongAudioSelection):Void
 	{
-		destroyFreeplayVocals();
 		if (selection == null || !PlayState.SONG.needsVoices) return;
 		var paths = selection.mode == 'mixed' ? [selection.mixed, null, null]
 			: selection.vocalPaths();
 		// Assign each role before loading the next, so a failed load can clean up.
 		for (i in 0...paths.length)
 		{
-			var resource = backend.SongAudio.load(paths[i]);
+			var resource = songStreams.load(paths[i]);
 			if (resource == null || resource.length <= 0) continue;
 			var role = selection.vocalRole(i);
 			var track = new backend.SongAudioPlayback.VocalTrack(role,selection.offsetForRole(role)).loadEmbedded(resource);
@@ -542,6 +542,8 @@ class FreeplayState_Psych extends MusicBeatState
 		}
 	}
 
+	static final songStreams = new backend.audio.SongStreams();
+
 	public static function destroyFreeplayVocals():Void
 	{
 		for (track in backend.SongAudioPlayback.unique(vocalTracks()))
@@ -552,6 +554,7 @@ class FreeplayState_Psych extends MusicBeatState
 		}
 		vocals = opponentVocals = girlfriendVocals = null;
 		extraVocals.resize(0);
+		songStreams.dispose();
 	}
 
 	function changeDiff(change:Int = 0)

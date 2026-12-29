@@ -89,11 +89,12 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		};
 		addOption(option);
 
-		var option:Option = new Option('GPU Caching', //Name
-			"If checked, allows the GPU to be used for caching textures, decreasing RAM usage.\nDon't turn this on if you have a shitty Graphics Card.", //Description
-			'cacheOnGPU',
-			BOOL);
+		#if !lime_bgfx
+		var option:Option = new Option('GPU Caching',
+			'Keep textures in video memory to reduce RAM usage. Disable if images disappear or video memory is limited.',
+			'cacheOnGPU', BOOL);
 		addOption(option);
+		#end
 
 		var option:Option = new Option('FPS Counter Mode',
 			'Choose how much performance info is shown in the top-left overlay.',

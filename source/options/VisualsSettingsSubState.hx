@@ -150,6 +150,9 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 
+		addOption(new Option('Camera Pulse Strength', 'Scale camera pulses while preserving chart framing.', 'cameraPulseStrength', PERCENT));
+		addOption(new Option('HUD Pulse Strength', 'Scale HUD movement during camera pulses.', 'hudPulseStrength', PERCENT));
+
 		var option:Option = new Option('Score Text Grow on Hit',
 			"If unchecked, disables the Score text growing\neverytime you hit a note.",
 			'scoreZoom',

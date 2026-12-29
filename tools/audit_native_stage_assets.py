@@ -54,17 +54,27 @@ def run(root: Path, platform: str):
                 found.add(explicit[typ])
             else:
                 choices = short.get(typ, [])
-                scoped = [x for x in choices if x.startswith('states.stages.pslice.')]
-                existing = [x for x in choices if x.startswith('states.stages.objects.')]
-                if len(scoped) == 1: found.add(scoped[0])
-                elif len(existing) == 1: found.add(existing[0])
-        return {x for x in found if x.startswith(('states.stages.pslice.', 'states.stages.objects.'))}
+                local = cls.rsplit('.', 1)[0] + '.' + typ
+                if local in choices:
+                    found.add(local)
+                elif len(choices) == 1:
+                    found.add(choices[0])
+        return {x for x in found if x.startswith('states.stages.')}
 
     result, missing = [], []
     for stage, cls in sorted(audit.implementations.items()):
-        if not cls.startswith('states.stages.pslice.'): continue
+        if '.' not in cls:
+            cls = 'states.stages.' + cls
+        if not cls.startswith('states.stages.'):
+            continue
         stage_path = audit.resolve('stages/' + stage + '.json')
-        stage_data = json.loads((root / stage_path).read_text())
+        if not stage_path:
+            # A script-only mod may supply its own definition at runtime.
+            continue
+        if cls not in files:
+            missing.append({'stage': stage, 'source': cls, 'missing_path': cls.replace('.', '/') + '.hx'})
+            continue
+        stage_data = json.loads((root / stage_path).read_text(encoding='utf-8-sig'))
         level = stage_data.get('directory')
         pending, visited = [cls], set()
         bindings = []

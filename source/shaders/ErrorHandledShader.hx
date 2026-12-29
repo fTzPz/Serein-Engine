@@ -1,9 +1,13 @@
 package shaders;
 
 import flixel.addons.display.FlxRuntimeShader;
+#if !lime_bgfx
 import lime.graphics.opengl.GLProgram;
+#end
 import lime.app.Application;
 
+@:access(openfl.display.Shader)
+@:access(openfl.display3D.Program3D)
 class ErrorHandledShader extends FlxShader implements IErrorHandler
 {
 	public static var brokenShaders:Map<String, Bool> = new Map<String, Bool>();
@@ -17,7 +21,7 @@ class ErrorHandledShader extends FlxShader implements IErrorHandler
 	{
 		this.shaderName = shaderName;
 		super();
-		#if android
+		#if (android || lime_bgfx)
 		glFragmentSource = mobile.backend.MobileShader.source(glFragmentSource);
 		glVertexSource = mobile.backend.MobileShader.source(glVertexSource);
 		#end
@@ -26,6 +30,40 @@ class ErrorHandledShader extends FlxShader implements IErrorHandler
 	override function __processGLData(source:String, storageType:String):Void
 		super.__processGLData(backend.codename.CodenameShaderSource.reflectionSource(source), storageType);
 
+	#if lime_bgfx
+	// The fork owns source translation and backend bindings in Shader.__initGL.
+	// Reflecting uniforms before a context exists is not a failed link.
+	override function __initGL():Void
+	{
+		if (__context == null || __processOnly)
+		{
+			super.__initGL();
+			return;
+		}
+		var key = failureKey;
+		if (ErrorHandledShader.isBroken(key))
+		{
+			failed = true;
+			lastError = 'This shader source already failed in this session.';
+			return;
+		}
+		failed = false;
+		lastError = null;
+		try
+		{
+			super.__initGL();
+			if (__context.isBGFX && (program == null || program.__shaderProgram == null))
+				throw 'BGFX could not link ' + shaderName;
+		}
+		catch (error:Dynamic)
+		{
+			failed = true;
+			lastError = error;
+			program = null;
+			ErrorHandledShader.crashSave(shaderName, error, onError, key);
+		}
+	}
+	#else
 	override function __createGLProgram(vertexSource:String, fragmentSource:String):GLProgram
 	{
 		var key = failureKey;
@@ -52,11 +90,12 @@ class ErrorHandledShader extends FlxShader implements IErrorHandler
 			return null;
 		}
 	}
+	#end
 
 	/** Names are only labels: two mods may ship unrelated shaders called "bloom". */
 	public static function sourceKey(shaderName:String, fragmentSource:String, vertexSource:String, ?precision:String):String
 	{
-		var profile = #if android 'android:' + Std.string(ClientPrefs.data.mobileShaderPrecision) #else 'desktop' #end;
+		var profile = #if lime_bgfx 'bgfx' #elseif android 'android:' + Std.string(ClientPrefs.data.mobileShaderPrecision) #else 'desktop' #end;
 		return (shaderName == null ? 'unnamed' : shaderName) + '@' + haxe.crypto.Sha256.encode(
 			profile + ':' + precision + '\x00' + haxe.Json.stringify([fragmentSource, vertexSource]));
 	}
@@ -97,6 +136,8 @@ class ErrorHandledShader extends FlxShader implements IErrorHandler
 	}
 }
 
+@:access(openfl.display.Shader)
+@:access(openfl.display3D.Program3D)
 class ErrorHandledRuntimeShader extends FlxRuntimeShader implements IErrorHandler implements backend.RuntimeShaderCamera.RuntimeShaderCameraHost
 {
 	@:noCompletion public var cameraUniformState = new backend.RuntimeShaderCamera.RuntimeShaderCameraState();
@@ -157,6 +198,40 @@ class ErrorHandledRuntimeShader extends FlxRuntimeShader implements IErrorHandle
 		lastError = failed ? 'This shader source already failed in this session.' : null;
 	}
 
+	#if lime_bgfx
+	// The fork owns source translation and backend bindings in Shader.__initGL.
+	// Reflecting uniforms before a context exists is not a failed link.
+	override function __initGL():Void
+	{
+		if (__context == null || __processOnly)
+		{
+			super.__initGL();
+			return;
+		}
+		var key = failureKey;
+		if (ErrorHandledShader.isBroken(key))
+		{
+			failed = true;
+			lastError = 'This shader source already failed in this session.';
+			return;
+		}
+		failed = false;
+		lastError = null;
+		try
+		{
+			super.__initGL();
+			if (__context.isBGFX && (program == null || program.__shaderProgram == null))
+				throw 'BGFX could not link ' + shaderName;
+		}
+		catch (error:Dynamic)
+		{
+			failed = true;
+			lastError = error;
+			program = null;
+			ErrorHandledShader.crashSave(shaderName, error, onError, key);
+		}
+	}
+	#else
 	override function __createGLProgram(vertexSource:String, fragmentSource:String):GLProgram
 	{
 		var key = failureKey;
@@ -180,6 +255,7 @@ class ErrorHandledRuntimeShader extends FlxRuntimeShader implements IErrorHandle
 			return null;
 		}
 	}
+	#end
 }
 
 interface IErrorHandler

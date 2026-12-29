@@ -30,7 +30,9 @@ class PSliceSettingsSubState extends BaseOptionsMenu
 		addOption(new Option('Low Quality', 'Disable optional stage details and reduce loading work.', 'lowQuality', BOOL));
 		addOption(new Option('Anti-Aliasing', 'Smooth sprite edges.', 'antialiasing', BOOL));
 		addOption(new Option('Shaders', 'Enable custom Psych and Codename shader effects.', 'shaders', BOOL));
+		#if !lime_bgfx
 		addOption(new Option('GPU Caching', 'Cache textures on the GPU to reduce RAM usage. Needs enough graphics memory.', 'cacheOnGPU', BOOL));
+		#end
 		option = new Option('Note Splash Opacity', 'Opacity of hit effects. Set to 0 to disable note splashes.', 'splashAlpha', PERCENT);
 		option.minValue = 0; option.maxValue = 1; option.changeValue = 0.05; option.decimals = 2; addOption(option);
 		addOption(new Option('Downscroll', 'Notes travel towards the bottom of the screen.', 'downScroll', BOOL));

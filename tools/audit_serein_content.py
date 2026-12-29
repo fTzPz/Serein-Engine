@@ -197,6 +197,25 @@ def block_after(text, pattern):
     return ''
 
 
+def stage_implementations(text):
+    """The native pack and bundled renderer dispatch on curStage separately."""
+    source = no_comments(text)
+    switches = list(re.finditer(r'\bswitch\s*\(curStage\)\s*\{', source))
+    result = {}
+    for switch in switches:
+        body = block_after(source[switch.start():], r'\bswitch\s*\(curStage\)')
+        entries = re.split(r'\bcase\s+', body)[1:]
+        for entry in entries:
+            labels, sep, branch = entry.partition(':')
+            ctor = re.search(r'\bnew\s+([\w.]+)\s*\(', branch)
+            if not sep or not ctor:
+                continue
+            for label in re.findall(r"""['"]([^'"]+)['"]""", labels):
+                # The later bundled dispatch owns the normal Psych chart assets.
+                result[label] = ctor[1]
+    return result
+
+
 def switch_string_cases(text, expression):
     body = block_after(no_comments(text), r'\bswitch\s*\(\s*' + expression + r'\s*\)')
     # Remove nested brace blocks while retaining the outer switch labels.
@@ -254,10 +273,10 @@ class Audit:
             path = root / 'source/backend' / (name + '.hx')
             self.source[name] = path.read_text(encoding='utf-8') if path.exists() else ''
         self.playstate = (root / 'source/states/PlayState.hx').read_text(encoding='utf-8')
-        self.implementations = dict(re.findall(r'''case\s+['"]([^'"]+)['"]\s*:\s*new\s+([\w.]+)\s*\(''',
-                                              block_after(no_comments(self.playstate), r'switch\s*\(curStage\)')))
+        self.implementations = stage_implementations(active_haxe_source(self.playstate, self.defines))
         self.event_handlers = defaultdict(list)
         self.stage_handlers = defaultdict(set)
+        self.conditional_handlers = {}
         self.global_event_handlers = defaultdict(list)
         self.event_sources = {}
         self.note_type_sources = defaultdict(list)
@@ -378,6 +397,12 @@ class Audit:
             text = active_haxe_source(path.read_text(encoding='utf-8'), self.defines)
             native_names = all_switch_string_cases(text, 'eventName')
             native_names += re.findall(r'''\beventName\s*==\s*['"]([^'"]+)['"]''', no_comments(text))
+            if path.stem == "CampaignLighting" and "new states.stages.CampaignLighting(curStage)" in self.playstate:
+                # Only the alternate tank class consumes these conditional masks.
+                condition = re.search(r"""tankStage\s*=\s*stageId\s*==\s*['"]([^'"]+)['"]""", text)
+                for token, event in re.findall(r"""final\s+(\w+)\s*=\s*['"]([^'"]+)['"]\.toLowerCase\(""", text):
+                    if condition and re.search(r"action\s*[!=]=\s*" + re.escape(token) + r"\b", text):
+                        self.conditional_handlers[(condition[1], event)] = path.relative_to(self.root).as_posix()
             for name in set(native_names):
                 source = path.relative_to(self.root).as_posix()
                 self.event_handlers[name].append(source)
@@ -456,6 +481,9 @@ class Audit:
     @lru_cache(maxsize=None)
     def active_event_sources(self, event, stage, folder, level):
         sources = list(self.global_event_handlers.get(event, []))
+        conditional = self.conditional_handlers.get((stage, event))
+        if conditional:
+            sources.append(conditional)
         implementation = self.implementations.get(stage)
         native_sources = self.native_stage_sources.get(stage, [])
         if implementation and not native_sources:

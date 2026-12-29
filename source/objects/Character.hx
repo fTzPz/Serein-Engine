@@ -293,6 +293,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 			loadSparrowArt(primaryPath);
 		for (definition in animationsArray)
 		{
+			if (definition == null) continue;
 			animOffsets.remove(definition.anim);
 			registerAnimation(definition);
 		}
@@ -332,6 +333,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 
 	public function registerAnimation(definition:AnimArray):Bool
 	{
+		if (definition == null || definition.anim == null || definition.name == null) return false;
 		var name = definition.anim;
 		var path = animationAtlasPath(definition);
 		#if flxanimate
@@ -362,7 +364,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 			if (scopedSheet)
 				registerSparrowSheetAnimation(path, definition);
 			else if (indices != null && indices.length > 0)
-				animation.addByIndices(name, definition.name, indices, '', definition.fps, definition.loop);
+				addIndexedFrames(this, definition);
 			else
 				animation.addByPrefix(name, definition.name, definition.fps, definition.loop);
 			var registered = animation.getByName(name);
@@ -384,6 +386,41 @@ class Character extends backend.codename.CodenameSkewedSprite
 		return true;
 	}
 
+	/** Some exports number frames from 1, retain ".png", or insert a space
+	 * after the prefix. Resolve literal frame numbers without changing the
+	 * authored order or repeated hold frames. Keep Flixel's fallback for mods. */
+	static function addIndexedFrames(sprite:FlxSprite, definition:AnimArray):Void
+	{
+		var prefix = definition.name;
+		var suffix = ~/^\s*([0-9]+)(?:\.png)?$/i;
+		var numbers:Map<Int, Int> = [];
+		var duplicate = false;
+		for (position => frame in sprite.frames.frames)
+		{
+			if (frame == null || frame.name == null || !StringTools.startsWith(frame.name, prefix)
+				|| !suffix.match(frame.name.substr(prefix.length))) continue;
+			var index = Std.parseInt(suffix.matched(1));
+			if (index == null) continue;
+			if (numbers.exists(index)) { duplicate = true; break; }
+			numbers.set(index, position);
+		}
+		if (!duplicate)
+		{
+			var sequence:Array<Int> = [];
+			for (index in definition.indices)
+			{
+				if (!numbers.exists(index)) break;
+				sequence.push(numbers.get(index));
+			}
+			if (sequence.length == definition.indices.length)
+			{
+				sprite.animation.add(definition.anim, sequence, definition.fps, definition.loop);
+				return;
+			}
+		}
+		sprite.animation.addByIndices(definition.anim, prefix, definition.indices, '', definition.fps, definition.loop);
+	}
+
 	function registerSparrowSheetAnimation(path:String, definition:AnimArray):Void
 	{
 		var sheet = Paths.getAtlas(path);
@@ -392,7 +429,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 		var preview = new FlxSprite();
 		preview.frames = sheet;
 		if (definition.indices != null && definition.indices.length > 0)
-			preview.animation.addByIndices(definition.anim, definition.name, definition.indices, '', definition.fps, definition.loop);
+			addIndexedFrames(preview, definition);
 		else
 			preview.animation.addByPrefix(definition.anim, definition.name, definition.fps, definition.loop);
 		var clip = preview.animation.getByName(definition.anim);
