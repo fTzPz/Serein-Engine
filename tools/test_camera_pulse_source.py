@@ -51,6 +51,9 @@ class CameraSourceTests(unittest.TestCase):
 
     def test_base_zoom_and_explicit_events(self):
         self.assertIn("gameBeatPulse.shift(camGame.zoom,target-defaultCamZoom)", self.play)
+        self.assertIn("gameBeatPulse.followBase(camGame.zoom,defaultCamZoom,seconds,decay)", self.play)
+        self.assertIn("gameBeatPulse.shiftIfUnchanged(camGame.zoom,requestedBase-observedCameraBase)", self.play)
+        self.assertIn("script writing both camera and base is not shifted twice", source("tools/test_jslice_features.py"))
         self.assertIn("setCameraBaseZoom(z);", self.play)
         self.assertIn("FlxTween.num(defaultCamZoom, target", self.play)
         self.assertIn("addTimedCameraPulse(flValue1,flValue2,strumTime)", self.play)

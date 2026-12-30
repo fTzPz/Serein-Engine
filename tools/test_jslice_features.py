@@ -50,6 +50,11 @@ class Features {
   v=ch.shift(v,0.2);ok(close(v,2.05),'authored base changes keep the transient pulse');
   v=ch.clear(v);ok(close(v,1.9),'clearing restores only original framing');
   v=ch.apply(0.5,0.15);v=ch.advance(1.3,1,12);ok(close(v,1.3),'external zoom write owns framing');
+  v=ch.apply(0.8,0.15);v=ch.followBase(v,1.2,0.1,8);
+  ok(v>0.95 && v<1.35 && close(ch.offset,0.15),'legacy baseline follows new target while pulse remains independent');
+  v=ch.clear(v);
+  v=ch.shiftIfUnchanged(v,0.2);ok(v>1.0,'default-only script change shifts tracked framing');
+  v=ch.shiftIfUnchanged(1.7,0.4);ok(close(v,1.7),'script writing both camera and base is not shifted twice');
   var slow=new Channel(),fast=new Channel();
   var a30=slow.apply(1.1,0.15),a144=fast.apply(1.1,0.15);
   for(i in 0...30)a30=slow.advance(a30,1/30,8);

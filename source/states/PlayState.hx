@@ -149,6 +149,7 @@ class PlayState extends MusicBeatState
  var gameBeatPulse:BeatZoomChannel = new BeatZoomChannel();
  var hudBeatPulse:BeatZoomChannel = new BeatZoomChannel();
  var lastPulseStep:Null<Float> = null;
+ var observedCameraBase:Float = 1.05;
  #if SEREIN_3D
  public var scene3D:backend.serein3d.Scene3DRuntime;
  public var last3DError:String = '';
@@ -1155,6 +1156,7 @@ class PlayState extends MusicBeatState
 
 		FlxG.camera.follow(camFollow, LOCKON, 0);
 		FlxG.camera.zoom = defaultCamZoom;
+		observedCameraBase = defaultCamZoom;
 		FlxG.camera.snapToTarget();
 
 		FlxG.worldBounds.set(0, 0, FlxG.width, FlxG.height);
@@ -4936,10 +4938,24 @@ class PlayState extends MusicBeatState
 		target = Math.max(0.05,BeatZoom.finite(target,defaultCamZoom));
 		if (camGame != null) camGame.zoom = gameBeatPulse.shift(camGame.zoom,target-defaultCamZoom);
 		defaultCamZoom = target;
+		observedCameraBase = target;
 	}
 
 	function advanceCameraPulses(elapsed:Float):Void {
 		if (paused) return;
+		var legacyReturn = camZooming && !cameraBopFromChart && (nativeBeatZoom == null || !nativeBeatZoom.enabled)
+			&& cameraTwn == null && vsliceZoom == null && !vsliceAuthoredZoom && !backend.codename.CodenameCompat.active;
+		// Lua/HScript may change the public baseline without using the chart event.
+		// In modern modes, apply that change only if the script hasn't already set
+		// the visible camera independently. The accessibility toggle affects pulses,
+		// not authored framing.
+		var requestedBase = Math.max(0.05,BeatZoom.finite(defaultCamZoom,observedCameraBase));
+		defaultCamZoom = requestedBase;
+		if (requestedBase != observedCameraBase) {
+			if ((!legacyReturn || !ClientPrefs.data.camZooms || ClientPrefs.data.cameraPulseStrength <= 0) && camGame != null)
+				camGame.zoom = gameBeatPulse.shiftIfUnchanged(camGame.zoom,requestedBase-observedCameraBase);
+			observedCameraBase = requestedBase;
+		}
 		if (!ClientPrefs.data.camZooms || !cameraPulseActive()) {
 			clearCameraPulses();
 			return;
@@ -4954,12 +4970,11 @@ class PlayState extends MusicBeatState
 				: hudBeatPulse.advance(camHUD.zoom,seconds,decay);
 		// Preserve the Psych API's opt-in direct camera return for legacy mods.
 		// Native/explicit chart modes never decay a script's camera framing.
-		if (camZooming && !cameraBopFromChart && (nativeBeatZoom == null || !nativeBeatZoom.enabled)
-			&& cameraTwn == null && vsliceZoom == null && !vsliceAuthoredZoom && !backend.codename.CodenameCompat.active) {
-			if (camGame != null && gameBeatPulse.offset == 0 && ClientPrefs.data.cameraPulseStrength > 0)
-				camGame.zoom = BeatZoom.relax(camGame.zoom,defaultCamZoom,seconds,decay);
-			if (camHUD != null && hudBeatPulse.offset == 0 && ClientPrefs.data.hudPulseStrength > 0)
-				camHUD.zoom = BeatZoom.relax(camHUD.zoom,1,seconds,decay);
+		if (legacyReturn) {
+			if (camGame != null && ClientPrefs.data.cameraPulseStrength > 0)
+				camGame.zoom = gameBeatPulse.followBase(camGame.zoom,defaultCamZoom,seconds,decay);
+			if (camHUD != null && ClientPrefs.data.hudPulseStrength > 0)
+				camHUD.zoom = hudBeatPulse.followBase(camHUD.zoom,1,seconds,decay);
 		}
 	}
 

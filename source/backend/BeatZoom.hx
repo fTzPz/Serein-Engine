@@ -68,6 +68,7 @@ class BeatZoomChannel
  {
   value=BeatZoom.finite(value,rendered==null ? 1 : rendered);
   if(rendered==null || Math.abs(value-rendered)>0.000001) offset=0;
+  rendered=value;
   return value;
  }
  function output(base:Float,next:Float):Float
@@ -101,6 +102,18 @@ class BeatZoomChannel
   value=reconcile(value);
   if(offset==0) return value;
   return output(value-offset,0);
+ }
+ // Legacy scripts can change defaultCamZoom while a pulse is still visible.
+ public function followBase(value:Float,target:Float,seconds:Float,decay:Float):Float
+ {
+  value=reconcile(value);
+  return output(Math.max(0.05,BeatZoom.relax(value-offset,target,seconds,decay)),offset);
+ }
+ // If a script sets both defaultCamZoom and actual zoom, don't shift twice.
+ public function shiftIfUnchanged(value:Float,delta:Float):Float
+ {
+  if(rendered!=null && Math.abs(value-rendered)>0.000001) return reconcile(value);
+  return shift(value,delta);
  }
  // An authored base change must carry the current pulse with it, not reset it.
  public function shift(value:Float,delta:Float):Float
