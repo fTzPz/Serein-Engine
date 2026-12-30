@@ -17,7 +17,7 @@ Not a verified release. Psych API remains 1.0.6.
 ## Source changes
 - Deterministic chart generation, sensitivity, onset validation and sustain bounds.
 - Mobile quick-tap timestamp preservation, lane tracking guards and hitbox visual response.
-- Native beat zoom stacking prevention.
+- Beat Zoom: one transient game/HUD pulse layer for native, V-Slice, Psych and Codename events; mapped timing handles fractional rates, BPM changes and late frames. Authored base zoom remains separate; preferences and pause/seek lifecycle are respected. Settings are available directly in the new Options menu. Runtime verification pending.
 - Asset loading fallback and shader path validation.
 - Script interpreter availability checks.
 - Shadow transform validation and missing frame guards.
@@ -48,3 +48,9 @@ Not a verified release. Psych API remains 1.0.6.
 
 - Chart Doctor opens in place via Check or F2. Local chart replacements use verified temporary files with rollback. Backup rotation groups files by local document and song. Unsaved and URI backups require manual cleanup.
 - Run python3 tools/audit_campaigns.py and python3 tools/audit_stage_offsets.py from a checkout. These inspect paths and metadata only. Verify remix playback and event sync, character swaps, low health, video skip/failure and chart recovery on devices before release.
+
+## Camera pulse acceptance (pending native test)
+- Test stage bases 0.5, 1.0 and above 1.35 at 30/60/120/144 FPS, variable BPM and playback rates. Compare game and HUD strength 0 and 1; toggle the global camera effects setting.
+- Check chart bopping on/off, fractional rate and offset, one-shot events, simultaneous authored zoom, the Tutorial camera transition, backward/forward seek, restart, pause, cutscene and death.
+- The automatic legacy cadence now follows `camZoomingInterval` (default 4 musical beats) rather than section length. Periodic camera effects run after same-time chart events; script beat callbacks are retained but execute before the resolved engine pulse. Direct script writes to camera zoom can take ownership from the transient layer. Validate custom mods on both targets.
+- Source-only contract: `python3 tools/test_camera_pulse_source.py`. Existing runtime fixture: `python3 tools/test_jslice_features.py` (requires Haxe; deliberately not run during source-only work).

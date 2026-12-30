@@ -198,7 +198,7 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 		addOption(option);
 
 		addOption(new Option('Restart Style', 'V-Slice skips restart transitions; Psych uses the classic state restart. Both reset gameplay safely.', 'restartStyle', STRING, ['V-Slice', 'Psych']));
-		var pulse = new Option('Beat Zoom', 'Pulse the game and HUD cameras on the beat. Camera Zooms must also be enabled.', 'beatZoom', BOOL);
+		var pulse = new Option('Beat Zoom', 'Configurable beat pulses when the chart has no authored bopping. Camera Zooms must also be enabled.', 'beatZoom', BOOL);
 		addOption(pulse);
 		for(spec in [
 		 {name:'Beat Zoom: Game',key:'beatZoomGame',max:1.0,step:0.01,desc:'Game camera pulse strength.'},
@@ -207,7 +207,7 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 		 {name:'Camera Base Zoom',key:'cameraBaseZoom',max:4.0,step:0.05,desc:'0 uses the stage zoom. Try 0.5 for a wider camera.'}
 		]) {
 		 var zoom = new Option(spec.name,spec.desc,spec.key,FLOAT);
-		 zoom.minValue=0;zoom.maxValue=spec.max;zoom.changeValue=spec.step;zoom.decimals=3;zoom.scrollSpeed=1;addOption(zoom);
+		 zoom.minValue=spec.key=='beatZoomDecay' ? 0.1 : 0;zoom.maxValue=spec.max;zoom.changeValue=spec.step;zoom.decimals=3;zoom.scrollSpeed=1;addOption(zoom);
 		}
 		var interval = new Option('Beat Zoom: Every N Beats','Number of beats between pulses.','beatZoomInterval',INT);
 		interval.minValue=1;interval.maxValue=64;interval.changeValue=1;addOption(interval);

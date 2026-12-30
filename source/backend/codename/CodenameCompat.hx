@@ -400,7 +400,7 @@ class CodenameCompat
     }));
     else { camera.zoom=zoom;if(camera==game.camGame) game.defaultCamZoom=zoom; }
    case 'Camera Bop':
-    if(ClientPrefs.data.camZooms) { game.camGame.zoom += n(0,0.015); game.camHUD.zoom += n(0,0.015); }
+    game.addCameraPulse(n(0,0.015),n(0,0.015),true);
    case 'Camera Flash':
     if(ClientPrefs.data.flashing)
     {

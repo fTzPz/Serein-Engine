@@ -3,7 +3,7 @@
 from pathlib import Path
 import shutil,subprocess,tempfile
 ROOT=Path(__file__).resolve().parents[1]
-TEST=r'''import backend.ChartStrumlines as S;import backend.ChartNoteLane as L;import backend.BeatZoom as B;import backend.codename.CodenameControlData as C;
+TEST=r'''import backend.ChartStrumlines as S;import backend.ChartNoteLane as L;import backend.BeatZoom as B;import backend.BeatZoom.BeatZoomChannel as Channel;import backend.codename.CodenameControlData as C;
 class Features {
  static var n=0;static function ok(v:Bool,label:String){n++;if(!v)throw label;}
  static function close(a:Float,b:Float):Bool return Math.abs(a-b)<0.000001;
@@ -44,6 +44,26 @@ class Features {
   ok(B.due(0,4) && B.due(8,4) && !B.due(7,4),'beat interval');
   song.jsliceBeatZoom={enabled:false,base:0.7,interval:0};z=B.config(prefs,song);
   ok(!z.enabled && z.base==0.7 && z.interval==1,'chart overrides preferences and invalid interval is bounded');
+  var ch=new Channel();
+  var v=ch.apply(1.7,0.15);ok(close(v,1.85),'pulse works above legacy absolute 1.35 ceiling');
+  v=ch.apply(v,0.15);ok(close(v,1.85),'periodic pulses refresh rather than stack');
+  v=ch.shift(v,0.2);ok(close(v,2.05),'authored base changes keep the transient pulse');
+  v=ch.clear(v);ok(close(v,1.9),'clearing restores only original framing');
+  v=ch.apply(0.5,0.15);v=ch.advance(1.3,1,12);ok(close(v,1.3),'external zoom write owns framing');
+  var slow=new Channel(),fast=new Channel();
+  var a30=slow.apply(1.1,0.15),a144=fast.apply(1.1,0.15);
+  for(i in 0...30)a30=slow.advance(a30,1/30,8);
+  for(i in 0...144)a144=fast.advance(a144,1/144,8);
+  ok(close(a30,a144),'channel response matches 30 and 144 fps');
+  v=ch.apply(0.5,-0.1,true);ok(close(v,0.4) && close(ch.clear(v),0.5),'negative impact relaxes to base');
+  v=ch.apply(1.4,0);ok(close(v,1.4),'zero strength does not modify camera framing');
+  for(i in 0...50)v=ch.apply(v,0.5,true);
+  ok(close(v,2.4),'explicit impacts bounded by transient cap');
+  ok(B.latestBoundary(3.9,4.1,4)==4 && B.latestBoundary(4.0,4.1,4)==null,'exact boundaries fire once');
+  ok(B.latestBoundary(0,13,4)==12,'hitches select latest boundary, not a stack');
+  ok(B.latestBoundary(2.4,2.6,2.5)==2.5 && B.latestBoundary(2.9,3.1,4,1)==3,'fractional rates and offsets');
+  ok(B.latestBoundary(8,2,4)==null && B.latestBoundary(1,2,0)==null,'rewind and disabled period');
+  ok(!B.eventEnabled(' OFF ',true) && B.eventEnabled('on',false) && !B.eventEnabled('typo',false),'safe event values');
   var controls=C.read('<controls><category name="Gameplay"><control name="dodge" saveName="dodgeAction" menuName="Dodge" keyP1="SPACE, SHIFT" keyP2="NUMPADZERO"/></category></controls>');
   ok(controls.length==1 && controls[0].saveName=='dodgeAction' && controls[0].p1[1]=='SHIFT','Codename XML control attributes and multiple keys');
   ok(controls[0].p2[0]=='NUMPADZERO' && C.action('NOTE_LEFT')=='note_left' && C.action('LEFT')=='ui_left','player 2 and script aliases');

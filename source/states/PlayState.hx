@@ -8,6 +8,8 @@ import serein.play.GameplayRules.HoldScoring;
 
 import backend.SongAudioPlayback.VocalTrack;
 import backend.Highscore;
+import backend.BeatZoom;
+import backend.BeatZoom.BeatZoomChannel;
 import backend.StageData;
 import backend.WeekData;
 import backend.Song;
@@ -144,6 +146,9 @@ class PlayState extends MusicBeatState
  public var missesTxt:FlxText;
  public var camZoomingInterval:Int=4;
  public var nativeBeatZoom:Dynamic;
+ var gameBeatPulse:BeatZoomChannel = new BeatZoomChannel();
+ var hudBeatPulse:BeatZoomChannel = new BeatZoomChannel();
+ var lastPulseStep:Null<Float> = null;
  #if SEREIN_3D
  public var scene3D:backend.serein3d.Scene3DRuntime;
  public var last3DError:String = '';
@@ -873,10 +878,10 @@ class PlayState extends MusicBeatState
 		if (stageData.stageCues != null)
 			try stageCues = new serein.converter.StageCueBindings(stageData.stageCues)
 			catch (error:Dynamic) FlxG.log.warn('Stage events: ' + Std.string(error));
-		defaultCamZoom = stageData.defaultZoom;
-		vsliceStageZoom = stageData.defaultZoom;
+		defaultCamZoom = Math.max(0.05, BeatZoom.finite(stageData.defaultZoom, 1));
+		vsliceStageZoom = defaultCamZoom;
 		nativeBeatZoom=backend.BeatZoom.config(ClientPrefs.data,SONG);
-		if(nativeBeatZoom.base>0) defaultCamZoom=nativeBeatZoom.base;
+		if(nativeBeatZoom.base>0) defaultCamZoom=Math.max(0.05,nativeBeatZoom.base);
 
 		stageUI = StageData.interfaceStyle(stageData);
 
@@ -2786,6 +2791,8 @@ class PlayState extends MusicBeatState
 		backend.SongAudioPlayback.sync(vocalTracks(), masterTime, !paused, playbackRate);
 		backend.codename.CodenameRuntime.syncAudio(this, masterTime, !paused);
 		Conductor.songPosition = time;
+		clearCameraPulses();
+		lastPulseStep = Conductor.getStep(time - ClientPrefs.data.noteOffset);
 		Conductor.bpm = Conductor.getBPMFromSeconds(time - ClientPrefs.data.noteOffset).bpm;
 		setOnScripts('curBpm', Conductor.bpm);
 		setOnScripts('crochet', Conductor.crochet);
@@ -2812,6 +2819,7 @@ class PlayState extends MusicBeatState
 		#if FLX_PITCH FlxG.sound.music.pitch = playbackRate; #end
 		FlxG.sound.music.onComplete = finishSong.bind();
 		setSongTime(startOnTime > 0 ? Math.max(Conductor.offset, startOnTime - 500) : Conductor.offset);
+		if (startOnTime <= 0) lastPulseStep = null;
 		startOnTime = 0;
 
 		if(paused) {
@@ -3596,11 +3604,7 @@ class PlayState extends MusicBeatState
 		}
 
 
-		if (camZooming || cameraBopFromChart || (nativeBeatZoom!=null && nativeBeatZoom.enabled))
-		{
-			FlxG.camera.zoom = FlxMath.lerp(defaultCamZoom, FlxG.camera.zoom, Math.exp(-elapsed * (nativeBeatZoom!=null && nativeBeatZoom.enabled ? nativeBeatZoom.decay : 3.125 * camZoomingDecay) * playbackRate));
-			camHUD.zoom = FlxMath.lerp(1, camHUD.zoom, Math.exp(-elapsed * (nativeBeatZoom!=null && nativeBeatZoom.enabled ? nativeBeatZoom.decay : 3.125 * camZoomingDecay) * playbackRate));
-		}
+		advanceCameraPulses(elapsed);
 
 		#if debug
 		FlxG.watch.addQuick("secShit", curSection);
@@ -3761,6 +3765,8 @@ class PlayState extends MusicBeatState
 				if (!freezeCamera) updateVSliceTransitions(Conductor.songPosition);
 				for (sprite in stageOpacity.keys()) updateStageOpacity(sprite, Conductor.songPosition);
 			}
+			// Chart events at this timestamp select the bopping mode BEFORE the pulse.
+			updateCameraBeatPulse();
 		}
 
 		#if debug
@@ -4154,6 +4160,7 @@ class PlayState extends MusicBeatState
 				if(autoUpdateRPC) DiscordClient.changePresence("Game Over - " + detailsText, SONG.song + " (" + storyDifficultyText + ")", iconP2.getCharacter());
 				#end
 				isDead = true;
+				clearCameraPulses();
 				return true;
 			}
 		}
@@ -4250,24 +4257,22 @@ class PlayState extends MusicBeatState
 					vsliceZoom = null;
 					if (cameraTwn != null) { cameraTwn.cancel(); cameraTwn = null; }
 					var baseZoom = Math.max(0.05, Math.min(4, flValue1));
-					FlxG.camera.zoom = Math.max(0.05, FlxG.camera.zoom + baseZoom - defaultCamZoom);
-					defaultCamZoom = baseZoom;
+					setCameraBaseZoom(baseZoom);
 				}
 			case 'Beat Zoom':
-				nativeBeatZoom.enabled=value1!='false' && value1!='0';
-				if(flValue2 != null) nativeBeatZoom.interval=Std.int(Math.max(1,Math.min(64,flValue2)));
+				if (nativeBeatZoom != null) {
+					nativeBeatZoom.enabled=BeatZoom.eventEnabled(value1,nativeBeatZoom.enabled);
+					limitPulseHistory(strumTime);
+					if (flValue2 != null) nativeBeatZoom.interval=Std.int(Math.max(1,Math.min(64,flValue2)));
+				}
 			case 'Set GF Speed':
 				if(flValue1 == null || flValue1 < 1) flValue1 = 1;
 				gfSpeed = Math.round(flValue1);
 
 			case 'Add Camera Zoom':
-				if(ClientPrefs.data.camZooms && FlxG.camera.zoom < 1.35) {
-					if(flValue1 == null) flValue1 = 0.015;
-					if(flValue2 == null) flValue2 = 0.03;
-
-					FlxG.camera.zoom += (flValue1) * ClientPrefs.data.cameraPulseStrength;
-					camHUD.zoom += (flValue2) * ClientPrefs.data.hudPulseStrength;
-				}
+				if(flValue1 == null) flValue1 = 0.015;
+				if(flValue2 == null) flValue2 = 0.03;
+				addTimedCameraPulse(flValue1,flValue2,strumTime);
 
 			case 'V-Slice Play Animation':
 				var args = value2.split(',');
@@ -4608,10 +4613,9 @@ class PlayState extends MusicBeatState
 				}
 			case 'V-Slice Bop Camera Once':
 				var punch = VSliceEventPayload.parse(value1,'once');
-				if (punch != null && ClientPrefs.data.camZooms) {
-					if (camGame != null && punch.camGame > 0) camGame.zoom += (defaultCamZoom * 0.015 * cameraBopIntensity * punch.camGame) * ClientPrefs.data.cameraPulseStrength;
-					if (camHUD != null && punch.camHUD > 0) camHUD.zoom += (0.03 * cameraBopIntensity * punch.camHUD) * ClientPrefs.data.hudPulseStrength;
-				}
+				if (punch != null)
+					addTimedCameraPulse(defaultCamZoom * 0.015 * cameraBopIntensity * punch.camGame,
+						0.03 * cameraBopIntensity * punch.camHUD,strumTime);
 			case 'V-Slice Camera Bop':
 				var payload = serein.converter.VSliceEventPayload.parse(value1,'bop');
 				if(payload != null) {
@@ -4621,6 +4625,7 @@ class PlayState extends MusicBeatState
 					cameraBopIntensity = payload.intensity;
 					cameraBopEnabled = cameraBopFrequency > 0 && cameraBopIntensity > 0;
 					cameraBopFromChart = true;
+					limitPulseHistory(strumTime);
 				}
 			case 'V-Slice Set Health Icon':
 				var payload = serein.converter.VSliceEventPayload.parse(value1,'healthIcon');
@@ -4666,6 +4671,7 @@ class PlayState extends MusicBeatState
 				cameraBopIntensity = Math.isFinite(intensity) ? Math.max(0, intensity) : 1;
 				cameraBopEnabled = cameraBopFrequency > 0 && cameraBopIntensity > 0;
 				cameraBopFromChart = true;
+					limitPulseHistory(strumTime);
 
 			#if SEREIN_3D
 			case 'Load 3D Scene': load3DScene(value1);
@@ -4891,6 +4897,121 @@ class PlayState extends MusicBeatState
 			default: f;
 		}
 	}
+	// Use a single transient layer for legacy, native and chart camera pulses.
+	// External camera writes (including Lua/HScript tweens) remain authoritative.
+	function cameraPulseActive():Bool {
+		return !paused && !startingSong && !endingSong && !inCutscene && !freezeCamera && !isDead;
+	}
+
+	function cameraPulseDecay():Float {
+		// Native preferences must not change a chart's authored bopping response.
+		return !cameraBopFromChart && nativeBeatZoom != null && nativeBeatZoom.enabled
+			? Math.max(0.1, BeatZoom.finite(nativeBeatZoom.decay,12))
+			: Math.max(0.1, 3.125 * BeatZoom.finite(camZoomingDecay,1));
+	}
+
+	public function addCameraPulse(game:Float,hud:Float,additive:Bool=false):Void {
+		if (!ClientPrefs.data.camZooms || !cameraPulseActive()) return;
+		if (camGame != null)
+			camGame.zoom = gameBeatPulse.apply(camGame.zoom,
+				game * Math.max(0,Math.min(1,BeatZoom.finite(ClientPrefs.data.cameraPulseStrength,1))),additive);
+		if (camHUD != null)
+			camHUD.zoom = hudBeatPulse.apply(camHUD.zoom,
+				hud * Math.max(0,Math.min(1,BeatZoom.finite(ClientPrefs.data.hudPulseStrength,1))),additive);
+	}
+
+	// An event replayed by a seek should not create a full-strength stale impact.
+	function addTimedCameraPulse(game:Float,hud:Float,strumTime:Float):Void {
+		var age = Math.max(0, (Conductor.songPosition - BeatZoom.finite(strumTime,Conductor.songPosition)) / 1000);
+		var attenuation = Math.exp(-age * cameraPulseDecay());
+		if (attenuation > 0.00001) addCameraPulse(game * attenuation,hud * attenuation,true);
+	}
+
+	function clearCameraPulses():Void {
+		if (camGame != null) camGame.zoom = gameBeatPulse.clear(camGame.zoom);
+		if (camHUD != null) camHUD.zoom = hudBeatPulse.clear(camHUD.zoom);
+	}
+
+	function setCameraBaseZoom(target:Float):Void {
+		target = Math.max(0.05,BeatZoom.finite(target,defaultCamZoom));
+		if (camGame != null) camGame.zoom = gameBeatPulse.shift(camGame.zoom,target-defaultCamZoom);
+		defaultCamZoom = target;
+	}
+
+	function advanceCameraPulses(elapsed:Float):Void {
+		if (paused) return;
+		if (!ClientPrefs.data.camZooms || !cameraPulseActive()) {
+			clearCameraPulses();
+			return;
+		}
+		var seconds = Math.max(0,BeatZoom.finite(elapsed,0)) * Math.max(0,BeatZoom.finite(playbackRate,1));
+		var decay = cameraPulseDecay();
+		if (camGame != null)
+			camGame.zoom = ClientPrefs.data.cameraPulseStrength <= 0 ? gameBeatPulse.clear(camGame.zoom)
+				: gameBeatPulse.advance(camGame.zoom,seconds,decay);
+		if (camHUD != null)
+			camHUD.zoom = ClientPrefs.data.hudPulseStrength <= 0 ? hudBeatPulse.clear(camHUD.zoom)
+				: hudBeatPulse.advance(camHUD.zoom,seconds,decay);
+		// Preserve the Psych API's opt-in direct camera return for legacy mods.
+		// Native/explicit chart modes never decay a script's camera framing.
+		if (camZooming && !cameraBopFromChart && (nativeBeatZoom == null || !nativeBeatZoom.enabled)
+			&& cameraTwn == null && vsliceZoom == null && !vsliceAuthoredZoom && !backend.codename.CodenameCompat.active) {
+			if (camGame != null && gameBeatPulse.offset == 0 && ClientPrefs.data.cameraPulseStrength > 0)
+				camGame.zoom = BeatZoom.relax(camGame.zoom,defaultCamZoom,seconds,decay);
+			if (camHUD != null && hudBeatPulse.offset == 0 && ClientPrefs.data.hudPulseStrength > 0)
+				camHUD.zoom = BeatZoom.relax(camHUD.zoom,1,seconds,decay);
+		}
+	}
+
+	function limitPulseHistory(strumTime:Float):Void {
+		// Include a boundary exactly at this event, never one before the mode changed.
+		var step = Conductor.getStep(strumTime - ClientPrefs.data.noteOffset);
+		if (Math.isFinite(step)) {
+			var before = step - 0.000001;
+			if (lastPulseStep == null || lastPulseStep < before) lastPulseStep = before;
+		}
+	}
+
+	function updateCameraBeatPulse():Void {
+		var songTime = Conductor.songPosition - ClientPrefs.data.noteOffset;
+		var step:Float = Conductor.getStep(songTime);
+		if (!Math.isFinite(step)) return;
+		var previous:Float = lastPulseStep == null ? Math.min(-0.000001,step) : lastPulseStep;
+		lastPulseStep = step;
+		if (step < previous) {
+			clearCameraPulses();
+			return;
+		}
+		if (!ClientPrefs.data.camZooms || !cameraPulseActive() || step < 0) return;
+		var period:Float;
+		var phase:Float = 0;
+		var game:Float;
+		var hud:Float;
+		if (cameraBopFromChart || cameraBopEnabled) {
+			if (!cameraBopEnabled) return;
+			period = cameraBopFrequency * 4;
+			phase = vsliceBop ? vsliceBopOffset * 4 : 0;
+			game = (vsliceBop ? defaultCamZoom : 1) * 0.015 * cameraBopIntensity;
+			hud = 0.03 * cameraBopIntensity;
+		} else if (nativeBeatZoom != null && nativeBeatZoom.enabled) {
+			period = Math.max(1,BeatZoom.finite(nativeBeatZoom.interval,4)) * 4;
+			game = nativeBeatZoom.game * camZoomingMult;
+			hud = nativeBeatZoom.hud * camZoomingMult;
+		} else {
+			if (!camZooming) return;
+			period = Math.max(1,camZoomingInterval) * 4;
+			game = 0.015 * camZoomingMult;
+			hud = 0.03 * camZoomingMult;
+		}
+		var boundary = BeatZoom.latestBoundary(previous,step,period,phase);
+		if (boundary == null) return;
+		// Age a late pulse from its actual mapped beat. This handles BPM changes,
+		// dropped frames and fractional chart rates without replaying a burst.
+		var age = Math.max(0,(songTime - Conductor.beatToSeconds(boundary / 4)) / 1000);
+		var attenuation = Math.exp(-age * cameraPulseDecay());
+		if (attenuation > 0.00001) addCameraPulse(game*attenuation,hud*attenuation);
+	}
+
 	function updateVSliceTransitions(now:Float):Void {
 		if(vsliceFocus != null && camFollow != null) {
 			var t = vsliceFocus, f = vsliceProgress(t,now);
@@ -4901,8 +5022,7 @@ class PlayState extends MusicBeatState
 		if(vsliceZoom != null) {
 			var t = vsliceZoom, f = vsliceProgress(t,now);
 			var z:Float = t.from+(t.to-t.from)*f;
-			FlxG.camera.zoom += z-defaultCamZoom;
-			defaultCamZoom = z;
+			setCameraBaseZoom(z);
 			if(now >= t.start+t.duration) vsliceZoom = null;
 		}
 		if(vsliceScroll != null) {
@@ -4990,15 +5110,7 @@ class PlayState extends MusicBeatState
 			camFollow.x -= boyfriend.cameraPosition[0] - boyfriendCameraOffset[0];
 			camFollow.y += boyfriend.cameraPosition[1] + boyfriendCameraOffset[1];
 
-			if (!vsliceAuthoredZoom && songName == 'tutorial' && cameraTwn == null && FlxG.camera.zoom != 1)
-			{
-				cameraTwn = FlxTween.tween(FlxG.camera, {zoom: 1}, (Conductor.stepCrochet * 4 / 1000), {ease: FlxEase.elasticInOut, onComplete:
-					function (twn:FlxTween)
-					{
-						cameraTwn = null;
-					}
-				});
-			}
+			tweenTutorialBase(1);
 		}
 	}
 
@@ -5029,13 +5141,19 @@ class PlayState extends MusicBeatState
 	}
 
 	public function tweenCamIn() {
-		if (!vsliceAuthoredZoom && songName == 'tutorial' && cameraTwn == null && FlxG.camera.zoom != 1.3) {
-			cameraTwn = FlxTween.tween(FlxG.camera, {zoom: 1.3}, (Conductor.stepCrochet * 4 / 1000), {ease: FlxEase.elasticInOut, onComplete:
-				function (twn:FlxTween) {
-					cameraTwn = null;
-				}
-			});
-		}
+		tweenTutorialBase(1.3);
+	}
+
+	function tweenTutorialBase(target:Float):Void {
+		if (vsliceAuthoredZoom || songName != 'tutorial' || cameraTwn != null || defaultCamZoom == target) return;
+		var duration = Math.max(0.001, Conductor.stepCrochet * 4 / 1000 / Math.max(0.01, playbackRate));
+		cameraTwn = FlxTween.num(defaultCamZoom, target, duration, {
+			ease: FlxEase.elasticInOut,
+			onComplete: function(twn:FlxTween) {
+				setCameraBaseZoom(target);
+				cameraTwn = null;
+			}
+		}, setCameraBaseZoom);
 	}
 
 	public function finishSong(?ignoreNoteOffset:Bool = false):Void
@@ -5092,6 +5210,7 @@ class PlayState extends MusicBeatState
 		canPause = false;
 		endingSong = true;
 		camZooming = false;
+		clearCameraPulses();
 		inCutscene = false;
 		updateTime = false;
 		if (trySereinVideoEnding()) return false;
@@ -7086,10 +7205,6 @@ class PlayState extends MusicBeatState
 		}
 
 	lastStepHit = curStep;
-	if(vsliceBop&&ClientPrefs.data.camZooms&&cameraBopEnabled&&serein.converter.VSliceEventPayload.bopDue(curStep,cameraBopFrequency,vsliceBopOffset)){
-		FlxG.camera.zoom += (defaultCamZoom * 0.015 * cameraBopIntensity) * ClientPrefs.data.cameraPulseStrength;
-		camHUD.zoom += (0.03 * cameraBopIntensity) * ClientPrefs.data.hudPulseStrength;
-	}
 	setOnScripts('curStep', curStep);
 	callOnScripts('onStepHit');
 	emitSongEvent('SONG_STEP_HIT');
@@ -7154,25 +7269,6 @@ class PlayState extends MusicBeatState
 		animateNotITGArrows();
 
 		super.beatHit();
-
-		if (cameraBopFromChart)
-		{
-			if (!vsliceBop && ClientPrefs.data.camZooms && cameraBopEnabled && curBeat % Std.int(Math.max(1,cameraBopFrequency)) == 0)
-			{
-				FlxG.camera.zoom += (0.015 * cameraBopIntensity) * ClientPrefs.data.cameraPulseStrength;
-				camHUD.zoom += (0.03 * cameraBopIntensity) * ClientPrefs.data.hudPulseStrength;
-			}
-		}
-		else if (nativeBeatZoom!=null && nativeBeatZoom.enabled && ClientPrefs.data.camZooms && backend.BeatZoom.due(curBeat,nativeBeatZoom.interval))
-		{
-			FlxG.camera.zoom=backend.BeatZoom.pulse(FlxG.camera.zoom,defaultCamZoom,nativeBeatZoom.game*camZoomingMult*ClientPrefs.data.cameraPulseStrength);
-			camHUD.zoom=backend.BeatZoom.pulse(camHUD.zoom,1,nativeBeatZoom.hud*camZoomingMult*ClientPrefs.data.hudPulseStrength);
-		}
-		else if ((nativeBeatZoom == null || !nativeBeatZoom.enabled) && ClientPrefs.data.camZooms && cameraBopEnabled && Std.int(curBeat) % Std.int(Math.max(1,cameraBopFrequency)) == 0)
-		{
-			FlxG.camera.zoom += (0.015 * cameraBopIntensity) * ClientPrefs.data.cameraPulseStrength;
-			camHUD.zoom += (0.03 * cameraBopIntensity) * ClientPrefs.data.hudPulseStrength;
-		}
 
 		for (dancer in stageDancers) {
 			if (!dancer.sprite.exists || !dancer.sprite.visible || !dancer.sprite.active) continue;
@@ -7336,12 +7432,6 @@ class PlayState extends MusicBeatState
 		{
 			if (generatedMusic && !endingSong && !isCameraOnForcedPos)
 				moveCameraSection();
-
-			if (!cameraBopFromChart && (nativeBeatZoom==null || !nativeBeatZoom.enabled) && camZooming && FlxG.camera.zoom < 1.35 && ClientPrefs.data.camZooms)
-			{
-				FlxG.camera.zoom += (0.015 * camZoomingMult) * ClientPrefs.data.cameraPulseStrength;
-				camHUD.zoom += (0.03 * camZoomingMult) * ClientPrefs.data.hudPulseStrength;
-			}
 
 			if (SONG.notes[curSection].changeBPM)
 			{

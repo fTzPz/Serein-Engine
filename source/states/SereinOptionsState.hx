@@ -182,6 +182,12 @@ class SereinOptionsState extends MusicBeatState
                 item('Camera Zooms', 'camZooms', 'toggle', 'Enable camera zoom effects on beats.'),
                 slider('Camera Pulse Strength', 'cameraPulseStrength', 'Scale beat and impact zooms without changing authored camera framing. Camera Zooms must be on.', 0, 1, 0.05),
                 slider('HUD Pulse Strength', 'hudPulseStrength', 'Reduce movement of notes and HUD during camera pulses. Set to 0 to keep the HUD steady.', 0, 1, 0.05),
+                item('Beat Zoom', 'beatZoom', 'toggle', 'Use configurable beat pulses when the chart has no authored bopping pattern. Camera Zooms must be on. Applies on song start.'),
+                slider('Beat Zoom: Game', 'beatZoomGame', 'Game camera pulse amplitude. Chart-specific settings take precedence.', 0, 1, 0.01),
+                slider('Beat Zoom: HUD', 'beatZoomHUD', 'HUD pulse amplitude, independent from the game camera.', 0, 1, 0.005),
+                slider('Beat Zoom: Every N Beats', 'beatZoomInterval', 'Number of beats between native pulses.', 1, 64, 1, true),
+                slider('Beat Zoom: Decay', 'beatZoomDecay', 'Native pulse return speed in inverse song seconds. Higher is faster.', 0.1, 30, 0.5),
+                slider('Camera Base Zoom', 'cameraBaseZoom', '0 uses stage framing; authored zoom events retain control.', 0, 4, 0.05),
                 action('Visual Accessibility', 'Graphics', 'Open display and color accessibility settings.')
             ]
         ];
