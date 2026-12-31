@@ -35,6 +35,10 @@ class NoteSplashEditorState extends MusicBeatState
     var properUI:PsychUIBox;
     var shaderUI:PsychUIBox;
 
+    var previousUp:Array<FlxKey>;
+    var previousDown:Array<FlxKey>;
+    var previousMute:Array<FlxKey>;
+
     override function create()
     {
         if (imageSkin == null)
@@ -42,6 +46,9 @@ class NoteSplashEditorState extends MusicBeatState
 
         FlxG.mouse.visible = true;
 
+        previousUp = FlxG.sound.volumeUpKeys;
+        previousDown = FlxG.sound.volumeDownKeys;
+        previousMute = FlxG.sound.muteKeys;
         FlxG.sound.volumeUpKeys = [];
         FlxG.sound.volumeDownKeys = [];
         FlxG.sound.muteKeys = [];
@@ -813,6 +820,7 @@ Keep the saved JSON next to the matching splash image.', [UI, properUI, shaderUI
 
     function saveSplash()
     {
+        if (_file != null) return;
         imageSkin = imageInputText.text;
         var data:String = Json.stringify(config, "\t");
         if (data.length > 0)
@@ -831,6 +839,7 @@ Keep the saved JSON next to the matching splash image.', [UI, properUI, shaderUI
 
     public function loadTxt()
     {
+        if (_file != null) return;
         var jsonFilter:FileFilter = new FileFilter('Select a note splash TXT', '*.txt');
         _file = new FileReference();
         _file.addEventListener(Event.SELECT, onLoadComplete);
@@ -868,7 +877,8 @@ Keep the saved JSON next to the matching splash image.', [UI, properUI, shaderUI
         }
         catch (e)
         {
-            trace(e.stack);
+            _file = null;
+            trace(Std.string(e));
         }
     }
 
@@ -901,10 +911,10 @@ Keep the saved JSON next to the matching splash image.', [UI, properUI, shaderUI
         NoteSplash.configs.clear();
         super.destroy();
 
-        FlxG.sound.music.volume = 1;
-        FlxG.sound.muteKeys = [FlxKey.ZERO];
-        FlxG.sound.volumeDownKeys = [FlxKey.NUMPADMINUS, FlxKey.MINUS];
-        FlxG.sound.volumeUpKeys = [FlxKey.NUMPADPLUS, FlxKey.PLUS];
+        if (FlxG.sound.music != null) FlxG.sound.music.volume = 1;
+        FlxG.sound.muteKeys = previousMute;
+        FlxG.sound.volumeDownKeys = previousDown;
+        FlxG.sound.volumeUpKeys = previousUp;
     }
 
     public static function parseTxt(content:String):NoteSplashConfig
