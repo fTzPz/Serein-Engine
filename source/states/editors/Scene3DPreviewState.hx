@@ -106,6 +106,7 @@ class Scene3DPreviewState extends MusicBeatState
     {
         super.update(elapsed);
         if (leaving) return;
+        if (!Math.isFinite(elapsed) || elapsed < 0) return;
         if (navigationDelay > 0) navigationDelay = Math.max(0, navigationDelay - elapsed);
         else
         {
@@ -130,11 +131,20 @@ class Scene3DPreviewState extends MusicBeatState
             if (controls.UI_DOWN) elevation -= elapsed * 250;
         }
         elevation = Math.max(-400, Math.min(1200, elevation));
+        yaw %= Math.PI * 2;
         if (playing) seconds += elapsed;
         if (scene != null)
         {
-            scene.setCamera([Math.sin(yaw) * 950, elevation, -Math.cos(yaw) * 950], [0, 40, 120]);
-            scene.update((seconds * 2) % 16, seconds * 1000);
+            try
+            {
+                scene.setCamera([Math.sin(yaw) * 950, elevation, -Math.cos(yaw) * 950], [0, 40, 120]);
+                scene.update((seconds * 2) % 16, seconds * 1000);
+            }
+            catch (exception:Dynamic)
+            {
+                error = Std.string(exception);
+                disposeScene();
+            }
         }
         refreshStatus();
     }
