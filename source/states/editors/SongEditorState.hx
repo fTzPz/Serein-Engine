@@ -21,7 +21,7 @@ class SongEditorState extends MusicBeatState
 	override function create():Void
 	{
 		super.create();
-		FlxG.mouse.visible = true;
+		#if desktop FlxG.mouse.visible = true; #end
 		FlxG.camera.bgColor = OptionsMenuTheme.panelSurfaceColor();
 		picker = new EditorFilePicker();
 		add(picker);
@@ -132,7 +132,7 @@ class SongEditorState extends MusicBeatState
 			preview.play();
 			notice.text = 'Playing instrumental';
 		}
-		catch (error:Dynamic) report(error);
+		catch (error:Dynamic) { stopPreview(); report(error); }
 	}
 
 	function stopPreview():Void
@@ -148,7 +148,7 @@ class SongEditorState extends MusicBeatState
 	override function destroy():Void
 	{
 		stopPreview();
-		FlxG.mouse.visible = false;
+		#if desktop FlxG.mouse.visible = false; #end
 		super.destroy();
 	}
 }
