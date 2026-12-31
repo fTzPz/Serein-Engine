@@ -25,7 +25,8 @@ def resolve(files, song, diff):
 
 
 def audit(files):
-    weeks = (WEEKS / 'weekList.txt').read_text(encoding='utf-8-sig').split()
+    weeks = (WEEKS / 'weekList.txt').read_text(encoding='utf-8-sig').splitlines()
+    weeks = [name.strip() for name in weeks if name.strip()]
     if not weeks or len(set(weeks)) != len(weeks) or set(weeks) != {p.stem for p in WEEKS.glob('*.json')}:
         raise ValueError('Missing, duplicate or unlisted weeks')
     story = free = playable = tracks = 0
@@ -33,11 +34,26 @@ def audit(files):
     folders = set()
     for name in weeks:
         data = json.loads((WEEKS / (name + '.json')).read_text(encoding='utf-8-sig'))
-        diffs = [key(d.strip()) for d in (data.get('difficulties') or 'Easy,Normal,Hard').split(',')]
+        if not isinstance(data, dict):
+            errors.append(f'{name}: expected week JSON object')
+            continue
+        raw_diffs = data.get('difficulties') or 'Easy,Normal,Hard'
+        if not isinstance(raw_diffs, str):
+            errors.append(f'{name}: invalid difficulties')
+            continue
+        diffs = [key(d.strip()) for d in raw_diffs.split(',')]
+        songs = data.get('songs')
+        if not isinstance(songs, list):
+            errors.append(f'{name}: invalid songs array')
+            continue
         common = set(diffs)
-        if not data['songs'] or len(common) != len(diffs):
+        if not songs or '' in common or len(common) != len(diffs):
             errors.append(f'{name}: empty playlist or duplicate difficulties')
-        for row in data['songs']:
+        for row in songs:
+            if not isinstance(row, list) or not row or not isinstance(row[0], str) or not key(row[0]):
+                errors.append(f'{name}: invalid song entry')
+                common.clear()
+                continue
             song = key(row[0])
             available = set()
             for diff in diffs:
