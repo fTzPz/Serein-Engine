@@ -170,7 +170,13 @@ class MasterEditorMenu extends MusicBeatState
             else move(Std.int(delta / ROW_HEIGHT) + (delta > 0 ? 1 : -1));
             break;
         }
-        if (FlxG.touches.list.length == 0) touchId = -1;
+        if (touchId != -1)
+        {
+            var tracked = false;
+            for (touch in FlxG.touches.list)
+                if (touch.touchPointID == touchId) { tracked = true; break; }
+            if (!tracked) touchId = -1;
+        }
         #end
     }
 
@@ -281,7 +287,8 @@ class MasterEditorMenu extends MusicBeatState
 
     override function destroy():Void
     {
-        FlxG.mouse.visible = false;
+        #if desktop FlxG.mouse.visible = false; #end
+        pointer.put();
         super.destroy();
     }
 }
