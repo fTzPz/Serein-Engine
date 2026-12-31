@@ -13,7 +13,7 @@ class SereinEditorTheme
 
 	public static function styleBox(box:PsychUIBox):Void
 	{
-		if(box == null) return;
+		if(box == null || box.bg == null || box.tabs == null) return;
 		box.selectedStyle = {bgColor: RAISED, textColor: ACCENT, bgAlpha: 1};
 		box.hoverStyle = {bgColor: RAISED, textColor: TEXT, bgAlpha: 1};
 		box.unselectedStyle = {bgColor: PANEL, textColor: MUTED, bgAlpha: 0.98};
@@ -33,7 +33,7 @@ class SereinEditorTheme
 
 	public static function styleButton(button:PsychUIButton, accent:Bool = false, danger:Bool = false):Void
 	{
-		if(button == null) return;
+		if(button == null || button.bg == null || button.text == null) return;
 		var foreground:FlxColor = danger ? DANGER : (accent ? BASE : TEXT);
 		button.normalStyle = {bgColor: accent ? ACCENT : RAISED, textColor: foreground, bgAlpha: 1};
 		button.hoverStyle = {bgColor: accent ? 0xFF9BEAFF : 0xFF2C536C, textColor: danger ? DANGER : (accent ? BASE : TEXT), bgAlpha: 1};
@@ -49,7 +49,7 @@ class SereinEditorTheme
 		if(group == null || group.members == null) return;
 		for(member in group.members)
 		{
-			if(member == null) continue;
+			if(member == null || !member.exists) continue;
 			if(Std.isOfType(member, PsychUIButton))
 			{
 				var button:PsychUIButton = cast member;
