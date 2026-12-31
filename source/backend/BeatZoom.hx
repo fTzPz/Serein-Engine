@@ -8,7 +8,10 @@ class BeatZoom
 {
  public static function finite(value:Dynamic, fallback:Float):Float
  {
-  var n=Std.parseFloat(Std.string(value));
+  if(value == null || (!Std.isOfType(value, Float) && !Std.isOfType(value, Int) && !Std.isOfType(value, String))) return fallback;
+  var text = StringTools.trim(Std.string(value));
+  if(!~/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.match(text)) return fallback;
+  var n=Std.parseFloat(text);
   return Math.isFinite(n) ? n : fallback;
  }
  public static function config(prefs:Dynamic, ?song:Dynamic):Dynamic
