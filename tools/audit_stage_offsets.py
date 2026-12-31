@@ -12,14 +12,18 @@ NAMES = ("stage", "spooky", "philly", "limo", "mall", "mallEvil",
 issues = []
 
 def number(v):
-    return type(v) in (int, float) and math.isfinite(v)
+    return type(v) is int or (type(v) is float and math.isfinite(v))
 
 def pair(v):
     return isinstance(v, list) and len(v) == 2 and all(map(number, v))
 
 def load(path):
     try:
-        return json.loads(path.read_text(encoding="utf-8-sig"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(data, dict):
+            issues.append(f"{path}: expected JSON object")
+            return {}
+        return data
     except (OSError, ValueError) as exc:
         issues.append(f"{path}: {exc}")
         return {}
@@ -49,7 +53,14 @@ for path in sorted(CHARS.glob("*.json")):
     for key in ("position", "camera_position"):
         if key in char and not pair(char[key]):
             issues.append(f"{path.name}: invalid {key}")
-    for anim in char.get("animations", []):
+    animations = char.get("animations", [])
+    if not isinstance(animations, list):
+        issues.append(f"{path.name}: animations must be an array")
+        continue
+    for index, anim in enumerate(animations):
+        if not isinstance(anim, dict):
+            issues.append(f"{path.name}: animation {index} must be an object")
+            continue
         if not pair(anim.get("offsets")):
             issues.append(f"{path.name}: invalid offsets for {anim.get('anim')}")
 if not CHARS.is_dir():
