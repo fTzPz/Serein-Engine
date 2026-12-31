@@ -18,7 +18,8 @@ class HealthDrain
 
 	public static function setting(value:Dynamic, fallback:Float, min:Float, max:Float):Float
 	{
-		if (!Std.isOfType(value, Float) || !Math.isFinite(value)) return fallback;
+		if ((!Std.isOfType(value, Float) && !Std.isOfType(value, Int)) || !Math.isFinite(value))
+			return Math.max(min, Math.min(max, fallback));
 		return Math.max(min, Math.min(max, value));
 	}
 
