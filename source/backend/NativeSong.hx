@@ -226,14 +226,14 @@ class NativeSong {
 		if (file != null) {
 			try {
 				var stage:Dynamic = readPackStage(id,file,true);
-				if (stage != null) return cast stage;
+				if (stage != null) return StageData.normalize(cast stage);
 			} catch (error:Dynamic) trace('[Editor] '+id+' / '+Std.string(error));
 		}
 		return StageData.getStageFile(id);
 	}
 
 	/** Use the same offset conversion for pack-local characters as the converter. */
-	public static function character(raw:Dynamic,id:String,asPlayer:Bool,editor:Bool=false):Dynamic {
+	public static function character(raw:Dynamic,id:String,asPlayer:Bool,editor:Bool=false,gfRole:Bool=false):Dynamic {
 		#if MODS_ALLOWED
 		var owner = Mods.currentModDirectory;
 		if (raw == null || raw.assetPath == null || owner == null || owner == '') return raw;
@@ -248,7 +248,7 @@ class NativeSong {
 			atlas = Paths.getTextFromFile('images/'+image+ext);
 			if (atlas != null) atlas = Paths.stripBOM(atlas);
 		}
-		var role = asPlayer ? 'player' : (current != null && current.gfVersion == id ? 'gf' : 'opponent');
+		var role = asPlayer ? 'player' : (gfRole ? 'gf' : 'opponent');
 		var converted = serein.converter.ModContent.character(raw,role,atlas,warnings);
 		converted.image = image;
 		for (entry in (cast converted.animations:Array<Dynamic>))

@@ -110,7 +110,8 @@ class Character extends backend.codename.CodenameSkewedSprite
 	var shadowSprite:CharacterShadow;
 
 	var editorPack:Bool = false;
-	public function new(x:Float, y:Float, ?character:String = 'bf', ?isPlayer:Bool = false, editorPack:Bool = false)
+	var gfRole:Bool = false;
+	public function new(x:Float, y:Float, ?character:String = 'bf', ?isPlayer:Bool = false, editorPack:Bool = false, gfRole:Bool = false)
 	{
 		super(x, y);
 
@@ -119,6 +120,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 		animOffsets = new Map<String, Array<Dynamic>>();
 		this.isPlayer = isPlayer;
 		this.editorPack = editorPack;
+		this.gfRole = gfRole;
 		changeCharacter(character);
 		
 		switch(curCharacter)
@@ -170,7 +172,7 @@ class Character extends backend.codename.CodenameSkewedSprite
 				throw 'Missing character file: $path';
 			var parsed:Dynamic = Json.parse(Paths.stripBOM(rawJson));
 			if (nativePath != null) {
-				try parsed = backend.NativeSong.character(parsed,character,isPlayer,editorPack)
+				try parsed = backend.NativeSong.character(parsed,character,isPlayer,editorPack,gfRole)
 				catch (error:Dynamic) trace('[V-Slice] Character conversion failed: ' + Std.string(error));
 			}
 			loadCharacterFile(parsed);
@@ -468,7 +470,15 @@ class Character extends backend.codename.CodenameSkewedSprite
 		loaded.showPivot = false;
 		try
 		{
-			Paths.loadAnimateAtlas(loaded, path);
+			if (mouth == null && !editorPack && (curCharacter == 'sserafim-sakura' || curCharacter == 'sserafim-yunjin')) {
+				try mouth = DinerMouth.attach(curCharacter,path,loaded) catch (error:Dynamic) {
+					FlxG.log.warn('Using default mouth for $curCharacter: $error');
+					loaded.destroy();
+					loaded = new FlxAnimate();
+					loaded.showPivot = false;
+				}
+				if (mouth == null) Paths.loadAnimateAtlas(loaded,path);
+			} else Paths.loadAnimateAtlas(loaded, path);
 			characterAtlases.set(path, loaded);
 			return loaded;
 		}
@@ -774,12 +784,16 @@ class Character extends backend.codename.CodenameSkewedSprite
 	inline function get_isAnimateAtlas():Bool return #if flxanimate atlas != null #else false #end;
 	#if flxanimate
 	public var atlas:FlxAnimate;
+	public var mouth(default,null):DinerMouth;
+	var mouthFailed = false;
 	var characterAtlases:Map<String,FlxAnimate>=new Map();
 	var animationAtlases:Map<String,FlxAnimate>=new Map();
 	function clearCharacterAtlases():Void {
 		var disposed:Array<FlxAnimate>=[];
 		for(item in characterAtlases)if(item!=null&&!disposed.contains(item)){disposed.push(item);item.destroy();}
 		if(atlas!=null&&!disposed.contains(atlas))atlas.destroy();
+		if (mouth != null) { mouth.dispose(); mouth = null; }
+		mouthFailed = false;
 		atlas=null;characterAtlases.clear();animationAtlases.clear();
 	}
 	#end
@@ -798,6 +812,12 @@ class Character extends backend.codename.CodenameSkewedSprite
 		{
 			if(atlas != null && atlas.anim != null && atlas.anim.curInstance != null)
 			{
+				if (mouth != null && !mouthFailed) {
+					try mouth.sample(Conductor.songPosition-Conductor.offset,getAnimName()) catch (error:Dynamic) {
+						mouthFailed = true;
+						FlxG.log.warn('Mouth timeline stopped for $curCharacter: $error');
+					}
+				}
 				copyAtlasValues();
 				if(shadowSettings.enabled) atlas.drawShadow(shadowSettings);
 				atlas.draw();

@@ -22,14 +22,20 @@ def main():
     stage_editor = (ROOT/'source/states/editors/StageEditorState.hx').read_text()
     typedef = re.search(r'typedef AnimArray\s*=\s*\{.*?\n\}', character, re.S).group(0)
     stage_commit = block_after(stage_editor, r'if\s*\(\s*changedOffset\s*\)')
-    pattern = r'if\s*\(\s*(?:changedOffset\s*&&\s*)?anim\s*!=\s*null\s*&&\s*anim.offsets\s*!=\s*null\s*\)'
-    character_commits = [block_after(character_editor[m.start():], pattern)
-                         for m in re.finditer(pattern, character_editor)]
-    assert len(character_commits) == 3, 'Expected mouse, held-key and touch offset commit blocks'
-    methods = '\n'.join(f'public function apply{i}(anim:AnimArray):Void {{ {body} }}'
-                        for i, body in enumerate(character_commits))
-    call_methods = ''.join(f'c.apply{i}(item);check(item.offsets[0]==pair[0] && item.offsets[1]==pair[1],"character commit {i} preserves fractions");'
-                           for i in range(len(character_commits)))
+    assert character_editor.count("commitOffset(anims[curAnim]);") == 3, "Missing offset input route"
+    body = block_after(character_editor, r"function\s+commitOffset\s*\(anim:AnimArray\)")
+    assert body and stage_commit
+    methods = f"public function apply(anim:AnimArray):Void {{ {body} }}"
+    call_methods = """
+   item.offsets=null;
+   c.apply(null);
+   c.apply(item);
+   check(item.offsets[0]==pair[0] && item.offsets[1]==pair[1],"character commit creates missing pair");
+   c.character.offset.x=Math.NaN;
+   c.apply(item);
+   check(item.offsets[0]==pair[0],"invalid drag ignored");
+   check(c.character.animOffsets["idle"][1]==pair[1] && c.unsavedProgress,"preview matches saved offsets");
+"""
     harness = '''import objects.Character.AnimArray;
 import states.editors.content.PsychJsonPrinter;
 class OffsetSprite {

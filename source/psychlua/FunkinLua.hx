@@ -2140,7 +2140,7 @@ class FunkinLua {
 
 	public function initLuaShader(name:String)
 	{
-		if(!ClientPrefs.data.shaders) return false;
+		if(!ClientPrefs.data.shaders || name == null || StringTools.trim(name) == '') return false;
 
 		#if (!flash && sys)
 		if(runtimeShaders.exists(name))

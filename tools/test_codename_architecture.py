@@ -167,6 +167,16 @@ class ArchitectureTests {
   check(note.hitHealth==0.8 && note.noAnimation,"shared event mutation reaches following script and note");
   check(S.gameplay.get("secondHealth")==0.8,"following callback receives same event object");
   check(S.gameplay.get("allHitHealth")==0.8,"general hit uses same event");
+  var dynamicPack=new CodenameScriptPack();
+  var first=S.fromString("public var amount=2; function sum(v) amount+=v;","first.hx");
+  var last=S.fromString("function sum(v) amount*=v;","last.hx");
+  dynamicPack.add(last);dynamicPack.insert(0,first);dynamicPack.add(first);
+  check(!first.loaded && dynamicPack.scripts.length==2,"pack attach is lazy and unique");
+  dynamicPack.load();dynamicPack.callOne("sum",3);
+  check(dynamicPack.get("amount")==15,"ordered callbacks share public variables");
+  dynamicPack.remove(last);dynamicPack.callOne("sum",1);
+  check(dynamicPack.get("amount")==16 && last.interp!=null,"remove keeps detached script alive");
+  last.destroy();dynamicPack.destroy();
   var one=new CodenameScriptPack("event-test");one.importScript("data/event-first");one.importScript("data/event-second");
   var event=new CodenameEvent();one.event("probe",event);
   check(event.cancelled && !event.continueCalls && !event.data.second,"preventDefault stops subsequent scripts");

@@ -6,7 +6,7 @@ using StringTools;
 class DinerEvents {
 	public static final names = [
 		'sserafimGuitarVibration','sserafimShow','sserafimSing','sserafimDark','sserafimLights',
-		'sserafimCover','sserafimFlash','sserafimPulseLights','sserafimKick','sserafimEnd'
+		'sserafimCover','sserafimFlash','sserafimPulseLights','sserafimKick','sserafimBeautiful','sserafimEnd'
 	];
 
 	final values = new Map<String,String>();

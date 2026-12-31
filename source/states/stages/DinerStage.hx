@@ -6,10 +6,14 @@ import objects.Note;
 import serein.play.CustomTimeline.CustomFrame;
 import serein.play.DinerEvents;
 import shaders.DinerLighting;
+import flixel.addons.display.FlxBackdrop;
 
 /** Interprets native diner cues only when the selected pack supplies the stage. */
 class DinerStage extends BaseStage {
 	var actors:Array<Character>;
+	var beautiful:Bool = false;
+	var gfIdle:String = '';
+	var doorOpen:Bool = false;
 	var singing:Array<Bool> = [false,false,false,false,false,false];
 	var parts = new Map<String,FlxSprite>();
 	var sceneLight:DinerLighting;
@@ -28,6 +32,7 @@ class DinerStage extends BaseStage {
 	var levels:Array<Float> = [];
 	var clearStart:Null<Float>;
 	var haze:Float = 1;
+	final dust:Array<{layer:FlxBackdrop, speed:Float, y:Float, drop:Float, duration:Float}> = [];
 	var endClock:Float = -1;
 	var endCard:FlxSprite;
 	var cardSound:FlxSound;
@@ -46,7 +51,14 @@ class DinerStage extends BaseStage {
 		if (dad != null) dad.scrollFactor.set(0.97,0.97);
 		if (boyfriend != null) boyfriend.scrollFactor.set(0.99,0.99);
 		for (id in ['backTablesCutscene','burgerCutscene','truckDoor']) show(id,false);
-		if (gf != null) gf.visible = false;
+		if (gf != null) {
+			gfIdle = gf.idleSuffix;
+			gf.visible = false;
+		}
+		if (actors[0] != null && actors[0].hasAnimation('doorclosed')) {
+			actors[0].skipDance = true;
+			actors[0].playAnim('doorclosed',true);
+		}
 		if (parts.exists('truckLight1')) parts.get('truckLight1').blend = ADD;
 		if (parts.exists('backLightColor')) parts.get('backLightColor').blend = ADD;
 		if (ClientPrefs.data.shaders) {
@@ -61,9 +73,45 @@ class DinerStage extends BaseStage {
 		}
 		if (actors[0] != null) visibleActors([true,false,false,false,false]);
 		else singing[4] = true;
+		if (!ClientPrefs.data.lowQuality) {
+			addDust('mid',1.1,1.5,0xff98847d,-400,100,350,20);
+			addDust('back',1.15,1.5,0xff8b6c63,-450,200,-300,16);
+			addDust('mid',1.2,2,0xff6e645c,-600,150,-200,24);
+			addDust('back',1.25,3.5,0xff886a60,-1500,100,-150,16);
+		}
 		cinematic = new PackAtlasIntro();
 		if (!seenCutscene && !PlayState.chartingMode && !PlayState.instance.stagePreviewMode
 			&& (isStoryMode || ClientPrefs.data.freeplayPackVideos)) setStartCallback(beginIntro);
+		else if (!PlayState.chartingMode && !PlayState.instance.stagePreviewMode && PlayState.startOnTime<=0)
+			cinematic.resumeScene();
+	}
+
+	function addDust(id:String,scroll:Float,size:Float,tint:FlxColor,y:Float,drop:Float,speed:Float,seconds:Float):Void {
+		var key = NativeSong.packImage('stages','sserafim','dust/dust-'+id);
+		if (key == null) return;
+		var layer = new FlxBackdrop(Paths.image(key),flixel.util.FlxAxes.X);
+		layer.setPosition(-650,y);
+		layer.scale.set(size,size);
+		layer.scrollFactor.set(scroll,scroll);
+		layer.color = tint;
+		var cover = parts.get('solidCover');
+		var index = cover == null ? -1 : members.indexOf(cover);
+		if (index < 0) add(layer); else insert(index,layer);
+		dust.push({layer:layer,speed:speed,y:y,drop:drop,duration:seconds});
+	}
+
+	// Integral of 1 - sineOut. The same song time gives the same dust position
+	// at any framerate, including a forward seek across the second kick.
+	function sampleDust(now:Float):Void {
+		var start = (clearStart == null ? now : clearStart) / 1000;
+		for (entry in dust) {
+			var t = unit((now/1000-start) / entry.duration);
+			var distance = start + entry.duration * (t + (Math.cos(t*Math.PI/2)-1)*2/Math.PI);
+			var fade = FlxEase.sineOut(t);
+			entry.layer.setPosition(-650+entry.speed*distance,entry.y+entry.drop*fade);
+			entry.layer.alpha = 1-fade;
+			entry.layer.visible = t < 1;
+		}
 	}
 
 	function extra(id:String,x:Float,y:Float,scroll:Float):Character {
@@ -96,7 +144,12 @@ class DinerStage extends BaseStage {
 	}
 
 	function beginIntro():Void {
-		if (!cinematic.begin(finishIntro,revealStage)) { startCountdown(); return; }
+		if (!cinematic.begin(finishIntro,revealStage)) {
+			if (PlayState.startOnTime<=0) cinematic.resumeScene();
+			startCountdown();
+			return;
+		}
+		for (entry in dust) entry.layer.visible = false;
 		inCutscene = true;
 		previousHud = camHUD.visible;
 		camHUD.visible = false;
@@ -106,6 +159,7 @@ class DinerStage extends BaseStage {
 	}
 
 	function revealStage():Void {
+		for (entry in dust) entry.layer.visible = true;
 		for (id in ['truck','backTables','backStools','frontStool']) show(id,true);
 		for (id in ['backTablesCutscene','burgerCutscene']) show(id,false);
 		visibleActors([true,actors[0]==null,false,false,actors[0]==null]);
@@ -128,18 +182,44 @@ class DinerStage extends BaseStage {
 			for (arrow in PlayState.instance.opponentStrums.members) if (arrow != null) arrow.visible = false;
 	}
 
-	public function sing(note:Note, player:Bool, animation:String):Bool {
-		if (actors == null || note.gfNote || note.noAnimation || note.noteType == 'Hey!') return false;
-		var played = false;
+	function setBeautiful(value:Bool):Void {
+		if (gf == null || gf.curCharacter != 'sserafim-gf' || value == beautiful) return;
+		if (value) gfIdle = gf.idleSuffix;
+		beautiful = value;
+		gf.idleSuffix = value && gf.hasAnimation('danceLeft-beautiful') && gf.hasAnimation('danceRight-beautiful')
+			? '-beautiful' : gfIdle;
+		gf.recalculateDanceIdle();
+	}
+
+	function singingClip(actor:Character, note:Note, animation:String, miss:Bool):String {
+		var suffix = '';
+		if (actor == gf && beautiful) suffix = '-beautiful';
+		else if (actor == boyfriend && actor.curCharacter == 'sserafim-sakura') {
+			suffix = switch (note.noteType) {
+				case 'sakura-joint': '-joint';
+				case 'sakura-bf1': miss ? '-bf2' : '-bf1';
+				case 'sakura-bf2': '-bf2';
+				default: '';
+			};
+		}
+		var clip = suffix != '' && actor.hasAnimation(animation + suffix) ? animation + suffix : animation;
+		return !miss && note.isSustainNote && actor.hasAnimation(clip + '-hold') ? clip + '-hold' : clip;
+	}
+
+	public function sing(note:Note, player:Bool, animation:String, miss:Bool = false):Bool {
+		if (actors == null || note.gfNote || (miss ? note.noMissAnimation : note.noAnimation) || note.noteType == 'Hey!') return false;
+		// In the diner the chart switches sides for each singer independently.
+		// Never fall through to a hidden default actor when this side has no solo.
+		var handled = actors[0] != null;
 		for (i => actor in actors) {
-			if (actor == null || !actor.visible || singing[i] != player || actor.specialAnim) continue;
-			var clip = note.isSustainNote && actor.hasAnimation(animation+'-hold') ? animation+'-hold' : animation;
+			if (actor == null || !actor.visible || singing[i] != player || actor.specialAnim || (i == 0 && !doorOpen)) continue;
+			var clip = singingClip(actor,note,animation,miss);
 			if (!actor.hasAnimation(clip)) continue;
 			if (!note.isSustainNote || actor.getAnimName() != clip) actor.playAnim(clip,true);
 			actor.holdTimer = 0;
-			played = true;
+			handled = true;
 		}
-		return played;
+		return handled;
 	}
 
 	public function onCue(frame:CustomFrame):Void {
@@ -147,15 +227,25 @@ class DinerStage extends BaseStage {
 		var params = new DinerEvents(frame.eventData.v);
 		var live = !frame.isReplay && frame.elapsedMs < 250;
 		switch (frame.name) {
+			case 'sserafimBeautiful' if (frame.isFirst): setBeautiful(params.flag('beautiful'));
 			case 'sserafimShow' if (frame.isFirst): visibleActors(params.flags('visible'));
 			case 'sserafimSing' if (frame.isFirst):
 				var mask = params.flags('singing');
-				if (mask.length >= 5) for (i in 0...6) singing[i] = i < mask.length && mask[i];
+				if (mask.length >= 5) for (i in 0...6) {
+					singing[i] = i < mask.length && mask[i];
+					#if flxanimate
+					if (actors[i] != null && actors[i].mouth != null) actors[i].mouth.singing = singing[i];
+					#end
+				}
 			case 'sserafimCover' if (frame.isFirst): alpha('solidCover',params.flag('visible') ? 1 : 0);
 			case 'sserafimDark':
 				if (frame.isFirst) darkFrom = dark;
 				dark = unit(darkFrom + (params.number('amount') - darkFrom) * frame.eased);
 			case 'sserafimLights':
+				#if mobile
+				if (frame.isFirst && live && ClientPrefs.data.stageVibration && frame.durationMs > 0)
+					lime.ui.Haptic.vibrate(0,Std.int(Math.min(2000,frame.durationMs / 2)));
+				#end
 				truck = ClientPrefs.data.flashing ? unit(params.number('amount') * (1-frame.eased)) : 0;
 				alpha('truckLight1',truck);
 				alpha('truckLight2',truck);
@@ -182,8 +272,20 @@ class DinerStage extends BaseStage {
 					actors[0].playAnim(clip,true);
 					actors[0].specialAnim = true;
 				}
+				#if mobile
+				if (live && ClientPrefs.data.stageVibration) lime.ui.Haptic.vibrate(0,200);
+				#end
 				if (live) NativeSong.stageSound('sserafim',last ? 'door-kick-2' : 'door-kick-1');
 				if (last) {
+					doorOpen = true;
+					if (actors[0] != null) {
+						actors[0].skipDance = false;
+						actors[0].danceEveryNumBeats = 1;
+						if (!live) {
+							actors[0].specialAnim = false;
+							actors[0].dance();
+						}
+					}
 					clearStart = frame.startMs;
 					if (cinematic != null) cinematic.hideActors();
 					if (gf != null) gf.visible = true;
@@ -198,8 +300,7 @@ class DinerStage extends BaseStage {
 				if (!PlayState.chartingMode && !PlayState.instance.stagePreviewMode && showCard(1)) {
 					endClock = 0;
 					previousHud = camHUD.visible;
-					camHUD.visible = false;
-					alpha('solidCover',1);
+					endCard.visible = false;
 					inCutscene = true;
 					playCard(1);
 				}
@@ -265,7 +366,9 @@ class DinerStage extends BaseStage {
 		if (curBeat < 0 || actors == null) return;
 		for (i in [0,2,3]) {
 			var actor = actors[i];
-			if (actor != null && actor.visible && !actor.specialAnim && !actor.getAnimName().startsWith('sing')) actor.dance();
+			if (actor != null && actor.visible && !actor.specialAnim && !actor.skipDance
+				&& curBeat % Std.int(Math.max(1,actor.danceEveryNumBeats)) == 0
+				&& !actor.getAnimName().startsWith('sing')) actor.dance();
 		}
 		if (!enabledLights) return;
 		pulseTime = Math.max(0,durations[curBeat%durations.length]*1000);
@@ -292,15 +395,24 @@ class DinerStage extends BaseStage {
 			setPulse(pulseMax * (1-FlxEase.cubeInOut(t)));
 			if (t>=1) pulseTime = 0;
 		}
+		if (haze > 0) sampleDust(now);
 		if (clearStart != null) {
 			var time = now-clearStart;
 			if (time >= 23000/24) show('truckDoor',true);
 			haze = 1-FlxEase.sineOut(unit(time/24000));
-			if (time >= 24000) clearStart = null;
+			if (time >= 24000) {
+				clearStart = null;
+				for (entry in dust) entry.layer.visible = false;
+			}
 		}
 		refreshLights();
 		if (endClock >= 0 && !endDone) {
 			endClock += elapsed*PlayState.instance.playbackRate;
+			if (endClock >= 0.05 && !secondCard && endCard!=null && !endCard.visible) {
+				endCard.visible = true;
+				camHUD.visible = false;
+				alpha('solidCover',1);
+			}
 			if (endClock >= 4 && !secondCard) {
 				secondCard = true;
 				if (showCard(2)) playCard(2);
@@ -332,6 +444,7 @@ class DinerStage extends BaseStage {
 		stopCard();
 		if (cinematic != null) cinematic.dispose();
 		detachLights();
+		dust.resize(0);
 		parts.clear();
 		actors = null;
 		super.destroy();

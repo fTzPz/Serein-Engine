@@ -1,5 +1,7 @@
 package states.editors;
 
+import backend.CameraTarget;
+import backend.CharacterShadowData.CharacterShadowSettings;
 import flixel.graphics.FlxGraphic;
 
 import flixel.system.debug.interaction.tools.Pointer.GraphicCursorCross;
@@ -293,6 +295,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 	function addCharacter(reload:Bool = false)
 	{
 		var pos:Int = -1;
+		var isPlayer = reload && character != null ? character.isPlayer : !predictCharacterIsNotPlayer(_char);
 		var keepAnimatedIcon:Null<Bool> = null;
 		if(character != null)
 		{
@@ -303,8 +306,8 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			character.destroy();
 		}
 
-		var isPlayer = (reload ? character.isPlayer : !predictCharacterIsNotPlayer(_char));
-		character = new Character(0, 0, _char, isPlayer, true);
+		clearEditHistory();
+		character = new Character(0, 0, _char, isPlayer, true, isGirlfriendRole());
 
 		if(keepAnimatedIcon != null)
 			character.animatedIcon = keepAnimatedIcon;
@@ -359,6 +362,45 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 	var reloadingShadow:Bool = false;
 	var shadowValues:Array<Array<PsychUINumericStepper>> = [];
 
+	var shadowUndo:Array<CharacterShadowSettings> = [];
+	var shadowRedo:Array<CharacterShadowSettings> = [];
+
+	function clearEditHistory():Void
+	{
+		shadowUndo.resize(0);
+		shadowRedo.resize(0);
+		undoOffsets = null;
+		isDraggingChar = false;
+	}
+
+	function shadowSnapshot():CharacterShadowSettings
+	{
+		var settings = character.shadowSettings;
+		return {
+			enabled:settings.enabled, flipX:settings.flipX, flipY:settings.flipY,
+			offset:settings.offset.copy(), scale:settings.scale.copy(), skew:settings.skew.copy(),
+			opacity:settings.opacity, reflection:settings.reflection
+		};
+	}
+
+	function beforeShadowEdit():Void
+	{
+		if (shadowUndo.length >= 32) shadowUndo.shift();
+		shadowUndo.push(shadowSnapshot());
+		shadowRedo.resize(0);
+	}
+
+	function restoreShadow(redo:Bool):Void
+	{
+		var source = redo ? shadowRedo : shadowUndo;
+		var destination = redo ? shadowUndo : shadowRedo;
+		if (source.length == 0 || character == null) return;
+		destination.push(shadowSnapshot());
+		character.shadowSettings = source.pop();
+		reloadShadowOptions();
+		unsavedProgress = true;
+	}
+
 	function addShadowUI():Void {
 		var menu = UI_characterbox.getTab('Shadow').menu;
 		shadowEnabled = new PsychUICheckBox(15, 20, 'Enable shadow', 115);
@@ -366,16 +408,22 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		shadowFlipY = new PsychUICheckBox(235, 20, 'Flip Y', 68);
 		shadowEnabled.onClick = function() {
 			if(reloadingShadow) return;
+			if (character.shadowSettings.enabled == shadowEnabled.checked) return;
+			beforeShadowEdit();
 			character.shadowSettings.enabled = shadowEnabled.checked;
 			unsavedProgress = true;
 		};
 		shadowFlipX.onClick = function() {
 			if(reloadingShadow) return;
+			if (character.shadowSettings.flipX == shadowFlipX.checked) return;
+			beforeShadowEdit();
 			character.shadowSettings.flipX = shadowFlipX.checked;
 			unsavedProgress = true;
 		};
 		shadowFlipY.onClick = function() {
 			if(reloadingShadow) return;
+			if (character.shadowSettings.flipY == shadowFlipY.checked) return;
+			beforeShadowEdit();
 			character.shadowSettings.flipY = shadowFlipY.checked;
 			unsavedProgress = true;
 		};
@@ -396,6 +444,8 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 					if(reloadingShadow) return;
 					var settings = character.shadowSettings;
 					var values = [settings.offset, settings.scale, settings.skew][rowIndex];
+					if (values[axis] == control.value) return;
+					beforeShadowEdit();
 					values[axis] = control.value;
 					unsavedProgress = true;
 				};
@@ -407,6 +457,8 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		shadowReflection = new PsychUICheckBox(15, 230, 'Keep sprite colors', 150);
 		shadowReflection.onClick = function() {
 			if(reloadingShadow) return;
+			if (character.shadowSettings.reflection == shadowReflection.checked) return;
+			beforeShadowEdit();
 			character.shadowSettings.reflection = shadowReflection.checked;
 			unsavedProgress = true;
 		};
@@ -415,6 +467,8 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		shadowOpacity = new PsychUINumericStepper(15, 278, 0.05, 0.35, 0, 1, 2);
 		shadowOpacity.onValueChange = function() {
 			if(reloadingShadow) return;
+			if (character.shadowSettings.opacity == shadowOpacity.value) return;
+			beforeShadowEdit();
 			character.shadowSettings.opacity = shadowOpacity.value;
 			unsavedProgress = true;
 		};
@@ -422,6 +476,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		function preset(kind:String):Void {
 			if (character == null) return;
 			// Retain the artist's ground contact point for every character size.
+			beforeShadowEdit();
 			var anchor = character.shadowSettings.offset.copy();
 			character.shadowSettings = backend.CharacterShadowData.preset(kind);
 			character.shadowSettings.offset = anchor;
@@ -431,6 +486,8 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		menu.add(new PsychUIButton(145, 266, 'Ground', () -> preset('ground'), 83, 25));
 		menu.add(new PsychUIButton(236, 266, 'Mirror', () -> preset('mirror'), 83, 25));
 		menu.add(new PsychUIButton(15, 313, 'Save Character', saveCharacter, 128, 24));
+		menu.add(new PsychUIButton(150, 313, 'Undo', () -> restoreShadow(false), 78, 24));
+		menu.add(new PsychUIButton(236, 313, 'Redo', () -> restoreShadow(true), 83, 24));
 		UI_characterbox.getTab('Shadow').text.text = 'Shadows';
 		reloadShadowOptions();
 	}
@@ -833,12 +890,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		imageInputText = new PsychUIInputText(15, 30, 200, character.imageFile, 8);
 		var reloadImage:PsychUIButton = new PsychUIButton(imageInputText.x + 210, imageInputText.y - 3, "Reload Image", function()
 		{
-			var lastAnim = character.getAnimationName();
-			character.imageFile = imageInputText.text;
 			reloadCharacterImage();
-			if(!character.isAnimationNull()) {
-				character.playAnim(lastAnim, true);
-			}
 		});
 
 		var decideIconColor:PsychUIButton = new PsychUIButton(reloadImage.x, reloadImage.y + 30, "Get Icon Color", function()
@@ -865,7 +917,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 
 		scaleStepper = new PsychUINumericStepper(15, singDurationStepper.y + 40, 0.1, 1, 0.05, 10, 2);
 
-		flipXCheckBox = new PsychUICheckBox(singDurationStepper.x + 80, singDurationStepper.y, "Flip X", 50);
+		flipXCheckBox = new PsychUICheckBox(singDurationStepper.x + 98, singDurationStepper.y, "Flip X", 50);
 		flipXCheckBox.checked = character.flipX;
 		if(character.isPlayer) flipXCheckBox.checked = !flipXCheckBox.checked;
 		flipXCheckBox.onClick = function() {
@@ -883,19 +935,19 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			character.noAntialiasing = noAntialiasingCheckBox.checked;
 		};
 
-		positionXStepper = new PsychUINumericStepper(flipXCheckBox.x + 110, flipXCheckBox.y, 10, character.positionArray[0], -9000, 9000, 0);
-		positionYStepper = new PsychUINumericStepper(positionXStepper.x + 70, positionXStepper.y, 10, character.positionArray[1], -9000, 9000, 0);
+		positionXStepper = new PsychUINumericStepper(flipXCheckBox.x + 80, flipXCheckBox.y, 1, character.positionArray[0], -9000, 9000, 4, 38);
+		positionYStepper = new PsychUINumericStepper(positionXStepper.x + 76, positionXStepper.y, 1, character.positionArray[1], -9000, 9000, 4, 38);
 
-		positionCameraXStepper = new PsychUINumericStepper(positionXStepper.x, positionXStepper.y + 40, 10, character.cameraPosition[0], -9000, 9000, 0);
-		positionCameraYStepper = new PsychUINumericStepper(positionYStepper.x, positionYStepper.y + 40, 10, character.cameraPosition[1], -9000, 9000, 0);
+		positionCameraXStepper = new PsychUINumericStepper(positionXStepper.x, positionXStepper.y + 40, 1, character.cameraPosition[0], -9000, 9000, 4, 38);
+		positionCameraYStepper = new PsychUINumericStepper(positionYStepper.x, positionYStepper.y + 40, 1, character.cameraPosition[1], -9000, 9000, 4, 38);
 
 		var saveCharacterButton:PsychUIButton = new PsychUIButton(reloadImage.x, noAntialiasingCheckBox.y + 40, "Save Character", function() {
 			saveCharacter();
 		});
 
-		healthColorStepperR = new PsychUINumericStepper(singDurationStepper.x, saveCharacterButton.y, 20, character.healthColorArray[0], 0, 255, 0);
-		healthColorStepperG = new PsychUINumericStepper(singDurationStepper.x + 65, saveCharacterButton.y, 20, character.healthColorArray[1], 0, 255, 0);
-		healthColorStepperB = new PsychUINumericStepper(singDurationStepper.x + 130, saveCharacterButton.y, 20, character.healthColorArray[2], 0, 255, 0);
+		healthColorStepperR = new PsychUINumericStepper(singDurationStepper.x, saveCharacterButton.y, 20, character.healthColorArray[0], 0, 255, 0, 28);
+		healthColorStepperG = new PsychUINumericStepper(singDurationStepper.x + 65, saveCharacterButton.y, 20, character.healthColorArray[1], 0, 255, 0, 28);
+		healthColorStepperB = new PsychUINumericStepper(singDurationStepper.x + 130, saveCharacterButton.y, 20, character.healthColorArray[2], 0, 255, 0, 28);
 
 		tab_group.add(new FlxText(15, imageInputText.y - 18, 100, 'Image file name:'));
 		tab_group.add(new FlxText(15, healthIconInputText.y - 18, 100, 'Health icon name:'));
@@ -946,7 +998,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			}
 			else if(sender == imageInputText)
 			{
-				character.imageFile = imageInputText.text;
+				// Keep the last working atlas until the candidate has been validated.
 				unsavedProgress = true;
 			}
 		}
@@ -954,7 +1006,6 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		{
 			if (sender == scaleStepper)
 			{
-				reloadCharacterImage();
 				character.jsonScale = sender.value;
 				character.scale.set(character.jsonScale, character.jsonScale);
 				character.updateHitbox();
@@ -1011,17 +1062,50 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		}
 	}
 
-	function reloadCharacterImage()
+	function reloadCharacterImage():Bool
 	{
-		var lastAnim:String = character.getAnimationName();
+		var requested = imageInputText.text.trim();
+		var previous = character.imageFile;
+		var lastAnim = character.getAnimName();
+		var working = [for (clip in character.animationsArray) if (clip != null && character.hasAnimation(clip.anim)) clip.anim];
+		var replaced = false;
+		try {
+			if (requested == '') throw 'Empty atlas path';
+			var keys = [for (key in requested.split(',')) key.trim()];
+			for (raw in keys) {
+				var key = raw.startsWith('shared:') ? raw.substr(7) : raw;
+				#if flxanimate
+				if (keys.length == 1 && Paths.hasAnimateAtlas(key)) continue;
+				#end
+				if (key == '' || !Paths.fileExists('images/' + key + '.png', IMAGE)
+					|| (!Paths.fileExists('images/' + key + '.xml', TEXT) && !Paths.fileExists('images/' + key + '.txt', TEXT)
+						&& !Paths.fileExists('images/' + key + '.json', TEXT)))
+					throw 'Missing PNG or atlas metadata for ' + key;
+			}
+			character.imageFile = requested;
+			replaced = true;
+			character.reloadCharacterArt();
+			for (clip in working) if (!character.hasAnimation(clip)) throw 'Missing animation ' + clip;
+			if (character.frames == null && !character.isAnimateAtlas) throw 'Invalid texture atlas';
+		} catch (error:Dynamic) {
+			if (replaced) {
+				character.imageFile = previous;
+				character.reloadCharacterArt();
+				if (lastAnim != '') character.playAnim(lastAnim,true); else character.dance();
+			}
+			if (fileStatus != null) fileStatus.text = 'Texture error: ' + Std.string(error);
+			FlxG.log.warn('Character texture: ' + Std.string(error));
+			FlxG.sound.play(Paths.sound('cancelMenu'),0.5);
+			return false;
+		}
 		character.color = FlxColor.WHITE;
 		character.alpha = 1;
-		character.reloadCharacterArt();
-		if(character.animationsArray.length > 0)
-		{
-			if(lastAnim != '') character.playAnim(lastAnim, true);
-			else character.dance();
-		}
+		if (lastAnim != '' && character.hasAnimation(lastAnim)) character.playAnim(lastAnim,true); else character.dance();
+		character.updateHitbox();
+		updatePointerPos(false);
+		if (fileStatus != null) fileStatus.text = 'Loaded ' + requested;
+		if (previous != requested) unsavedProgress = true;
+		return true;
 	}
 
 	function reloadCharacterOptions() {
@@ -1084,6 +1168,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 				var mouseWorld:FlxPoint = FlxG.mouse.getWorldPosition();
 				if (character.overlapsPoint(mouseWorld))
 				{
+					undoOffsets = [character.offset.x, character.offset.y];
 					isDraggingChar = true;
 					dragStartTouch.set(mouseWorld.x, mouseWorld.y);
 					var anim = anims[curAnim];
@@ -1098,6 +1183,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 						dragStartPos[1] = 0;
 					}
 				}
+				mouseWorld.put();
 			}
 
 			if (isDraggingChar && !controls.mobileC)
@@ -1116,6 +1202,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 					character.offset.y = dragStartPos[1] - deltaY;
 
 					commitOffset(anims[curAnim]);
+					mouseWorld.put();
 				}
 			}
 		}
@@ -1168,6 +1255,8 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		var changedOffset = false;
 		var moveKeysP = (controls.mobileC) ? [touchPad.buttonLeft.justPressed, touchPad.buttonRight.justPressed, touchPad.buttonUp.justPressed, touchPad.buttonDown.justPressed] : [FlxG.keys.justPressed.LEFT, FlxG.keys.justPressed.RIGHT, FlxG.keys.justPressed.UP, FlxG.keys.justPressed.DOWN];
 		var moveKeys =  (controls.mobileC) ? [touchPad.buttonLeft.pressed, touchPad.buttonRight.pressed, touchPad.buttonUp.pressed, touchPad.buttonDown.pressed] : [FlxG.keys.pressed.LEFT, FlxG.keys.pressed.RIGHT, FlxG.keys.pressed.UP, FlxG.keys.pressed.DOWN];
+		if (moveKeysP.contains(true) || (FlxG.mouse.justPressedRight && !isMouseOverUI()))
+			undoOffsets = [character.offset.x, character.offset.y];
 		if(moveKeysP.contains(true))
 		{
 			character.offset.x += ((moveKeysP[0] ? 1 : 0) - (moveKeysP[1] ? 1 : 0)) * shiftMultBig;
@@ -1192,10 +1281,10 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 		}
 		else holdingArrowsTime = 0;
 
-		if(FlxG.mouse.pressedRight && (FlxG.mouse.deltaScreenX != 0 || FlxG.mouse.deltaScreenY != 0))
+		if(FlxG.mouse.pressedRight && !isMouseOverUI() && (FlxG.mouse.deltaScreenX != 0 || FlxG.mouse.deltaScreenY != 0))
 		{
-			character.offset.x -= FlxG.mouse.deltaScreenX;
-			character.offset.y -= FlxG.mouse.deltaScreenY;
+			character.offset.x -= FlxG.mouse.deltaScreenX / FlxG.camera.zoom;
+			character.offset.y -= FlxG.mouse.deltaScreenY / FlxG.camera.zoom;
 			changedOffset = true;
 		}
 
@@ -1355,25 +1444,11 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 	{
 		if(character == null || cameraFollowPointer == null) return;
 
-		var offX:Float = 0;
-		var offY:Float = 0;
-		if(!character.isPlayer)
-		{
-			offX = character.getMidpoint().x + 150 + character.cameraPosition[0];
-			offY = character.getMidpoint().y - 100 + character.cameraPosition[1];
-		}
-		else
-		{
-			offX = character.getMidpoint().x - 100 - character.cameraPosition[0];
-			offY = character.getMidpoint().y - 100 + character.cameraPosition[1];
-		}
-		cameraFollowPointer.setPosition(offX, offY);
-
-		if(snap)
-		{
-			FlxG.camera.scroll.x = cameraFollowPointer.getMidpoint().x - FlxG.width/2;
-			FlxG.camera.scroll.y = cameraFollowPointer.getMidpoint().y - FlxG.height/2;
-		}
+		var role = character.isPlayer ? CameraTarget.PLAYER : isGirlfriendRole() ? CameraTarget.GIRLFRIEND : CameraTarget.OPPONENT;
+		var point = CameraTarget.point(character, role);
+		cameraFollowPointer.setPosition(point.x - cameraFollowPointer.width / 2, point.y - cameraFollowPointer.height / 2);
+		if (snap) FlxG.camera.scroll.set(point.x - FlxG.width / 2, point.y - FlxG.height / 2);
+		point.put();
 	}
 
 	inline function updateHealthBar()
@@ -1473,12 +1548,18 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 
 	inline function updateCharacterPositions()
 	{
-		if((character != null && !character.isPlayer) || (character == null && predictCharacterIsNotPlayer(_char))) character.setPosition(dadPosition.x, dadPosition.y);
+		if (character == null) return;
+		if (!character.isPlayer) character.setPosition(dadPosition.x, dadPosition.y);
 		else character.setPosition(bfPosition.x, bfPosition.y);
 
 		character.x += character.positionArray[0];
 		character.y += character.positionArray[1];
 		updatePointerPos(false);
+	}
+
+	inline function isGirlfriendRole():Bool
+	{
+		return _char == 'gf' || _char.startsWith('gf-') || _char.endsWith('-gf') || _char == 'nene';
 	}
 
 	inline function predictCharacterIsNotPlayer(name:String)
@@ -1579,6 +1660,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 
 	function saveCharacter() {
 		if(editorPicker == null || editorPicker.busy) return;
+		if(imageInputText != null && imageInputText.text.trim() != character.imageFile && !reloadCharacterImage()) return;
 		PsychUIInputText.focusOn = null;
 
 		var json:Dynamic = {
@@ -1641,6 +1723,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			var previous = character;
 			var index = members.indexOf(previous);
 			_char = haxe.io.Path.withoutExtension(file.name);
+			clearEditHistory();
 			character = candidate;
 			character.curCharacter = character.name = _char;
 			character.debugMode = true;
@@ -1715,6 +1798,7 @@ Save character JSON in mods/<your-mod>/characters/.', [UI_box, UI_characterbox])
 			case TouchEvent.TOUCH_BEGIN:
 				var mouseWorld = getWorldFromScreen(touchX, touchY);
 				if (character.overlapsPoint(mouseWorld) && !isMouseOverUI()) {
+					undoOffsets = [character.offset.x, character.offset.y];
 					isDraggingChar = true;
 					dragStartTouch.set(mouseWorld.x, mouseWorld.y);
 					var anim = anims[curAnim];

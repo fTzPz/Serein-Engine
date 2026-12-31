@@ -162,6 +162,12 @@ class CodenameScript
   callNative('new');
   if(failed.exists('new')) throw 'Codename constructor failed: '+filePath;
  }
+ public function setPublicMap(values:Map<String,Dynamic>):Void {
+  if(interp==null || values==null) return;
+  interp.publicVariables=values;
+  interp.invalidateCache();
+ }
+
  public function setParent(parent:Dynamic):CodenameScript {
   nativeOwner=parent;
   if(interp==null) return this;
@@ -183,6 +189,11 @@ class CodenameScript
  };
 
  public static final diagnostics = serein.scripting.ScriptDiagnostics.session;
+
+ public function callOne(name:String,arg:Dynamic):Dynamic {
+  var result=callNative(name,[arg]);
+  return result==null ? null : result.returnValue;
+ }
 
  public function callNative(name:String,?args:Array<Dynamic>):CodenameCall
  {

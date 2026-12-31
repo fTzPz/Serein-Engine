@@ -1,5 +1,6 @@
 package states.editors;
 
+import backend.CameraTarget;
 import backend.StageData;
 import objects.Character;
 
@@ -42,7 +43,8 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 	public function new(stageToLoad:String = 'stage', cachedJson:StageFile = null)
 	{
 		lastLoadedStage = stageToLoad;
-		stageJson = cachedJson;
+		stageJson = cachedJson == null ? null : StageData.normalize(cachedJson);
+		unsavedProgress = cachedJson != null;
 		super();
 	}
 
@@ -76,7 +78,7 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		FlxG.camera.follow(null, LOCKON, 0);
 
 		loadJsonAssetDirectory();
-		gf = new Character(0, 0, stageJson._editorMeta != null ? stageJson._editorMeta.gf : 'gf', false, true);
+		gf = new Character(0, 0, stageJson._editorMeta != null ? stageJson._editorMeta.gf : 'gf', false, true, true);
 		gf.visible = !(stageJson.hide_girlfriend);
 		gf.scrollFactor.set(0.95, 0.95);
 		dad = new Character(0, 0, stageJson._editorMeta != null ? stageJson._editorMeta.dad : 'dad', false, true);
@@ -95,6 +97,7 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		repositionBoyfriend();
 		var point = focusOnTarget('boyfriend');
 		FlxG.camera.scroll.set(point.x - FlxG.width/2, point.y - FlxG.height/2);
+		point.put();
 		editorPicker = new EditorFilePicker();
 		add(editorPicker);
 
@@ -299,6 +302,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 			//trace('Changed focus to $target');
 			var point = focusOnTarget(focusRadioGroup.labels[focusRadioGroup.checked]);
 			camFollow.setPosition(point.x, point.y);
+			point.put();
 			FlxG.camera.target = camFollow;
 		}
 		focusRadioGroup.radios[0].label = 'Opponent';
@@ -757,6 +761,26 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 	var camBfStepperX:PsychUINumericStepper;
 	var camBfStepperY:PsychUINumericStepper;
 
+	function cameraField(x:Float, y:Float, role:Int, axis:Int):PsychUINumericStepper
+	{
+		// Always resolve the current stage. The Data tab survives stage changes.
+		function pair():Array<Float> return switch (role)
+		{
+			case CameraTarget.PLAYER: stageJson.camera_boyfriend;
+			case CameraTarget.GIRLFRIEND: stageJson.camera_girlfriend;
+			default: stageJson.camera_opponent;
+		};
+		var field = new PsychUINumericStepper(x, y, 1, pair()[axis], -10000, 10000, 4, 76);
+		field.onValueChange = function() {
+			var offsets = pair();
+			if (offsets[axis] == field.value) return;
+			offsets[axis] = field.value;
+			unsavedProgress = true;
+			_updateCamera();
+		};
+		return field;
+	}
+
 	function addDataTab()
 	{
 		var tab_group = UI_box.getTab('Data').menu;
@@ -797,21 +821,26 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		objY += 50;
 		tab_group.add(new FlxText(objX, objY - 18, 100, 'UI Style:'));
 		uiInputText = new PsychUIInputText(objX, objY, 100, stageJson.stageUI != null ? stageJson.stageUI : '', 8);
-		uiInputText.onChange = function(old:String, cur:String) stageJson.stageUI = uiInputText.text;
+		uiInputText.onChange = function(old:String, cur:String) {
+			if (stageJson.stageUI != cur) unsavedProgress = true;
+			stageJson.stageUI = cur;
+		};
 
 		objY += 30;
 		hideGirlfriendCheckbox = new PsychUICheckBox(objX, objY, 'Hide Girlfriend?', 100);
 		hideGirlfriendCheckbox.onClick = function()
 		{
+			unsavedProgress = true;
 			stageJson.hide_girlfriend = hideGirlfriendCheckbox.checked;
-			gf.visible = !hideGirlfriendCheckbox.checked;
+			gf.visible = !hideGirlfriendCheckbox.checked && !dad.curCharacter.startsWith('gf');
 			if(focusRadioGroup.checked > -1)
 			{
 				var point = focusOnTarget(focusRadioGroup.labels[focusRadioGroup.checked]);
 				camFollow.setPosition(point.x, point.y);
+				point.put();
 			}
 		};
-		hideGirlfriendCheckbox.checked = !gf.visible;
+		hideGirlfriendCheckbox.checked = stageJson.hide_girlfriend;
 
 		objY += 50;
 		tab_group.add(new FlxText(objX, objY - 18, 100, 'Camera Offsets:'));
@@ -819,57 +848,18 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		objY += 20;
 		tab_group.add(new FlxText(objX, objY - 18, 100, 'Opponent:'));
 
-		var cx:Float = 0;
-		var cy:Float = 0;
-		if(stageJson.camera_opponent != null && stageJson.camera_opponent.length > 1)
-		{
-			cx = stageJson.camera_opponent[0];
-			cy = stageJson.camera_opponent[0];
-		}
-		camDadStepperX = new PsychUINumericStepper(objX, objY, 50, cx, -10000, 10000, 0);
-		camDadStepperY = new PsychUINumericStepper(objX + 80, objY, 50, cy, -10000, 10000, 0);
-		camDadStepperX.onValueChange = camDadStepperY.onValueChange = function() {
-			if(stageJson.camera_opponent == null) stageJson.camera_opponent = [0, 0];
-			stageJson.camera_opponent[0] = camDadStepperX.value;
-			stageJson.camera_opponent[1] = camDadStepperY.value;
-			_updateCamera();
-		};
+		camDadStepperX = cameraField(objX, objY, CameraTarget.OPPONENT, 0);
+		camDadStepperY = cameraField(objX + 122, objY, CameraTarget.OPPONENT, 1);
 
 		objY += 40;
-		var cx:Float = 0;
-		var cy:Float = 0;
-		if(stageJson.camera_girlfriend != null && stageJson.camera_girlfriend.length > 1)
-		{
-			cx = stageJson.camera_girlfriend[0];
-			cy = stageJson.camera_girlfriend[0];
-		}
 		tab_group.add(new FlxText(objX, objY - 18, 100, 'Girlfriend:'));
-		camGfStepperX = new PsychUINumericStepper(objX, objY, 50, cx, -10000, 10000, 0);
-		camGfStepperY = new PsychUINumericStepper(objX + 80, objY, 50, cy, -10000, 10000, 0);
-		camGfStepperX.onValueChange = camGfStepperY.onValueChange = function() {
-			if(stageJson.camera_girlfriend == null) stageJson.camera_girlfriend = [0, 0];
-			stageJson.camera_girlfriend[0] = camGfStepperX.value;
-			stageJson.camera_girlfriend[1] = camGfStepperY.value;
-			_updateCamera();
-		};
+		camGfStepperX = cameraField(objX, objY, CameraTarget.GIRLFRIEND, 0);
+		camGfStepperY = cameraField(objX + 122, objY, CameraTarget.GIRLFRIEND, 1);
 
 		objY += 40;
-		var cx:Float = 0;
-		var cy:Float = 0;
-		if(stageJson.camera_boyfriend != null && stageJson.camera_boyfriend.length > 1)
-		{
-			cx = stageJson.camera_boyfriend[0];
-			cy = stageJson.camera_boyfriend[0];
-		}
 		tab_group.add(new FlxText(objX, objY - 18, 100, 'Boyfriend:'));
-		camBfStepperX = new PsychUINumericStepper(objX, objY, 50, cx, -10000, 10000, 0);
-		camBfStepperY = new PsychUINumericStepper(objX + 80, objY, 50, cy, -10000, 10000, 0);
-		camBfStepperX.onValueChange = camBfStepperY.onValueChange = function() {
-			if(stageJson.camera_boyfriend == null) stageJson.camera_boyfriend = [0, 0];
-			stageJson.camera_boyfriend[0] = camBfStepperX.value;
-			stageJson.camera_boyfriend[1] = camBfStepperY.value;
-			_updateCamera();
-		};
+		camBfStepperX = cameraField(objX, objY, CameraTarget.PLAYER, 0);
+		camBfStepperY = cameraField(objX + 122, objY, CameraTarget.PLAYER, 1);
 
 		objY += 50;
 		tab_group.add(new FlxText(objX, objY - 18, 100, 'Camera Data:'));
@@ -877,13 +867,15 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		tab_group.add(new FlxText(objX, objY - 18, 100, 'Zoom:'));
 		zoomStepper = new PsychUINumericStepper(objX, objY, 0.05, stageJson.defaultZoom, minZoom, maxZoom, 2);
 		zoomStepper.onValueChange = function() {
+			unsavedProgress = true;
 			stageJson.defaultZoom = zoomStepper.value;
 			FlxG.camera.zoom = stageJson.defaultZoom;
 		};
 
-		tab_group.add(new FlxText(objX + 80, objY - 18, 100, 'Speed:'));
-		cameraSpeedStepper = new PsychUINumericStepper(objX + 80, objY, 0.1, stageJson.camera_speed != null ? stageJson.camera_speed : 1, 0, 10, 2);
+		tab_group.add(new FlxText(objX + 122, objY - 18, 100, 'Speed:'));
+		cameraSpeedStepper = new PsychUINumericStepper(objX + 122, objY, 0.1, stageJson.camera_speed != null ? stageJson.camera_speed : 1, 0, 10, 2);
 		cameraSpeedStepper.onValueChange = function() {
+			unsavedProgress = true;
 			stageJson.camera_speed = cameraSpeedStepper.value;
 			FlxG.camera.followLerp = 0.04 * stageJson.camera_speed;
 		};
@@ -909,6 +901,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		{
 			var point = focusOnTarget(focusRadioGroup.labels[focusRadioGroup.checked]);
 			camFollow.setPosition(point.x, point.y);
+			point.put();
 		}
 	}
 
@@ -1214,6 +1207,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		function setMetaData(data:String, char:String)
 		{
 			if(stageJson._editorMeta == null) stageJson._editorMeta = {dad: 'dad', gf: 'gf', boyfriend: 'bf'};
+			unsavedProgress = true;
 			Reflect.setField(stageJson._editorMeta, data, char);
 		}
 
@@ -1224,6 +1218,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 			dad.changeCharacter(selected);
 			setMetaData('dad', selected);
 			repositionDad();
+			_updateCamera();
 		});
 		oppDropdown.selectedLabel = dad.curCharacter;
 
@@ -1234,6 +1229,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 			gf.changeCharacter(selected);
 			setMetaData('gf', selected);
 			repositionGirlfriend();
+			_updateCamera();
 		});
 		gfDropdown.selectedLabel = gf.curCharacter;
 
@@ -1244,6 +1240,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 			boyfriend.changeCharacter(selected);
 			setMetaData('boyfriend', selected);
 			repositionBoyfriend();
+			_updateCamera();
 		});
 		plDropdown.selectedLabel = boyfriend.curCharacter;
 
@@ -1332,7 +1329,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		uiInputText.text = (stageJson.stageUI != null ? stageJson.stageUI : '');
 		//checkboxes
 		hideGirlfriendCheckbox.checked = (stageJson.hide_girlfriend);
-		gf.visible = !hideGirlfriendCheckbox.checked;
+		gf.visible = !hideGirlfriendCheckbox.checked && !dad.curCharacter.startsWith('gf');
 		//steppers
 		zoomStepper.value = FlxG.camera.zoom = stageJson.defaultZoom;
 		
@@ -1365,6 +1362,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		{
 			var point = focusOnTarget(focusRadioGroup.labels[focusRadioGroup.checked]);
 			camFollow.setPosition(point.x, point.y);
+			point.put();
 		}
 		loadJsonAssetDirectory();
 	}
@@ -1375,17 +1373,16 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		var selected = getSelected(false);
 		if(selected == null) return;
 
-		var displayX:Float = Math.round(selected.x);
-		var displayY:Float = Math.round(selected.y);
-		
-		var char:Character = cast selected.sprite;
-		if(char != null)
+		var displayX = selected.x;
+		var displayY = selected.y;
+		if (Std.isOfType(selected.sprite, Character))
 		{
+			var char:Character = cast selected.sprite;
 			displayX -= char.positionArray[0];
 			displayY -= char.positionArray[1];
 		}
 
-		posTxt.text = 'X: $displayX\nY: $displayY';
+		posTxt.text = 'X: ' + FlxMath.roundDecimal(displayX, 4) + '\nY: ' + FlxMath.roundDecimal(displayY, 4);
 		posTxt.visible = true;
 
 		var selected = getSelected();
@@ -1442,6 +1439,7 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		FlxG.camera.target = null;
 		var point = focusOnTarget('boyfriend');
 		FlxG.camera.scroll.set(point.x - FlxG.width/2, point.y - FlxG.height/2);
+		point.put();
 		FlxG.camera.zoom = stageJson.defaultZoom;
 		oppDropdown.selectedLabel = dad.curCharacter;
 		gfDropdown.selectedLabel = gf.curCharacter;
@@ -1637,9 +1635,8 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 
 		if(FlxG.mouse.pressedRight && !editorPointerBlocked() && (FlxG.mouse.deltaScreenX != 0 || FlxG.mouse.deltaScreenY != 0))
 		{
-			moveX += FlxG.mouse.deltaScreenX * ctrlMult;
-			moveY += FlxG.mouse.deltaScreenY * ctrlMult;
-			_updateCamera();
+			moveX += FlxG.mouse.deltaScreenX * ctrlMult / FlxG.camera.zoom;
+			moveY += FlxG.mouse.deltaScreenY * ctrlMult / FlxG.camera.zoom;
 		}
 
 		if(moveX != 0 || moveY != 0)
@@ -1652,23 +1649,31 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 			if(spr != null)
 			{
 				unsavedProgress = true;
-				var displayX:Float, displayY:Float;
-				spr.x = displayX = Math.round(spr.x + moveX);
-				spr.y = displayY = Math.round(spr.y + moveY);
-				var char:Character = cast spr.sprite;
-				switch(spr.type)
+				spr.x += moveX;
+				spr.y += moveY;
+				var displayX = spr.x;
+				var displayY = spr.y;
+				if (Std.isOfType(spr.sprite, Character))
 				{
-					case 'boyfriend':
-						stageJson.boyfriend[0] = displayX = spr.x - char.positionArray[0];
-						stageJson.boyfriend[1] = displayY = spr.y - char.positionArray[1];
-					case 'gf':
-						stageJson.girlfriend[0] = displayX = spr.x - char.positionArray[0];
-						stageJson.girlfriend[1] = displayY = spr.y - char.positionArray[1];
-					case 'dad':
-						stageJson.opponent[0] = displayX = spr.x - char.positionArray[0];
-						stageJson.opponent[1] = displayY = spr.y - char.positionArray[1];
+					var actor:Character = cast spr.sprite;
+					var anchor = switch (spr.type)
+					{
+						case 'boyfriend': stageJson.boyfriend;
+						case 'gf': stageJson.girlfriend;
+						default: dad.curCharacter.startsWith('gf') ? stageJson.girlfriend : stageJson.opponent;
+					};
+					if (moveX != 0) anchor[0] = spr.x - actor.positionArray[0];
+					if (moveY != 0) anchor[1] = spr.y - actor.positionArray[1];
+					displayX = anchor[0];
+					displayY = anchor[1];
+					if (dad.curCharacter.startsWith('gf') && spr.type != 'boyfriend')
+					{
+						repositionGirlfriend();
+						repositionDad();
+					}
+					_updateCamera();
 				}
-				posTxt.text = 'X: $displayX\nY: $displayY';
+				posTxt.text = 'X: ' + FlxMath.roundDecimal(displayX, 4) + '\nY: ' + FlxMath.roundDecimal(displayY, 4);
 			}
 		}
 	}
@@ -1706,41 +1711,14 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 		super.draw();
 	}
 
-	function focusOnTarget(target:String)
+	function focusOnTarget(target:String):FlxPoint
 	{
-		var focusPoint:FlxPoint = FlxPoint.weak(0, 0);
-		switch(target)
+		return switch (target)
 		{
-			case 'boyfriend':
-				focusPoint.x += boyfriend.getMidpoint().x - boyfriend.cameraPosition[0] - 100;
-				focusPoint.y += boyfriend.getMidpoint().y + boyfriend.cameraPosition[1] - 100;
-				if(stageJson.camera_boyfriend != null && stageJson.camera_boyfriend.length > 1)
-				{
-					focusPoint.x += stageJson.camera_boyfriend[0];
-					focusPoint.y += stageJson.camera_boyfriend[1];
-				}
-			case 'dad':
-				focusPoint.x += dad.getMidpoint().x + dad.cameraPosition[0] + 150;
-				focusPoint.y += dad.getMidpoint().y + dad.cameraPosition[1] - 100;
-				if(stageJson.camera_opponent != null && stageJson.camera_opponent.length > 1)
-				{
-					focusPoint.x += stageJson.camera_opponent[0];
-					focusPoint.y += stageJson.camera_opponent[1];
-				}
-			case 'gf':
-				if(gf.visible)
-				{
-					focusPoint.x += gf.getMidpoint().x + gf.cameraPosition[0];
-					focusPoint.y += gf.getMidpoint().y + gf.cameraPosition[1];
-				}
-
-				if(stageJson.camera_girlfriend != null && stageJson.camera_girlfriend.length > 1)
-				{
-					focusPoint.x += stageJson.camera_girlfriend[0];
-					focusPoint.y += stageJson.camera_girlfriend[1];
-				}
-		}
-		return focusPoint;
+			case 'boyfriend': CameraTarget.point(boyfriend, CameraTarget.PLAYER, stageJson.camera_boyfriend);
+			case 'gf' if (gf.visible): CameraTarget.point(gf, CameraTarget.GIRLFRIEND, stageJson.camera_girlfriend);
+			default: CameraTarget.point(dad, CameraTarget.OPPONENT, stageJson.camera_opponent);
+		};
 	}
 
 	function repositionGirlfriend()
@@ -1751,7 +1729,11 @@ Stage JSON belongs in mods/<your-mod>/stages/.', [UI_stagebox, UI_box, spriteLis
 	}
 	function repositionDad()
 	{
-		dad.setPosition(stageJson.opponent[0], stageJson.opponent[1]);
+		var useGirlfriend = dad.curCharacter.startsWith('gf');
+		var anchor = useGirlfriend ? stageJson.girlfriend : stageJson.opponent;
+		gf.visible = !stageJson.hide_girlfriend && !useGirlfriend;
+		dad.scrollFactor.set(useGirlfriend ? 0.95 : 1, useGirlfriend ? 0.95 : 1);
+		dad.setPosition(anchor[0], anchor[1]);
 		dad.x += dad.positionArray[0];
 		dad.y += dad.positionArray[1];
 	}
@@ -1948,6 +1930,22 @@ class StageEditorMetaSprite
 		cast(sprite,ModchartSprite).playAnim(id,force);
 		if (!clipOffsets().exists(id)) sprite.updateHitbox();
 	}
+	// Validate with the same prefix/index rules as StageData before replacing
+	// sprite.frames, which clears the animation controller on the live sprite.
+	function bindSheetClips(target:FlxSprite):Void {
+		if (animations == null) return;
+		for (clip in animations) {
+			if (clip == null || clip.name == null || clip.anim == null) throw 'Incomplete animation definition.';
+			if (clip.indices == null || clip.indices.length == 0)
+				target.animation.addByPrefix(clip.anim, clip.name, clip.fps, clip.loop);
+			else
+				target.animation.addByIndices(clip.anim, clip.name, clip.indices, '', clip.fps, clip.loop);
+			var bound = target.animation.getByName(clip.anim);
+			if (bound == null || bound.numFrames == 0 || (clip.indices != null && bound.numFrames < clip.indices.length))
+				throw 'Missing frames for ' + clip.anim;
+		}
+	}
+
 	function set_image(v:String):String
 	{
 		imageError = null;
@@ -1961,7 +1959,19 @@ class StageEditorMetaSprite
 				case 'animatedSprite':
 					var sheet = Paths.getAtlas(v, null, false);
 					if (sheet == null || sheet.frames == null || sheet.frames.length == 0) throw 'Atlas has no frames.';
+					var activeClip = sprite.animation.curAnim == null ? firstAnimation : sprite.animation.curAnim.name;
+					var probe = new FlxSprite();
+					try {
+						probe.frames = sheet;
+						bindSheetClips(probe);
+					} catch (error:Dynamic) {
+						probe.destroy();
+						throw error;
+					}
 					sprite.frames = sheet;
+					probe.destroy();
+					bindSheetClips(sprite);
+					if (activeClip != null && hasClip(activeClip)) preview(activeClip,true);
 			}
 			sprite.updateHitbox();
 			return image = v;
@@ -2127,6 +2137,7 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 			originalPosition = FlxPoint.get(target.x, target.y);
 			originalCamTarget = FlxG.camera.target;
 			originalAlpha = target.alpha;
+			FlxG.camera.target = null;
 			FlxG.camera.zoom = 0.5;
 			FlxG.camera.scroll.set(0, 0);
 
@@ -2406,12 +2417,9 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 			var moveKeys = (controls.mobileC) ? [touchPad.buttonLeft.pressed, touchPad.buttonRight.pressed, touchPad.buttonUp.pressed, touchPad.buttonDown.pressed] : [FlxG.keys.pressed.LEFT, FlxG.keys.pressed.RIGHT, FlxG.keys.pressed.UP, FlxG.keys.pressed.DOWN];
 			if(moveKeysP.contains(true) && !touchPad.buttonG.pressed)
 			{
-				if(offsets.get(anim) != null)
-				{
-					spr.offset.x += ((moveKeysP[0] ? 1 : 0) - (moveKeysP[1] ? 1 : 0)) * shiftMultBig;
-					spr.offset.y += ((moveKeysP[2] ? 1 : 0) - (moveKeysP[3] ? 1 : 0)) * shiftMultBig;
-				}
-				else spr.offset.x = spr.offset.y = 0;
+				if (offsets.get(anim) == null && !changedOffset) spr.offset.set(0, 0);
+				spr.offset.x += ((moveKeysP[0] ? 1 : 0) - (moveKeysP[1] ? 1 : 0)) * shiftMultBig;
+				spr.offset.y += ((moveKeysP[2] ? 1 : 0) - (moveKeysP[3] ? 1 : 0)) * shiftMultBig;
 				changedOffset = true;
 			}
 	
@@ -2423,12 +2431,9 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 					holdingArrowsElapsed += elapsed;
 					while(holdingArrowsElapsed > (1/60))
 					{
-						if(offsets.get(anim) != null)
-						{
-							spr.offset.x += ((moveKeys[0] ? 1 : 0) - (moveKeys[1] ? 1 : 0)) * shiftMultBig;
-							spr.offset.y += ((moveKeys[2] ? 1 : 0) - (moveKeys[3] ? 1 : 0)) * shiftMultBig;
-						}
-						else spr.offset.x = spr.offset.y = 0;
+						if (offsets.get(anim) == null && !changedOffset) spr.offset.set(0, 0);
+						spr.offset.x += ((moveKeys[0] ? 1 : 0) - (moveKeys[1] ? 1 : 0)) * shiftMultBig;
+						spr.offset.y += ((moveKeys[2] ? 1 : 0) - (moveKeys[3] ? 1 : 0)) * shiftMultBig;
 						holdingArrowsElapsed -= (1/60);
 						changedOffset = true;
 					}
@@ -2438,8 +2443,8 @@ class StageEditorAnimationSubstate extends MusicBeatSubstate {
 	
 			if(FlxG.mouse.pressedRight && (FlxG.mouse.deltaScreenX != 0 || FlxG.mouse.deltaScreenY != 0))
 			{
-				spr.offset.x -= FlxG.mouse.deltaScreenX;
-				spr.offset.y -= FlxG.mouse.deltaScreenY;
+				spr.offset.x -= FlxG.mouse.deltaScreenX / FlxG.camera.zoom;
+				spr.offset.y -= FlxG.mouse.deltaScreenY / FlxG.camera.zoom;
 				changedOffset = true;
 			}
 

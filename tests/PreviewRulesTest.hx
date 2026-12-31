@@ -149,6 +149,14 @@ class PreviewRulesTest {
 		check(ChartConverter.vocalOffset(authored.offsets,'','voice')==5,'default take uses base offsets');
 		check(ChartConverter.vocalOffset(authored.offsets,'missing','voice')==0,'no delay borrowed from base take');
 		check(ChartConverter.vocalOffset({vocals:{voice:Math.NaN}},null,'voice')==0,'invalid time is neutral');
+		var own = meta('voice','alt');
+		own.offsets = {vocals:{voice:0, echo:-8}};
+		write('pulse-metadata-alt.json',own);
+		var withDelays = new VSliceLibrary();
+		withDelays.scan(root,'pack');
+		var named = VSliceLibrary.open(withDelays.songs[0].mixes[1],'hard');
+		check(named.sereinVocalOffsets.opponent == -8 && named.sereinVocalOffsets.player == 0,'variation-local vocal table');
+		check(named.sourceMetadata.offsets.altVocals == null,'preserve original offset tables');
 		var tracks = stems.songs[0].mixes[1].playerVoices;
 		check(tracks.length == 2 && tracks[0] == dir+'/Voices-voice-alt.ogg' && tracks[1] == dir+'/Voices-shared.ogg','preserve mixed local and shared stems once');
 		check(Lambda.exists(stems.issues,issue -> issue.indexOf('absent') >= 0),'missing stem reported');

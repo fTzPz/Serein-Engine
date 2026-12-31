@@ -55,8 +55,8 @@ class CodenameScripting
    updateStates(FlxG.state,'postUpdate',FlxG.elapsed);
    if(globals!=null) globals.call('postUpdate',[FlxG.elapsed]);
   });
-  FlxG.signals.focusGained.add(function() {if(globals!=null) globals.call('focusGained');});
-  FlxG.signals.focusLost.add(function() {if(globals!=null) globals.call('focusLost');});
+  FlxG.signals.focusGained.add(function() focusChanged(true));
+  FlxG.signals.focusLost.add(function() focusChanged(false));
   FlxG.signals.gameResized.add(function(w:Int,h:Int) {if(globals!=null) globals.call('gameResized',[w,h]);});
   FlxG.signals.preDraw.add(function() {if(globals!=null) globals.call('preDraw');});
   FlxG.signals.postDraw.add(function() {if(globals!=null) globals.call('postDraw');});
@@ -93,6 +93,27 @@ class CodenameScripting
   staticVariables.clear();mounted=null;
   funkin.backend.utils.WindowUtils.reset();
   funkin.backend.system.framerate.Framerate.enabled=false;
+ }
+
+ static function focusChanged(gained:Bool):Void {
+  if(globals!=null) globals.call(gained ? 'focusGained' : 'focusLost');
+  if(!CodenameCompat.active) return;
+  var name=gained ? 'onFocus' : 'onFocusLost';
+  var state:FlxState=FlxG.state;
+  if(gameplay!=null && gameplay.parent==state) dispatch(name,[]);
+  while(state!=null) {
+   var pack=statePacks.get(state);
+   if(pack!=null) pack.call(name,[]);
+   state=state.subState;
+  }
+ }
+
+ public static function allowSubstate(game:PlayState,sub:FlxSubState,opening:Bool):Bool {
+  if(gameplay==null || gameplay.parent!=game) return true;
+  var data=new CodenameEvent();
+  data.state=sub;
+  data.substate=sub;
+  return !event(opening ? 'onSubstateOpen' : 'onSubstateClose',data).cancelled;
  }
 
  public static function notifyScript(name:String,script:CodenameScript):Void

@@ -321,7 +321,7 @@ class CodenameCompat
 
  public static function followCamera(game:PlayState):Void
  {
-  if (!active || game.camFollow == null || game.isCameraOnForcedPos || cameraTarget < 0) return;
+  if (!active || game.camFollow == null || game.isCameraOnForcedPos || cameraTarget < 0 || cameraTweens.exists('position')) return;
   var native=CodenameRuntime.getLine(cameraTarget);
   if(native!=null)
   {
@@ -351,11 +351,62 @@ class CodenameCompat
  {
   var raw:Dynamic;
   try raw = Json.parse(payload) catch(e:Dynamic) { game.addTextToDebug('[Codename] Invalid event: ' + Std.string(e), FlxColor.RED); return; }
+  executeEvent(game,raw);
+ }
+
+ static var eventDepth:Int = 0;
+ public static function executeEvent(game:PlayState,raw:Dynamic):Void
+ {
+  if(!active || game==null || raw==null || !Std.isOfType(raw.name,String) || StringTools.trim(raw.name)=='') return;
+  if(eventDepth>=32) {
+   game.addTextToDebug('[Codename] Recursive event limit reached',FlxColor.RED);
+   return;
+  }
+  eventDepth++;
+  try dispatchEvent(game,raw) catch(error:Dynamic) {
+   eventDepth--;
+   throw error;
+  }
+  eventDepth--;
+ }
+
+ static function cancelMovement():Void {
+  var tween=cameraTweens.get('position');
+  if(tween!=null) {
+   cameraTweens.remove('position');
+   tween.cancel();
+  }
+ }
+
+ // Camera Movement uses indices 1..4 and Camera Position uses 2..5.
+ // CLASSIC leaves the normal camera interpolation in control.
+ static function moveTo(game:PlayState,startX:Float,startY:Float,p:Array<Dynamic>,base:Int):Void {
+  if(p[base]==false) { game.camGame.snapToTarget(); return; }
+  var curve=p[base+2];
+  if(curve==null || Std.string(curve).toUpperCase()=='CLASSIC') return;
+  var seconds=CodenameData.number(p[base+1],4)*Conductor.stepCrochet/1000/Math.max(0.01,game.playbackRate);
+  if(!Math.isFinite(seconds) || seconds<=0) { game.camGame.snapToTarget(); return; }
+  var x=game.camFollow.x, y=game.camFollow.y;
+  game.camFollow.setPosition(startX,startY);
+  cameraTweens.set('position',FlxTween.tween(game.camFollow,{x:x,y:y},seconds,{
+   ease:CodenameUtil.flxeaseFromString(Std.string(curve),p[base+3]),
+   onUpdate:function(t) { if(cameraTweens.get('position')==t) game.camGame.snapToTarget(); },
+   onComplete:function(t) {
+    if(cameraTweens.get('position')!=t) return;
+    cameraTweens.remove('position');
+    game.camGame.snapToTarget();
+   }
+  }));
+ }
+
+ static function dispatchEvent(game:PlayState,raw:Dynamic):Void
+ {
   #if HSCRIPT_ALLOWED
   var event = new CodenameEvent(); event.event = raw; event.name = raw.name; event.params = CodenameData.list(raw.params);
   CodenameScripting.event('onEvent',event);
   if (event.cancelled) return;
   raw = event.event;
+  if(raw==null || !Std.isOfType(raw.name,String)) return;
   #end
   var p = CodenameData.list(raw.params);
   function n(i:Int, fallback:Float=0):Float return CodenameData.number(p[i],fallback);
@@ -374,27 +425,34 @@ class CodenameCompat
   switch(Std.string(raw.name))
   {
    case 'Camera Movement':
+    cancelMovement();
+    if(game.camFollow==null) return;
+    var startX=game.camFollow.x, startY=game.camFollow.y;
     cameraTarget = Std.int(n(0)); cameraOffset.set(n(5),n(6)); game.isCameraOnForcedPos=false; followCamera(game);
     #if HSCRIPT_ALLOWED
     var moved=new CodenameEvent();moved.strumLine=scriptLines==null || cameraTarget<0 || cameraTarget>=scriptLines.length ? null : scriptLines.members[cameraTarget];
     CodenameScripting.event('onCameraMove',moved);
     #end
-    if (p[1] == false) game.camGame.snapToTarget();
+    moveTo(game,startX,startY,p,1);
    case 'Camera Position':
+    cancelMovement();
+    if(game.camFollow==null) return;
+    var startX=game.camFollow.x, startY=game.camFollow.y;
     cameraTarget=-1; game.isCameraOnForcedPos=true;
     game.camFollow.setPosition(n(0)+(p[6]==true ? game.camFollow.x : 0),n(1)+(p[6]==true ? game.camFollow.y : 0));
-    if (p[2]==false) game.camGame.snapToTarget();
+    moveTo(game,startX,startY,p,2);
    case 'Add Camera Zoom':
     var camera=p[1]=='camHUD' ? game.camHUD : game.camGame; if (ClientPrefs.data.camZooms) camera.zoom += n(0);
    case 'Camera Zoom':
     var camera=p[2]=='camHUD' ? game.camHUD : game.camGame;
     var zoom=n(1,1)*(p[6]=='direct' || camera==game.camHUD ? 1 : stageZoom);
     if (p[7]==true) zoom *= camera.zoom;
-    var seconds=p[0]==true ? n(3,4)*Conductor.stepCrochet/1000 : 0;
+    if(!Math.isFinite(zoom) || zoom<=0) return;
+    var seconds=p[0]==true ? n(3,4)*Conductor.stepCrochet/1000/Math.max(0.01,game.playbackRate) : 0;
     var key=camera==game.camGame ? 'game' : 'hud';
     if(cameraTweens.exists(key)) { cameraTweens.get(key).cancel();cameraTweens.remove(key); }
     if(seconds>0) cameraTweens.set(key,FlxTween.tween(camera,{zoom:zoom},seconds,{
-     ease:CodenameUtil.flxeaseFromString(Std.string(p[4]),Std.string(p[5])),
+     ease:CodenameUtil.flxeaseFromString(Std.string(p[4]),p[5]),
      onUpdate: function(_) { if(camera==game.camGame) game.defaultCamZoom=camera.zoom; },
      onComplete: function(_) { if(camera==game.camGame) game.defaultCamZoom=zoom;cameraTweens.remove(key); }
     }));
@@ -410,13 +468,25 @@ class CodenameCompat
     }
    case 'Scroll Speed Change':
     var speed=n(1,1)*(p[5]==true ? game.songSpeed : 1);
-    var seconds=p[0]==true ? n(2,4)*Conductor.stepCrochet/1000 : 0;
-    if(seconds>0) FlxTween.tween(game,{songSpeed:speed},seconds,{ease:CodenameUtil.flxeaseFromString(Std.string(p[3]),Std.string(p[4]))});
+    var seconds=p[0]==true ? n(2,4)*Conductor.stepCrochet/1000/Math.max(0.01,game.playbackRate) : 0;
+    if(!Math.isFinite(speed) || speed<=0) return;
+    var previous=cameraTweens.get('scrollSpeed');
+    if(previous!=null) {previous.cancel();cameraTweens.remove('scrollSpeed');}
+    if(seconds>0) cameraTweens.set('scrollSpeed',FlxTween.tween(game,{songSpeed:speed},seconds,{
+     ease:CodenameUtil.flxeaseFromString(Std.string(p[3]),p[4]),
+     onComplete:function(t) { if(cameraTweens.get('scrollSpeed')==t) cameraTweens.remove('scrollSpeed'); }
+    }));
     else game.songSpeed=speed;
    case 'Play Animation':
-    for(actor in actorsFor(Std.int(n(0)))) { actor.playAnim(Std.string(p[1]),p[2]!=false); actor.specialAnim=true; }
+    for(actor in actorsFor(Std.int(n(0)))) if(actor!=null && actor.hasAnimation(Std.string(p[1]))) {
+     actor.playAnim(Std.string(p[1]),p[2]!=false);
+     actor.specialAnim=true;
+    }
    case 'Alt Animation Toggle':
-    for(actor in actorsFor(Std.int(n(2)))) actor.idleSuffix=p[1]==true ? Std.string(p[0]) : '';
+    for(actor in actorsFor(Std.int(n(2)))) if(actor!=null) {
+     actor.idleSuffix=p[1]==true && p[0]!=null ? Std.string(p[0]) : '';
+     actor.recalculateDanceIdle();
+    }
    case 'HScript Call':
     #if HSCRIPT_ALLOWED
     CodenameScripting.invoke(Std.string(p[0]),p[1]==null || Std.string(p[1])=='' ? [] : Std.string(p[1]).split(',').map(v->v.trim()));

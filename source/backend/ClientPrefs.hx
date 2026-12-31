@@ -213,7 +213,10 @@ import states.TitleState;
 		'instakill' => false,
 		'practice' => false,
 		'botplay' => false,
-		'opponentdrain' => false, // JS Engine-style: opponent note hits drain player health
+		'opponentdrain' => false,
+		'drainstrength' => 1.0,
+		'drainfloor' => 0.10,
+		'drainsinglechord' => false,
 		'opponentplay' => false,
 		'perfect' => false, // Perfect Mode - insta-kill on any judgement below Sick
 		'nodroppenalty' => false // Hold drops don't cause misses
@@ -674,7 +677,13 @@ class ClientPrefs {
 		{
 			var savedMap:Map<String, Dynamic> = FlxG.save.data.gameplaySettings;
 			for (name => value in savedMap)
-				data.gameplaySettings.set(name, value);
+				data.gameplaySettings.set(name, switch (name)
+				{
+					case 'drainstrength': HealthDrain.setting(value, 1, 0, HealthDrain.MAX_STRENGTH);
+					case 'drainfloor': HealthDrain.setting(value, 0.10, HealthDrain.MIN_FLOOR, HealthDrain.MAX_FLOOR);
+					case 'drainsinglechord', 'opponentdrain': value == true;
+					default: value;
+				});
 		}
 
 		MoonSettings.apply();

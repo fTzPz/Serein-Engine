@@ -13,6 +13,8 @@ using StringTools;
 class CodenameShader extends shaders.ErrorHandledShader.ErrorHandledRuntimeShader implements IHScriptCustomBehaviour
 {
  public var fileName:String='CodenameShader';
+ var originalFrag:String;
+ var originalVert:String;
  public function new(?fragmentSource:String,?vertexSource:String,?version:String)
  {
   super(fileName,prepareSource(fragmentSource,version),prepareSource(vertexSource,version));
@@ -20,6 +22,8 @@ class CodenameShader extends shaders.ErrorHandledShader.ErrorHandledRuntimeShade
    glVertexSource=prepareSource(glVertexSource,version);
    __data=null;__glSourceDirty=true;refreshFailureState();__init();
   }
+  originalFrag=glFragmentSource;
+  originalVert=glVertexSource;
   applyDefaults(fragmentSource);applyDefaults(vertexSource);
  }
  static function prepareSource(source:String,version:String):String
@@ -40,28 +44,54 @@ class CodenameShader extends shaders.ErrorHandledShader.ErrorHandledRuntimeShade
  public function loadShaderFile(fragmentPath:String,?vertexPath:String,?version:String):CodenameShader
  {
   if(!ClientPrefs.data.shaders) return this;
-  if(vertexPath==null) vertexPath=haxe.io.Path.withoutExtension(fragmentPath);
-  var fragment=resolve(fragmentPath,'frag'),vertex=resolve(vertexPath,'vert');
-  if(fragment==null && vertex==null) throw 'Shader not found: '+fragmentPath;
-  var fragSource=fragment==null ? null : File.getContent(fragment);
-  var vertSource=vertex==null ? null : File.getContent(vertex);
+  if(fragmentPath==null || fragmentPath.trim()=='') throw 'Missing shader name';
+  var fragment=shaderKey(fragmentPath,'frag');
+  var vertex=vertexPath==null ? fragment : shaderKey(vertexPath,'vert');
+  var fragSource:String=null, vertSource:String=null;
+  for(root in CodenameModAssets.roots) {
+   fragSource=readStage(root,fragment,'frag');
+   vertSource=readStage(root,vertex,'vert');
+   // A selected overlay owns the pair. Do not mix in unrelated lower layers.
+   if(fragSource!=null || vertSource!=null) break;
+  }
+  if(fragSource==null && vertSource==null) {
+   fragSource=readStage(null,fragment,'frag');
+   vertSource=readStage(null,vertex,'vert');
+  }
+  if(fragSource==null && vertSource==null) throw 'Shader not found: '+fragmentPath;
   // This OpenFL version rebuilds parameter arrays when sources change but
   // reuses fields already present in ShaderData. Clear the old data so the
   // matrix, sampler and attributes are registered for the new program too.
   __data=null;
-  if(fragment!=null) glFragmentSource=prepareSource(CodenameShaderSource.fragmentHelpers(fragSource),version);
-  glVertexSource=prepareSource(vertex==null ? glVertexSource : vertSource,version);
+  glFragmentSource=fragSource==null ? originalFrag : prepareSource(CodenameShaderSource.fragmentHelpers(fragSource),version);
+  glVertexSource=prepareSource(vertSource==null ? originalVert : vertSource,version);
   fileName=shaderName=fragmentPath;
   __glSourceDirty=true;refreshFailureState();__init();
   applyDefaults(fragSource);applyDefaults(vertSource);
   return this;
  }
- static function resolve(path:String,extension:String):String
- {
+ static function shaderKey(path:String,extension:String):String {
+  path=path.replace('\\','/');
   for(root in CodenameModAssets.roots) if(path.startsWith(root+'/')) {path=path.substr(root.length+1);break;}
-  var key=path.startsWith('shaders/') ? path : 'shaders/'+path;
-  if(!key.endsWith('.'+extension)) key+='.'+extension;
-  return CodenameModAssets.find(key);
+  var key=CodenameModAssets.assetKey(path);
+  if(!key.startsWith('shaders/')) key='shaders/'+key;
+  if(key.toLowerCase().endsWith('.'+extension)) key=haxe.io.Path.withoutExtension(key);
+  return key;
+ }
+ static function readStage(root:String,key:String,extension:String):String {
+  var suffixes=['.'+extension];
+  #if (android || lime_bgfx)
+  if(!key.toLowerCase().endsWith('.gles')) suffixes.unshift('.gles.'+extension);
+  #end
+  for(suffix in suffixes) {
+   var file=root==null ? 'assets/'+key+suffix : CodenameModAssets.find(key+suffix,[root]);
+   if(file==null) continue;
+   var text=backend.AssetLoader.loadText(file);
+   if(text==null) continue;
+   if(text.charCodeAt(0)==0xFEFF) text=text.substr(1);
+   if(text.trim()!='') return text;
+  }
+  return null;
  }
  public function hget(name:String):Dynamic
  {

@@ -71,6 +71,20 @@ class GameplayChangersSubstate extends MusicBeatSubstate
 		optionsArray.push(new GameplayOption('Perfect Mode', 'perfect', BOOL, false));
 		optionsArray.push(new GameplayOption('Opponent Mode', 'opponentplay', BOOL, false));
 		optionsArray.push(new GameplayOption('Opponent Drain', 'opponentdrain', BOOL, false));
+		option = new GameplayOption('Drain Strength', 'drainstrength', FLOAT, 1.0);
+		option.minValue = 0;
+		option.maxValue = backend.HealthDrain.MAX_STRENGTH;
+		option.changeValue = 0.05;
+		option.scrollSpeed = 1;
+		option.decimals = 2;
+		option.displayFormat = '%vX';
+		optionsArray.push(option);
+
+		option = new GameplayOption('Drain Floor', 'drainfloor', PERCENT, 0.10);
+		option.minValue = backend.HealthDrain.MIN_FLOOR;
+		option.maxValue = backend.HealthDrain.MAX_FLOOR;
+		optionsArray.push(option);
+		optionsArray.push(new GameplayOption('Drain Once Per Chord', 'drainsinglechord', BOOL, false));
 		optionsArray.push(new GameplayOption('No Drop Penalty', 'nodroppenalty', BOOL, false));
 		optionsArray.push(new GameplayOption('Botplay', 'botplay', BOOL, false));
 	}
@@ -357,7 +371,7 @@ class GameplayChangersSubstate extends MusicBeatSubstate
 	function updateTextFrom(option:GameplayOption) {
 		var text:String = option.displayFormat;
 		var val:Dynamic = option.getValue();
-		if(option.type == PERCENT) val *= 100;
+		if(option.type == PERCENT) val = FlxMath.roundDecimal(val * 100, option.decimals);
 		var def:Dynamic = option.defaultValue;
 		option.text = text.replace('%v', val).replace('%d', def);
 	}

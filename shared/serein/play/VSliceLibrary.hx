@@ -179,6 +179,18 @@ class VSliceLibrary {
 			meta.playData.characters = Reflect.copy(meta.playData.characters);
 			meta.playData.characters.instrumental = m.instrumentalId;
 		}
+		// A variation's own metadata may put its default stems in offsets.vocals
+		// even when the instrumental is explicitly named (e.g. DadBattle Erect).
+		// Preserve per-take tables and never borrow a delay from another variation.
+		if (m.variation != '' && m.instrumentalId == m.variation && Type.typeof(meta.offsets) == TObject
+			&& Type.typeof(meta.offsets.vocals) == TObject && (meta.offsets.altVocals == null
+				|| (Type.typeof(meta.offsets.altVocals) == TObject && !Reflect.hasField(meta.offsets.altVocals,m.variation)))) {
+			meta = Reflect.copy(meta);
+			meta.offsets = Reflect.copy(meta.offsets);
+			var perTake:Dynamic = meta.offsets.altVocals == null ? {} : Reflect.copy(meta.offsets.altVocals);
+			Reflect.setField(perTake,m.variation,meta.offsets.vocals);
+			meta.offsets.altVocals = perTake;
+		}
 		var result = ChartConverter.convert(input,meta);
 		var song:Dynamic = result.charts.get(difficulty);
 		if (song == null) throw 'Cannot load ' + m.chartPath;

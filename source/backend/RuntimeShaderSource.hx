@@ -5,11 +5,16 @@ class RuntimeShaderSource
 {
 	static function part(base:String,extension:String,codename:Bool):String {
 		function read(path:String):String
-			return AssetLoader.loadText(codename ? backend.codename.CodenameCompat.assetPath(path) : path);
+		{
+			var text = AssetLoader.loadText(codename ? backend.codename.CodenameCompat.assetPath(path) : path);
+			if (text == null) return null;
+			if (text.charCodeAt(0) == 0xFEFF) text = text.substr(1);
+			return StringTools.trim(text) == '' ? null : text;
+		}
 		#if android
 		// Prefer a device-specific stage within this mod. Never borrow another mod's vertex shader.
 		var overrideSource = read(base + '.gles.' + extension);
-		if (overrideSource != null && StringTools.trim(overrideSource) != '') return overrideSource;
+		if (overrideSource != null) return overrideSource;
 		#end
 		return read(base + '.' + extension);
 	}
@@ -38,8 +43,13 @@ class RuntimeShaderSource
 			add(Paths.mods(Mods.currentModDirectory + '/shaders/'));
 			add(Paths.mods(Mods.currentModDirectory + '/ui/shaders/'));
 		}
-		for(mod in Mods.getGlobalMods()) add(Paths.mods(mod + '/shaders/'));
+		for (mod in Mods.getGlobalMods())
+		{
+			add(Paths.mods(mod + '/shaders/'));
+			add(Paths.mods(mod + '/ui/shaders/'));
+		}
 		add(Paths.mods('shaders/'));
+		add(Paths.mods('ui/shaders/'));
 		#end
 		if(Paths.currentLevel != null && Paths.currentLevel != 'shared')
 			add(Paths.getFolderPath('shaders/', Paths.currentLevel));

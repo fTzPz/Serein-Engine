@@ -261,7 +261,7 @@ class ChartConverter {
             if (!Std.isOfType(Reflect.field(raw.notes,diff),Array)) throw 'Invalid difficulty notes: '+diff;
             var notes:Array<Dynamic> = [];
             for (n in list(Reflect.field(raw.notes,diff))) {
-                var kind:Dynamic = n.k == 'normal' ? '' : n.k == 'mom' ? 'Alt Animation' : n.k;
+                var kind:Dynamic = n.k == 'normal' ? '' : n.k == 'mom' ? 'Alt Animation' : n.k == 'noanim' ? 'No Animation' : n.k;
                 notes.push(note(n.t,lane(n.d,7),n.l,kind));
             }
             var speed:Dynamic = Std.isOfType(raw.scrollSpeed,Int) || Std.isOfType(raw.scrollSpeed,Float) ? raw.scrollSpeed : Reflect.field(raw.scrollSpeed,diff);

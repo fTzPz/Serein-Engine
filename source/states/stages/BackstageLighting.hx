@@ -7,6 +7,7 @@ import shaders.ErrorHandledShader;
 class BackstageLighting extends BaseStage
 {
     var effects:Array<BackstageActorShader> = [];
+    var owners:Array<Character> = [null, null, null];
     var current:Array<Float> = [0.42, 0.72, 0.47];
     var target:Array<Float> = [0.42, 0.72, 0.47];
     var transition:Float = 0.24;
@@ -76,7 +77,15 @@ class BackstageLighting extends BaseStage
 
     override function beatHit():Void
     {
-        if (!reduced) pulse = spotlight ? 0.08 : 0.035;
+        if (!reduced && ClientPrefs.data.flashing) pulse = spotlight ? 0.08 : 0.035;
+    }
+
+    function detach(index:Int):Void
+    {
+        var actor = owners[index];
+        var effect = effects[index];
+        if (actor != null && actor.shader == effect) actor.shader = null;
+        owners[index] = null;
     }
 
     function applyLights():Void
@@ -85,9 +94,11 @@ class BackstageLighting extends BaseStage
         for (i in 0...actors.length)
         {
             var actor = actors[i];
-            if (actor == null || i >= effects.length) continue;
+            if (i >= effects.length) continue;
             var effect = effects[i];
-            if (effect.failed || (actor.shader != null && actor.shader != effect)) continue;
+            if (owners[i] != actor || effect.failed || !ClientPrefs.data.shaders) detach(i);
+            if (actor == null || effect.failed || !ClientPrefs.data.shaders) continue;
+            if (actor.shader != null && actor.shader != effect) continue;
             var strength = Math.min(1, current[i] + pulse);
             var ambient = 0.57 + strength * 0.43;
             var p = palettes[i];
@@ -99,9 +110,8 @@ class BackstageLighting extends BaseStage
                 effect.lampColor.value = [red, green, blue];
             if (actor.shader == null)
             {
-                effect.onError = function(_) {
-                    if (actor.shader == effect) actor.shader = null;
-                };
+                owners[i] = actor;
+                effect.onError = function(_) detach(i);
                 actor.shader = effect;
             }
         }
@@ -120,15 +130,8 @@ class BackstageLighting extends BaseStage
 
     override public function destroy():Void
     {
-        if (ready)
-        {
-            for (actor in [dad, boyfriend, gf])
-            {
-                if (actor == null) continue;
-                for (effect in effects)
-                    if (actor.shader == effect) actor.shader = null;
-            }
-        }
+        ready = false;
+        for (i in 0...effects.length) detach(i);
         effects = [];
         super.destroy();
     }

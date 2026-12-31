@@ -96,7 +96,7 @@ class StageData {
 	}
 
 	// Apply the same defaults to JSON, native packs and Codename adapters.
-	static function normalize(parsed:StageFile):StageFile {
+	public static function normalize(parsed:StageFile):StageFile {
 		// Preserve authored coordinates component by component. Incomplete
 		// stage JSON must not send null/NaN positions into the camera.
 		var defaults = dummy();

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PRODUCTION = [
     'backend/Song.hx', 'backend/WeekData.hx', 'backend/Highscore.hx', 'backend/PSliceSongPaths.hx',
     'backend/CoordinatePair.hx', 'backend/StageVisibility.hx', 'backend/MenuSelection.hx',
-    'backend/RuntimeShaderSource.hx', 'shaders/ErrorHandledShader.hx',
+    'backend/HealthDrain.hx', 'backend/RuntimeShaderSource.hx', 'shaders/ErrorHandledShader.hx',
     'backend/codename/CodenameShaderSource.hx',
     'backend/SongTiming.hx', 'backend/ChartCameraFocus.hx', 'backend/ChartBackups.hx',
     'states/ErrorState.hx',
@@ -417,6 +417,16 @@ class SereinRuntimeRegressions {
   errorState.touchPad.buttonB.justPressed=true;errorState.update(0.016);
   check(backed==2,'touch Back works on an empty-content screen');
 
+  var drain=new backend.HealthDrain();
+  var bar=drain.apply(1,0.2,0.125,1,1,100,true);
+  check(bar==0.875 && drain.apply(bar,0.2,0.125,1,1,100,true)==bar,'same-time chord');
+  check(drain.apply(bar,0.2,0.25,1,1,100,true)==0.75,'only additional damage for a stronger chord note');
+  check(drain.apply(0.1,0.2,1,1,1,101,false)==0.1,'drain never heals');
+  check(drain.apply(1,0.2,1,1,1,101,false)==0.2,'drain floor');
+  check(drain.apply(1,0.2,Math.NaN,1,1,101,false)==1,'ignore invalid damage');
+  drain.reset();
+  check(drain.apply(1,0.2,0.125,1,1,100,true)==bar,'seek clears chords');
+
   var entries=['mods/selected/shaders/','mods/global-a/shaders/','mods/global-b/shaders/','mods/shaders/','assets/week/shaders/','assets/shared/shaders/'];
   for(i in 0...entries.length) AssetLoader.bundled.set(entries[i]+'demo.frag','layer-'+i);
   Mods.currentModDirectory='selected';
@@ -426,6 +436,9 @@ class SereinRuntimeRegressions {
    AssetLoader.bundled.remove(entries[i]+'demo.frag');
   }
   check(RuntimeShaderSource.load('demo')==null,'missing shader reports missing');
+  AssetLoader.bundled.set(entries[0]+'clean.frag','  \n');
+  AssetLoader.bundled.set('mods/selected/ui/shaders/clean.frag',String.fromCharCode(0xFEFF)+'void main() {}');
+  check(RuntimeShaderSource.load('clean')[0]=='void main() {}','skip blank source, remove BOM in local UI shader');
   AssetLoader.bundled.set(entries[0]+'pair.frag','active fragment');
   AssetLoader.bundled.set(entries[5]+'pair.vert','base vertex');
   var pair=RuntimeShaderSource.load('pair');

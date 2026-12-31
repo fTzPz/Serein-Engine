@@ -178,7 +178,8 @@ class AuthoredBindings(unittest.TestCase):
             self.assertIn("ClientPrefs.data.isolateScriptErrors", read("source/psychlua/" + file + ".hx"))
         self.assertIn("Lua.gettop(lua) - stackBase", read("source/psychlua/FunkinLua.hx"))
         play = read("source/states/PlayState.hx")
-        self.assertIn("FlxG.camera.zoom += z-defaultCamZoom", play)
+        self.assertIn("setCameraBaseZoom(z);", play)
+        self.assertIn("gameBeatPulse.shift(camGame.zoom,target-defaultCamZoom)", play)
 
 
 class MenuRoutes(unittest.TestCase):

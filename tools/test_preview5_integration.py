@@ -23,7 +23,7 @@ NATIVE = {
 }
 CUES = {"sserafim" + suffix for suffix in (
     "Show", "Sing", "Dark", "Lights", "Cover", "PulseLights", "Kick",
-    "Flash", "GuitarVibration", "End")}
+    "Flash", "GuitarVibration", "Beautiful", "End")}
 
 
 def source(path):

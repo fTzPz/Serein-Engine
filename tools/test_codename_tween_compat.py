@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix='codename-tween-') as d:
  dest=Path(d)
  for name in ['import.hx','backend/ClientPrefs.hx','shaders/ErrorHandledShader.hx']:
   p=dest/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(NATIVE[name])
- for name in ['backend/codename/CodenameShader.hx','backend/codename/CodenameShaderSource.hx','backend/codename/CodenameSpriteTools.hx','backend/codename/CodenameModAssets.hx','backend/codename/CodenameModLayout.hx','backend/codename/CodenameData.hx','mobile/backend/MobileShader.hx']:
+ for name in ['backend/AssetLoader.hx','backend/codename/CodenameShader.hx','backend/codename/CodenameShaderSource.hx','backend/codename/CodenameSpriteTools.hx','backend/codename/CodenameModAssets.hx','backend/codename/CodenameModLayout.hx','backend/codename/CodenameData.hx','mobile/backend/MobileShader.hx']:
   p=dest/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/'source'/name,p)
  (dest/'TweenCompatTests.hx').write_text(HARNESS)
  subprocess.run(['haxe','-lib','lime','-lib','openfl','-lib','flixel','-cp',str(ROOT/'vendor/hscript-improved'),'-cp',str(dest),'-D','HSCRIPT_ALLOWED','--run','TweenCompatTests'],cwd=ROOT,check=True)

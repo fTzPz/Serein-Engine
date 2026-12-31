@@ -20,11 +20,16 @@ ADAPTERS = {
     'openfl/display/ShaderParameter.hx': 'package openfl.display;class ShaderParameter<T> {public var value:Array<T>;}',
     'openfl/display/ShaderInput.hx': 'package openfl.display;class ShaderInput<T> {public var input:T;}',
     'openfl/display/ShaderParameterType.hx': 'package openfl.display;enum abstract ShaderParameterType(String) {}',
+    'backend/AssetLoader.hx': '''package backend;
+class AssetLoader {
+ public static function loadText(file:String):String return FileSystem.exists(file) ? File.getContent(file) : null;
+}''',
     'backend/codename/CodenameModAssets.hx': '''package backend.codename;
 class CodenameModAssets {
  public static var roots:Array<String>=[];
- public static function find(key:String):String {
-  for(root in roots) {var path=root+'/'+key;if(FileSystem.exists(path)) return path;}return null;
+ public static function assetKey(key:String):String return StringTools.startsWith(key,"assets/") ? key.substr(7) : key;
+ public static function find(key:String,?libraries:Array<String>):String {
+  for(root in (libraries==null ? roots : libraries)) {var path=root+'/'+key;if(FileSystem.exists(path)) return path;}return null;
  }
 }''',
 }
@@ -145,6 +150,9 @@ class ExactTimingRegressions {
   close(Conductor.beatToSeconds(4),1875,'calibration music can set its own BPM after gameplay cleanup');
 
   ErrorHandledShader.brokenShaders.clear();
+  write('assets/shaders/default.frag','void main() { gl_FragColor = vec4(0.0); }');
+  var bundled=new ExposedCodename();bundled.loadShaderFile('assets/shaders/default.frag');
+  check(bundled.fileName=='assets/shaders/default.frag','bundled fragment found without mod override');
   write('mods/a/shaders/shared.frag','void main() { gl_FragColor = vec4(1.0); }');
   write('mods/b/shaders/shared.frag','void main() { gl_FragColor = vec4(0.5); }');
   CodenameModAssets.roots=['mods/a'];

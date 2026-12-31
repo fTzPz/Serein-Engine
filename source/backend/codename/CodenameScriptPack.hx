@@ -18,7 +18,7 @@ class CodenameScriptPack
  var disposed:Bool=false;
  var disposing:Bool=false;
 
- public function new(name:String,?parent:Dynamic)
+ public function new(name:String="ScriptPack",?parent:Dynamic)
  {
   this.name=name;this.parent=parent;
   additionalDefaultVariables.set('importScript',importScript);
@@ -31,8 +31,38 @@ class CodenameScriptPack
   return null;
  }
  public function getByName(name:String):CodenameScript {
-  for(script in scripts) if(haxe.io.Path.withoutDirectory(script.filePath)==name) return script;
+  for(script in scripts) if(script.fileName==name || haxe.io.Path.withoutDirectory(script.filePath)==name) return script;
   return null;
+ }
+
+ // Script.create/fromString returns a parsed script. Attaching it to a pack
+ // must not run user code until the caller explicitly requests load().
+ public function add(script:CodenameScript):Void insert(scripts.length,script);
+
+ public function insert(pos:Int,script:CodenameScript):Void {
+  if(disposed || disposing || script==null || script.interp==null || scripts.contains(script)) return;
+  if(parent!=null) script.setParent(parent);
+  script.setPublicMap(publicVariables);
+  for(name=>value in additionalDefaultVariables) script.set(name,value);
+  scripts.insert(pos,script);
+ }
+
+ public function remove(script:CodenameScript):Void {
+  if(!disposed && !disposing) scripts.remove(script);
+ }
+
+ public function load():Void {
+  if(disposed || disposing) return;
+  for(script in scripts.copy()) {
+   if(disposed || disposing) break;
+   if(!scripts.contains(script) || script.loaded) continue;
+   try script.load() catch(error:Dynamic) {
+    scripts.remove(script);
+    errors.push(script.filePath+': '+Std.string(error));
+    CodenameBindings.report(script.filePath,'load',error);
+    script.destroy();
+   }
+  }
  }
 
  public function loadFile(path:String):CodenameScript
@@ -74,6 +104,8 @@ class CodenameScriptPack
 
  public function create():Void {if(disposed || created) return;created=true;call('create');}
  public function postCreate():Void {if(disposed || postCreated) return;postCreated=true;call('postCreate');}
+
+ public function callOne(name:String,arg:Dynamic):Dynamic return call(name,[arg]);
 
  public function call(name:String,?args:Array<Dynamic>,?exclusions:Array<String>):Dynamic
  {

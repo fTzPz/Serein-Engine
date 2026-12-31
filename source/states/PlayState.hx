@@ -1,5 +1,6 @@
 package states;
 
+import backend.CameraTarget;
 import serein.play.GameplayRules;
 import serein.play.CustomTimeline;
 import serein.play.CustomTimeline.CustomFrame;
@@ -449,6 +450,9 @@ class PlayState extends MusicBeatState
 	public var noDropPenalty:Bool = false; // Hold drops don't cause misses
 	public var opponentDrain:Bool = false; // Opponent notes drain player health
 	public var OPPONENT_DRAIN_FLOOR:Float = 0.2;
+	public var opponentDrainStrength:Float = 1;
+	public var opponentDrainSingleChord:Bool = false;
+	final healthDrain = new backend.HealthDrain();
 	public var pressMissDamage:Float = 0.05;
 
 	public var botplaySine:Float = 0;
@@ -797,6 +801,9 @@ class PlayState extends MusicBeatState
 		playOpponent = ClientPrefs.getGameplaySetting('opponentplay');
 		noDropPenalty = ClientPrefs.getGameplaySetting('nodroppenalty');
 		opponentDrain = ClientPrefs.getGameplaySetting('opponentdrain');
+		opponentDrainStrength = ClientPrefs.getGameplaySetting('drainstrength');
+		OPPONENT_DRAIN_FLOOR = 2.0 * ClientPrefs.getGameplaySetting('drainfloor');
+		opponentDrainSingleChord = ClientPrefs.getGameplaySetting('drainsinglechord');
 		cpuControlled = ClientPrefs.getGameplaySetting('botplay');
 		guitarHeroSustains = ClientPrefs.data.guitarHeroSustains;
 		showCombo = ClientPrefs.data.showCombo;
@@ -962,7 +969,7 @@ class PlayState extends MusicBeatState
 			if (!stageData.hide_girlfriend)
 			{
 				if(SONG.gfVersion == null || SONG.gfVersion.length < 1) SONG.gfVersion = 'gf'; //Fix for the Chart Editor
-				gf = new Character(0, 0, SONG.gfVersion);
+				gf = new Character(0, 0, SONG.gfVersion, false, false, true);
 				startCharacterPos(gf);
 				gfGroup.scrollFactor.set(0.95, 0.95);
 				gfGroup.add(gf);
@@ -983,7 +990,7 @@ class PlayState extends MusicBeatState
 			var p1 = (SONG.player1 == null || SONG.player1.length == 0) ? 'bf' : SONG.player1;
 			var p2 = (SONG.player2 == null || SONG.player2.length == 0) ? 'dad' : SONG.player2;
 			var gfver = (SONG.gfVersion == null || SONG.gfVersion.length == 0) ? 'gf' : SONG.gfVersion;
-			gf = new Character(0, 0, gfver);
+			gf = new Character(0, 0, gfver, false, false, true);
 			startCharacterPos(gf);
 			gf.visible = false;
 			// No añadir al grupo para mantener el stage limpio
@@ -1039,23 +1046,16 @@ class PlayState extends MusicBeatState
 				#end
 
 				#if HSCRIPT_ALLOWED
-				if(backend.PsychScriptFiles.supported(file))
+				if(backend.PsychScriptFiles.available(file))
 					initHScript(folder + file);
 				#end
 			}
 		#end
 
-		var camPos:FlxPoint = FlxPoint.get(girlfriendCameraOffset[0], girlfriendCameraOffset[1]);
-		if(gf != null)
-		{
-			camPos.x += gf.getGraphicMidpoint().x + gf.cameraPosition[0];
-			camPos.y += gf.getGraphicMidpoint().y + gf.cameraPosition[1];
-		}
-
-		if(dad.curCharacter.startsWith('gf')) {
-			if(gf != null)
-				gf.visible = false;
-		}
+		if (dad.curCharacter.startsWith('gf') && gf != null) gf.visible = false;
+		var camPos = gf != null && gf.visible
+			? CameraTarget.point(gf, CameraTarget.GIRLFRIEND, girlfriendCameraOffset)
+			: CameraTarget.point(dad, CameraTarget.OPPONENT, opponentCameraOffset);
 
 		#if (LUA_ALLOWED || HSCRIPT_ALLOWED)
 		// STAGE SCRIPTS
@@ -1313,7 +1313,7 @@ class PlayState extends MusicBeatState
 					#end
 
 					#if HSCRIPT_ALLOWED
-					if(backend.PsychScriptFiles.supported(file))
+					if(backend.PsychScriptFiles.available(file))
 					{
 						trace('Loading SM HScript: $file');
 						initHScript(smFolder + '/' + file);
@@ -1339,7 +1339,7 @@ class PlayState extends MusicBeatState
 					#end
 
 					#if HSCRIPT_ALLOWED
-					if(backend.PsychScriptFiles.supported(file))
+					if(backend.PsychScriptFiles.available(file))
 						initHScript(folder + file);
 					#end
 				}
@@ -1899,7 +1899,7 @@ class PlayState extends MusicBeatState
 
 			case 2:
 				if(gf != null && !gfMap.exists(newCharacter)) {
-					var newGf:Character = new Character(0, 0, newCharacter);
+					var newGf:Character = new Character(0, 0, newCharacter, false, false, true);
 					newGf.scrollFactor.set(0.95, 0.95);
 					gfMap.set(newCharacter, newGf);
 					gfGroup.add(newGf);
@@ -2779,6 +2779,7 @@ class PlayState extends MusicBeatState
 	{
 		if (!Math.isFinite(time) || FlxG.sound.music == null) return;
 		previewHolds.clear();
+		healthDrain.reset();
 		ghostDelay = 0;
 		FlxG.sound.music.pause();
 		backend.codename.CodenameRuntime.pauseAudio();
@@ -3268,8 +3269,15 @@ class PlayState extends MusicBeatState
 		}
 	}
 
+	#if HSCRIPT_ALLOWED
+	var acceptedPause:FlxSubState;
+	#end
 	override function openSubState(SubState:FlxSubState)
 	{
+		#if HSCRIPT_ALLOWED
+		if (acceptedPause != null && acceptedPause == SubState) acceptedPause = null;
+		else if (!backend.codename.CodenameScripting.allowSubstate(this,SubState,true)) return;
+		#end
 		#if android
 		clearTouchQueues();
 		#end
@@ -3295,6 +3303,9 @@ class PlayState extends MusicBeatState
 	public var canResync:Bool = true;
 	override function closeSubState()
 	{
+		#if HSCRIPT_ALLOWED
+		if (!backend.codename.CodenameScripting.allowSubstate(this,subState,false)) return;
+		#end
 		super.closeSubState();
 
 		#if VIDEOS_ALLOWED
@@ -3997,18 +4008,28 @@ class PlayState extends MusicBeatState
 		#end
 		if (!startedCountdown && !intro) return;
 		if (callOnScripts('onPause',null,true) == LuaUtils.Function_Stop) return;
-		emitSongEvent('PAUSE');
-		if (inCutscene) emitSongEvent('CUTSCENE_PAUSE');
 		openPauseMenu();
 	}
 
 	function openPauseMenu()
 	{
 		if(stagePreviewMode){openChartEditor();return;}
+		paused = true;
+		var nextPause = backend.ScriptableSubstate.tryCreate('PauseSubState', new PauseSubState());
+		#if HSCRIPT_ALLOWED
+		// A cancelled pause must leave the transport, camera and timers running.
+		if (!backend.codename.CodenameScripting.allowSubstate(this,nextPause,true)) {
+			paused = false;
+			nextPause.destroy();
+			return;
+		}
+		acceptedPause = nextPause;
+		#end
+		emitSongEvent('PAUSE');
+		if (inCutscene) emitSongEvent('CUTSCENE_PAUSE');
 		FlxG.camera.followLerp = 0;
 		persistentUpdate = false;
 		persistentDraw = true;
-		paused = true;
 
 		if(FlxG.sound.music != null) {
 			FlxG.sound.music.pause();
@@ -4030,7 +4051,7 @@ class PlayState extends MusicBeatState
 					note.resetAnim = 0;
 				}
 		}
-		openSubState(backend.ScriptableSubstate.tryCreate('PauseSubState', new PauseSubState()));
+		openSubState(nextPause);
 
 		#if DISCORD_ALLOWED
 		if(autoUpdateRPC) DiscordClient.changePresence(detailsPausedText, SONG.song + " (" + storyDifficultyText + ")", iconP2.getCharacter());
@@ -4202,6 +4223,13 @@ class PlayState extends MusicBeatState
 		dispatchingEvents = false;
 	}
 
+	// Accessible from the Codename HScript owner and from game.executeEvent.
+	@:keep public function executeEvent(event:Dynamic):Void
+	{
+		if (backend.codename.CodenameCompat.active && event != null && Std.isOfType(event.params,Array))
+			backend.codename.CodenameCompat.executeEvent(this,event);
+	}
+
 	public function triggerEvent(eventName:String, value1:String, value2:String, strumTime:Float) {
 		if(backend.codename.CodenameCompat.active && eventName=='Codename Event') {backend.codename.CodenameCompat.handleEvent(this,value1);return;}
 		var flValue1:Null<Float> = Std.parseFloat(value1);
@@ -4366,7 +4394,7 @@ class PlayState extends MusicBeatState
 						camFollow.x = flValue1;
 						camFollow.y = flValue2;
 					}
-					else if (chartCameraFocus != null) moveCameraSection();
+					else if (!freezeCamera && !inCutscene) moveCameraSection();
 				}
 
 			case 'Alt Idle Animation':
@@ -4423,6 +4451,7 @@ class PlayState extends MusicBeatState
 						charType = val1;
 				}
 
+				var previousTarget = activeCameraActor();
 				switch(charType) {
 					case 0:
 						if(boyfriend.curCharacter != value2) {
@@ -4476,8 +4505,10 @@ class PlayState extends MusicBeatState
 								}
 
 								var lastAlpha:Float = gf.alpha;
+								var wasVisible = gf.visible;
 								gf.alpha = 0.00001;
 								gf = gfMap.get(value2);
+								gf.visible = wasVisible;
 								gf.alpha = lastAlpha;
 
 								reloadGradientColors();
@@ -4487,6 +4518,10 @@ class PlayState extends MusicBeatState
 				}
 				reloadHealthBarColors();
 				reloadGradientColors();
+				// Move only the active anchor. Never interrupt a cutscene, tween or script override.
+				if (!isCameraOnForcedPos && !freezeCamera && !inCutscene && !backend.codename.CodenameCompat.active
+					&& previousTarget != null && previousTarget != activeCameraActor())
+					followActor(cameraRole);
 
 			case 'Change Scroll Speed':
 				vsliceScroll = null;
@@ -4556,13 +4591,10 @@ class PlayState extends MusicBeatState
 					if (payload.char == -1 || target != null) {
 						var x:Float = payload.x, y:Float = payload.y;
 						if(target != null) {
-							var midpoint = target.getMidpoint();
-							x += midpoint.x; y += midpoint.y; midpoint.put();
-							switch(payload.char) {
-								case 0: x += -100 - target.cameraPosition[0] + boyfriendCameraOffset[0]; y += -100 + target.cameraPosition[1] + boyfriendCameraOffset[1];
-								case 1: x += 150 + target.cameraPosition[0] + opponentCameraOffset[0]; y += -100 + target.cameraPosition[1] + opponentCameraOffset[1];
-								case 2: x += target.cameraPosition[0] + girlfriendCameraOffset[0]; y += target.cameraPosition[1] + girlfriendCameraOffset[1];
-							}
+							var anchor = CameraTarget.point(target, payload.char, roleOffset(payload.char));
+							x += anchor.x;
+							y += anchor.y;
+							anchor.put();
 						}
 						updateVSliceTransitions(strumTime);
 						chartCameraFocus = null; isCameraOnForcedPos = true;
@@ -5061,7 +5093,12 @@ class PlayState extends MusicBeatState
 		{
 			if (chartCameraFocus == 'girlfriend')
 			{
-				if (gf == null) return;
+				if (gf == null || !gf.visible)
+				{
+					moveCamera(true);
+					callOnScripts('onMoveCamera', ['dad']);
+					return;
+				}
 				moveCameraToGirlfriend();
 				callOnScripts('onMoveCamera', ['gf']);
 			}
@@ -5079,7 +5116,7 @@ class PlayState extends MusicBeatState
 
 		if(SONG.notes[sec] == null) return;
 
-		if (gf != null && SONG.notes[sec].gfSection)
+		if (gf != null && gf.visible && SONG.notes[sec].gfSection)
 		{
 			moveCameraToGirlfriend();
 			callOnScripts('onMoveCamera', ['gf']);
@@ -5097,12 +5134,43 @@ class PlayState extends MusicBeatState
 			callOnScripts('onMoveCamera', ['boyfriend']);
 	}
 
+	var cameraRole:Int = -1;
+
+	function activeCameraActor():Character
+	{
+		return switch (cameraRole)
+		{
+			case CameraTarget.PLAYER: boyfriend;
+			case CameraTarget.OPPONENT: dad;
+			case CameraTarget.GIRLFRIEND: gf != null && gf.visible ? gf : dad;
+			default: null;
+		};
+	}
+
+	function roleOffset(role:Int):Array<Float>
+	{
+		return switch (role)
+		{
+			case CameraTarget.PLAYER: boyfriendCameraOffset;
+			case CameraTarget.OPPONENT: opponentCameraOffset;
+			default: girlfriendCameraOffset;
+		};
+	}
+
+	function followActor(role:Int):Void
+	{
+		cameraRole = role;
+		var actor = activeCameraActor();
+		if (camFollow == null || actor == null) return;
+		var actual = actor == dad ? CameraTarget.OPPONENT : role;
+		var point = CameraTarget.point(actor, actual, roleOffset(actual));
+		camFollow.setPosition(point.x, point.y);
+		point.put();
+	}
+
 	public function moveCameraToGirlfriend()
 	{
-		if (gf == null) return;
-		camFollow.setPosition(gf.getMidpoint().x, gf.getMidpoint().y);
-		camFollow.x += gf.cameraPosition[0] + girlfriendCameraOffset[0];
-		camFollow.y += gf.cameraPosition[1] + girlfriendCameraOffset[1];
+		followActor(CameraTarget.GIRLFRIEND);
 		tweenCamIn();
 	}
 
@@ -5110,23 +5178,9 @@ class PlayState extends MusicBeatState
 	public function moveCamera(isDad:Bool)
 	{
 		if(backend.codename.CodenameCompat.active) {backend.codename.CodenameCompat.followCamera(this);return;}
-		if(isDad)
-		{
-			if(dad == null) return;
-			camFollow.setPosition(dad.getMidpoint().x + 150, dad.getMidpoint().y - 100);
-			camFollow.x += dad.cameraPosition[0] + opponentCameraOffset[0];
-			camFollow.y += dad.cameraPosition[1] + opponentCameraOffset[1];
-			tweenCamIn();
-		}
-		else
-		{
-			if(boyfriend == null) return;
-			camFollow.setPosition(boyfriend.getMidpoint().x - 100, boyfriend.getMidpoint().y - 100);
-			camFollow.x -= boyfriend.cameraPosition[0] - boyfriendCameraOffset[0];
-			camFollow.y += boyfriend.cameraPosition[1] + boyfriendCameraOffset[1];
-
-			tweenTutorialBase(1);
-		}
+		followActor(isDad ? CameraTarget.OPPONENT : CameraTarget.PLAYER);
+		if (isDad) tweenCamIn();
+		else tweenTutorialBase(1);
 	}
 
 	public function applyTimebarGradient(?color1:Dynamic = null, ?color2:Dynamic = null):Void {
@@ -5205,13 +5259,13 @@ class PlayState extends MusicBeatState
 		{
 			notes.forEachAlive(function(daNote:Note)
 			{
-				if(daNote.strumTime < songLength - Conductor.safeZoneOffset)
+				if(!dinerUnscored(daNote) && daNote.strumTime < songLength - Conductor.safeZoneOffset)
 					health -= 0.05 * healthLoss;
 			});
 
 			for (daNote in unspawnNotes)
 			{
-				if(daNote != null && daNote.strumTime < songLength - Conductor.safeZoneOffset)
+				if(daNote != null && !dinerUnscored(daNote) && daNote.strumTime < songLength - Conductor.safeZoneOffset)
 					health -= 0.05 * healthLoss;
 			}
 
@@ -6527,8 +6581,12 @@ class PlayState extends MusicBeatState
 					keyReleased(i);
 	}
 
+	inline function dinerUnscored(note:Note):Bool
+		return diner != null && note != null && note.noteType == 'non_scoreable';
+
 	function noteMiss(daNote:Note):Void
 	{
+		if (dinerUnscored(daNote)) return;
 		notes.forEachAlive(function(note:Note) {
 			if (daNote != note && daNote.mustPress && daNote.codenameLine == note.codenameLine && daNote.gfLane == note.gfLane && daNote.mustPress == note.mustPress && daNote.noteData == note.noteData && daNote.isSustainNote == note.isSustainNote && Math.abs(daNote.strumTime - note.strumTime) < 1) {
 				invalidateNote(note);
@@ -6670,6 +6728,10 @@ class PlayState extends MusicBeatState
 				char = gf;
 			}
 
+			if (diner != null && note != null && char != gf && !note.noMissAnimation
+				&& diner.sing(note,!playOpponent,singAnimations[Std.int(Math.abs(direction)) % singAnimations.length] + 'miss',true))
+				char = null;
+
 			if(char != null && (note == null || !note.noMissAnimation) && char.hasMissAnimations)
 			{
 				var postfix:String = '';
@@ -6752,8 +6814,14 @@ class PlayState extends MusicBeatState
 		if(note.codenameLine<0) strumPlayAnim(true, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
 		note.hitByOpponent = true;
 
-		if (opponentDrain && !note.isSustainNote && !practiceMode && health > OPPONENT_DRAIN_FLOOR)
-			health = Math.max(OPPONENT_DRAIN_FLOOR, health - note.hitHealth * healthLoss);
+		if (opponentDrain && !practiceMode && !stagePreviewMode && !paused && !isDead
+			&& !startingSong && !endingSong && !inCutscene && note.exists && !note.mustPress
+			&& !note.ignoreNote && !note.hitCausesMiss && !note.isSustainNote && !note.gfNote && !note.gfLane && !dinerUnscored(note))
+		{
+			var next = healthDrain.apply(health, OPPONENT_DRAIN_FLOOR, note.hitHealth, healthLoss,
+				opponentDrainStrength, note.strumTime, opponentDrainSingleChord);
+			if (next < health) health = next;
+		}
 
 		emitSongEvent('NOTE_HIT',0,note,true);
 		stagesFunc(function(stage:BaseStage) stage.opponentNoteHit(note));
@@ -6909,7 +6977,8 @@ class PlayState extends MusicBeatState
 			}
 			setNoteVocalVolume(note, 1);
 
-			if (!note.isSustainNote)
+			var scoreable = !dinerUnscored(note);
+			if (scoreable && !note.isSustainNote)
 			{
 				combo++;
 				if(!isSlice() && combo > maxCombo) maxCombo = combo;
@@ -6935,11 +7004,11 @@ class PlayState extends MusicBeatState
 			var gainHealth:Bool = true; // prevent health gain, *if* sustains are treated as a singular note
 			if (guitarHeroSustains && note.isSustainNote) gainHealth = false;
 			if (isSlice()) {
-				if (!note.isSustainNote && !cpuControlled) {
+				if (scoreable && !note.isSustainNote && !cpuControlled) {
 					var delta = GameplayRules.health(['flawless','sick','good','bad','shit'].indexOf(note.rating));
 					health += delta * (delta < 0 ? healthLoss : healthGain);
 				}
-			} else if (gainHealth) health += note.hitHealth * healthGain;
+			} else if (scoreable && gainHealth) health += note.hitHealth * healthGain;
 			if (profileHit)
 			{
 				hitLast = Timer.stamp();
@@ -7494,13 +7563,14 @@ class PlayState extends MusicBeatState
 	public function startHScriptsNamed(scriptFile:String)
 	{
 		if(backend.codename.CodenameCompat.active || !backend.ScriptRuntimeProfile.allowHaxe()) return false;
+		if (scriptFile == null || StringTools.trim(scriptFile) == '') return false;
 		var alternatives = backend.PsychScriptFiles.alternatives(scriptFile);
 		var scriptToLoad:String = null;
 		#if MODS_ALLOWED
 		// Prefer a candidate in the active mod to a lower-priority .hx.
 		scriptToLoad = Paths.modFolders(scriptFile, null, alternatives);
 		#end
-		if (!AssetLoader.exists(scriptToLoad, TEXT))
+		if (scriptToLoad == null || !AssetLoader.exists(scriptToLoad, TEXT))
 		{
 			scriptToLoad = null;
 			for (candidate in [scriptFile].concat(alternatives))

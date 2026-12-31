@@ -22,7 +22,7 @@ def audit(root):
             path = root / name / (name + "-" + difficulty + ".json")
             try:
                 raw = json.loads(path.read_text(encoding="utf-8-sig"))
-                chart = raw.get("song", raw)
+                chart = raw["song"] if isinstance(raw, dict) and isinstance(raw.get("song"), dict) else raw
                 if not isinstance(chart, dict):
                     raise ValueError("invalid song object")
                 for field in ("bpm", "speed"):

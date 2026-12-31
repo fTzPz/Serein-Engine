@@ -4,14 +4,43 @@ import backend.ClientPrefs;
 
 #if (!flash && sys)
 import flixel.addons.display.FlxRuntimeShader;
+import flixel.system.FlxAssets.FlxShader;
+import shaders.ErrorHandledShader.ErrorHandledRuntimeShader;
 #end
 
 class ShaderFunctions
 {
+	static function resolveTarget(path:String):Dynamic
+	{
+		if (path == null) return null;
+		var parts = StringTools.trim(path).split('.');
+		if (parts.contains('')) return null;
+		try
+		{
+			var target:Dynamic = LuaUtils.getObjectDirectly(parts[0]);
+			for (i in 1...parts.length)
+			{
+				if (target == null) return null;
+				target = LuaUtils.getVarInArray(target, parts[i]);
+			}
+			return target;
+		}
+		catch (_:Dynamic) return null;
+	}
+
+	static function spriteTarget(path:String):FlxSprite
+	{
+		var target = resolveTarget(path);
+		return Std.isOfType(target, FlxSprite) ? cast target : null;
+	}
+
 	public static function implement(funk:FunkinLua)
 	{
 		var lua = funk.lua;
-		// shader shit
+		#if (!flash && sys)
+		// Track the underlying stage/character effect across repeated replacements.
+		var bindings:Map<FlxSprite, {original:FlxShader, applied:ErrorHandledRuntimeShader}> = [];
+		#end
 		funk.addLocalCallback("initLuaShader", function(name:String) {
 			if(!ClientPrefs.data.shaders) return false;
 
@@ -27,54 +56,59 @@ class ShaderFunctions
 			if(!ClientPrefs.data.shaders) return false;
 
 			#if (!flash && sys)
-			if(!funk.runtimeShaders.exists(shader) && !funk.initLuaShader(shader))
+			var sprite = spriteTarget(obj);
+			if (sprite == null || shader == null || StringTools.trim(shader) == '') return false;
+			if (!funk.runtimeShaders.exists(shader) && !funk.initLuaShader(shader)) return false;
+			var sources = funk.runtimeShaders.get(shader);
+			if (sources == null || (sources[0] == null && sources[1] == null)) return false;
+			var current = bindings.get(sprite);
+			var owns = current != null && current.applied == sprite.shader;
+			var original = owns ? current.original : sprite.shader;
+			var previous = sprite.shader;
+			var runtimeShader:ErrorHandledRuntimeShader = null;
+			try
 			{
-				FunkinLua.luaTrace('setSpriteShader: Shader $shader is missing!', false, false, FlxColor.RED);
+				runtimeShader = new ErrorHandledRuntimeShader(shader, sources[0], sources[1]);
+			}
+			catch (error:Dynamic)
+			{
+				FunkinLua.luaTrace('setSpriteShader: $shader: ' + Std.string(error), false, false, FlxColor.RED);
 				return false;
 			}
-
-			var split:Array<String> = obj.split('.');
-			var leObj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
-			if(split.length > 1) {
-				leObj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length-1]);
-			}
-
-			if(leObj != null) {
-				var arr:Array<String> = funk.runtimeShaders.get(shader);
-				var runtimeShader:shaders.ErrorHandledShader.ErrorHandledRuntimeShader = new shaders.ErrorHandledShader.ErrorHandledRuntimeShader(shader, arr[0], arr[1]);
-				runtimeShader.onError = function(error:Dynamic)
-				{
-					if(leObj != null && leObj.shader == runtimeShader)
-						leObj.shader = null;
-				};
-
-				if(runtimeShader.failed || shaders.ErrorHandledShader.isBroken(runtimeShader.failureKey))
-				{
-					leObj.shader = null;
-					FunkinLua.luaTrace('setSpriteShader: Shader $shader failed to compile and was removed.', false, false, FlxColor.RED);
-					return false;
-				}
-
-				leObj.shader = runtimeShader;
-				return true;
-			}
+			if (runtimeShader.failed || shaders.ErrorHandledShader.isBroken(runtimeShader.failureKey)) return false;
+			// A delayed GPU failure may arrive after a different script has replaced the shader.
+			if (owns) current.applied.onError = function(_) {
+				if (sprite.shader == previous) sprite.shader = original;
+			};
+			runtimeShader.onError = function(_) {
+				if (sprite.shader != runtimeShader) return;
+				sprite.shader = previous;
+				if (owns) bindings.set(sprite, current);
+				else bindings.remove(sprite);
+			};
+			bindings.set(sprite, {original:original, applied:runtimeShader});
+			sprite.shader = runtimeShader;
+			return !runtimeShader.failed;
 			#else
 			FunkinLua.luaTrace("setSpriteShader: Platform unsupported for Runtime Shaders!", false, false, FlxColor.RED);
 			#end
 			return false;
 		});
 		Lua_helper.add_callback(lua, "removeSpriteShader", function(obj:String) {
-			var split:Array<String> = obj.split('.');
-			var leObj:FlxSprite = LuaUtils.getObjectDirectly(split[0]);
-			if(split.length > 1) {
-				leObj = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length-1]);
-			}
-
-			if(leObj != null) {
-				leObj.shader = null;
+			var sprite = spriteTarget(obj);
+			if (sprite == null) return false;
+			#if (!flash && sys)
+			var binding = bindings.get(sprite);
+			bindings.remove(sprite);
+			if (binding != null)
+			{
+				if (sprite.shader != binding.applied) return false;
+				sprite.shader = binding.original;
 				return true;
 			}
-			return false;
+			#end
+			sprite.shader = null;
+			return true;
 		});
 
 
@@ -285,11 +319,7 @@ class ShaderFunctions
 	#if (!flash && MODS_ALLOWED && sys)
 	public static function getShader(obj:String):FlxRuntimeShader
 	{
-		if(obj == null || StringTools.trim(obj).length == 0) return null;
-		var split:Array<String> = obj.split('.');
-		var target:Dynamic = null;
-		if(split.length > 1) target = LuaUtils.getVarInArray(LuaUtils.getPropertyLoop(split), split[split.length-1]);
-		else target = LuaUtils.getObjectDirectly(split[0]);
+		var target:Dynamic = resolveTarget(obj);
 
 		if(target == null)
 		{
@@ -300,7 +330,9 @@ class ShaderFunctions
 		if(Std.isOfType(target, FlxRuntimeShader))
 			return cast target;
 
-		var shaderValue:Dynamic = Reflect.getProperty(target, 'shader');
+		var shaderValue:Dynamic = null;
+		try shaderValue = Reflect.getProperty(target, 'shader')
+		catch (_:Dynamic) return null;
 		if(shaderValue != null && Std.isOfType(shaderValue, FlxRuntimeShader))
 			return cast shaderValue;
 

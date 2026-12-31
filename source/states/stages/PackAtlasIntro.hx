@@ -50,6 +50,15 @@ class PackAtlasIntro {
 
 	public function new() {}
 
+	public function resumeScene():Void {
+		#if flxanimate
+		if (layers.length > 0 || PlayState.instance == null) return;
+		layer('gf-get-up',655,-104,0.95);
+		layer('bf-get-up',1220,531,0.99);
+		for (sprite in layers) sprite.playAnim('getup',true,false,23);
+		#end
+	}
+
 	public function begin(callback:Void->Void, reveal:Void->Void):Bool {
 		#if flxanimate
 		var game = PlayState.instance;
@@ -133,7 +142,7 @@ class PackAtlasIntro {
 		if (hold >= 1 || clock >= 730/24) {
 			var callback = done;
 			#if flxanimate
-			if (!rising) for (sprite in layers) sprite.playAnim('getup',true);
+			if (!rising) for (sprite in layers) sprite.playAnim('getup',true,false,23);
 			#end
 			closeIntro();
 			game.camFollow.setPosition(savedX,savedY);
