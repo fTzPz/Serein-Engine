@@ -26,11 +26,11 @@ class EditorTheme
 		box.bg.alpha = 0.97;
 		// A double tap should not make a beginner's inspector disappear.
 		box.canMinimize = false;
-		var extra = 28 - box.tabHeight;
+		var extra = Math.max(0, 28 - box.tabHeight);
 		box.tabHeight = 28;
 		box.resize(Std.int(box.bg.width), Std.int(box.bg.height + extra));
 		for (tab in box.tabs)
-			tab.text.setFormat(Paths.font('vcr.ttf'), 12, OptionsMenuTheme.titleColor(), CENTER);
+			if (tab != null && tab.text != null) tab.text.setFormat(Paths.font('vcr.ttf'), 12, OptionsMenuTheme.titleColor(), CENTER);
 		box.forceCheckNext = true;
 		keepOnScreen(box);
 	}
