@@ -452,6 +452,7 @@ The preview keeps the real Story menu artwork.', [UI_box]);
 
 	private static var _file:FileReference;
 	public static function loadWeek() {
+		if (_file != null) return;
 		var jsonFilter:FileFilter = new FileFilter('JSON', 'json');
 		_file = new FileReference();
 		_file.addEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onLoadComplete);
@@ -474,10 +475,11 @@ The preview keeps the real Story menu artwork.', [UI_box]);
 		if(_file.__path != null) fullPath = _file.__path;
 
 		if(fullPath != null) {
-			var rawJson:String = File.getContent(fullPath);
+			var rawJson:String = null;
+			try rawJson = File.getContent(fullPath) catch (error:Dynamic) trace(Std.string(error));
 			if(rawJson != null) {
-				loadedWeek = cast Json.parse(rawJson);
-				if(loadedWeek.weekCharacters != null && loadedWeek.weekName != null) //Make sure it's really a week
+				try loadedWeek = cast Json.parse(rawJson) catch (error:Dynamic) { loadedWeek = null; trace(Std.string(error)); }
+				if(loadedWeek != null && loadedWeek.weekCharacters != null && loadedWeek.weekName != null) //Make sure it's really a week
 				{
 					var cutName:String = _file.name.substr(0, _file.name.length - 5);
 					trace("Successfully loaded file: " + cutName);
@@ -494,7 +496,10 @@ The preview keeps the real Story menu artwork.', [UI_box]);
 		loadedWeek = null;
 		_file = null;
 		#else
-		trace("File couldn't be loaded! You aren't on Desktop, are you?");
+		loadError = true;
+		loadedWeek = null;
+		_file = null;
+		trace("File could not be loaded on this platform.");
 		#end
 	}
 
@@ -523,6 +528,7 @@ The preview keeps the real Story menu artwork.', [UI_box]);
 	}
 
 	public static function saveWeek(weekFile:WeekFile) {
+		if (_file != null) return;
 		var data:String = haxe.Json.stringify(weekFile, "\t");
 		if (data.length > 0)
 		{
